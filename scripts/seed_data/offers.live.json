@@ -1,0 +1,546 @@
+{
+  "syncedAt": "2026-07-22T14:41:36.929Z",
+  "count": 60,
+  "offers": [
+    {
+      "gameId": "ps-ac-shadows",
+      "storeId": "halagame",
+      "capacity": 3,
+      "price": 324000,
+      "inStock": true,
+      "productUrl": "https://halagame.ir/product/assassins-creed-shadows/",
+      "productTitle": "خرید اکانت قانونی Assassin's Creed Shadows برای PS5"
+    },
+    {
+      "gameId": "ps-ac-shadows",
+      "storeId": "hajigame",
+      "capacity": 3,
+      "price": 18990000,
+      "inStock": true,
+      "productUrl": "https://hajigame.ir/product/%d8%a8%d8%a7%d8%b2%db%8c-assassins-creed-shadows-%d8%a8%d8%b1%d8%a7%db%8c-ps5/",
+      "productTitle": "بازی Assassin's Creed Shadows برای PS5"
+    },
+    {
+      "gameId": "ps-ac-shadows",
+      "storeId": "yungcenter",
+      "capacity": 2,
+      "price": 3378000,
+      "inStock": true,
+      "productUrl": "https://yungcenter.com/product/%d8%ae%d8%b1%db%8c%d8%af-%d8%a7%da%a9%d8%a7%d9%86%d8%aa-%d9%82%d8%a7%d9%86%d9%88%d9%86%db%8c-assassins-creed-shadows/",
+      "productTitle": "خرید اکانت قانونی assassins creed shadows"
+    },
+    {
+      "gameId": "ps-ac-shadows",
+      "storeId": "yungcenter",
+      "capacity": 3,
+      "price": 2448000,
+      "inStock": true,
+      "productUrl": "https://yungcenter.com/product/%d8%ae%d8%b1%db%8c%d8%af-%d8%a7%da%a9%d8%a7%d9%86%d8%aa-%d9%82%d8%a7%d9%86%d9%88%d9%86%db%8c-assassins-creed-shadows/",
+      "productTitle": "خرید اکانت قانونی assassins creed shadows"
+    },
+    {
+      "gameId": "ps-ac-shadows",
+      "storeId": "nakhlmarket",
+      "capacity": 3,
+      "price": 3180000,
+      "inStock": true,
+      "productUrl": "https://nakhlmarket.com/product/assassins-creed-shadows-acc-for-ps5/",
+      "productTitle": "اکانت قانونی Assassin's Creed Shadows برای PS5"
+    },
+    {
+      "gameId": "ps-ac-shadows",
+      "storeId": "nakhlmarket",
+      "capacity": 2,
+      "price": 4480000,
+      "inStock": true,
+      "productUrl": "https://nakhlmarket.com/product/assassins-creed-shadows-acc-for-ps5/",
+      "productTitle": "اکانت قانونی Assassin's Creed Shadows برای PS5"
+    },
+    {
+      "gameId": "ps-borderlands4",
+      "storeId": "yungcenter",
+      "capacity": 3,
+      "price": 2348000,
+      "inStock": true,
+      "productUrl": "https://yungcenter.com/product/%d8%ae%d8%b1%db%8c%d8%af-%d8%a8%d8%a7%d8%b2%db%8c-borderlands-4-%d8%a8%d8%b1%d8%a7%db%8c-ps5/",
+      "productTitle": "خرید بازی borderlands 4 برای ps5"
+    },
+    {
+      "gameId": "ps-borderlands4",
+      "storeId": "nakhlmarket",
+      "capacity": 3,
+      "price": 3180000,
+      "inStock": true,
+      "productUrl": "https://nakhlmarket.com/product/borderlands-4-ps5-acc/",
+      "productTitle": "اکانت قانونی Borderlands 4 برای PS5"
+    },
+    {
+      "gameId": "ps-borderlands4",
+      "storeId": "nakhlmarket",
+      "capacity": 2,
+      "price": 4180000,
+      "inStock": true,
+      "productUrl": "https://nakhlmarket.com/product/borderlands-4-ps5-acc/",
+      "productTitle": "اکانت قانونی Borderlands 4 برای PS5"
+    },
+    {
+      "gameId": "ps-doom-dark-ages",
+      "storeId": "hajigame",
+      "capacity": 3,
+      "price": 589000,
+      "inStock": true,
+      "productUrl": "https://hajigame.ir/product/%d8%a7%da%a9%d8%a7%d9%86%d8%aa-%d9%82%d8%a7%d9%86%d9%88%d9%86%db%8c-%d8%a8%d8%a7%d8%b2%db%8c-doomthe-dark-ages/",
+      "productTitle": "اکانت قانونی بازی DOOM:The Dark Ages ظرفیت 3 اشتراکی ps5 (آفلاین)"
+    },
+    {
+      "gameId": "ps-doom-dark-ages",
+      "storeId": "nakhlmarket",
+      "capacity": 2,
+      "price": 4480000,
+      "inStock": true,
+      "productUrl": "https://nakhlmarket.com/product/doom-the-dark-ages-acc-for-ps5/",
+      "productTitle": "اکانت قانونی Doom: The Dark Ages برای PS5"
+    },
+    {
+      "gameId": "ps-doom-dark-ages",
+      "storeId": "nakhlmarket",
+      "capacity": 3,
+      "price": 3180000,
+      "inStock": true,
+      "productUrl": "https://nakhlmarket.com/product/doom-the-dark-ages-acc-for-ps5/",
+      "productTitle": "اکانت قانونی Doom: The Dark Ages برای PS5"
+    },
+    {
+      "gameId": "ps-mk1-definitive",
+      "storeId": "halagame",
+      "capacity": 3,
+      "price": 124000,
+      "inStock": true,
+      "productUrl": "https://halagame.ir/product/mortal-kombat-11-injustice-2/",
+      "productTitle": "خرید اکانت قانونی Mortal Kombat 11 Ultimate + Injustice 2 برای PS4 و PS5"
+    },
+    {
+      "gameId": "ps-mk1-definitive",
+      "storeId": "hajigame",
+      "capacity": 3,
+      "price": 219000,
+      "inStock": true,
+      "productUrl": "https://hajigame.ir/product/mortal-kombat-10-legal-account-for-ps5/",
+      "productTitle": "اکانت قانونی بازی Mortal kombat 10 برای ps5"
+    },
+    {
+      "gameId": "ps-gta6",
+      "storeId": "halagame",
+      "capacity": 3,
+      "price": 2181000,
+      "inStock": true,
+      "productUrl": "https://halagame.ir/product/grand-theft-auto-vi/",
+      "productTitle": "خرید اکانت Grand Theft Auto VI برای PS5"
+    },
+    {
+      "gameId": "ps-spiderman2",
+      "storeId": "halagame",
+      "capacity": 3,
+      "price": 101000,
+      "inStock": true,
+      "productUrl": "https://halagame.ir/product/marvels-spider-man-2/",
+      "productTitle": "خرید اکانت Marvels Spider-Man 2 برای PS5"
+    },
+    {
+      "gameId": "ps-spiderman2",
+      "storeId": "hajigame",
+      "capacity": 3,
+      "price": 5890000,
+      "inStock": true,
+      "productUrl": "https://hajigame.ir/product/%d8%a7%da%a9%d8%a7%d9%86%d8%aa-%d9%82%d8%a7%d9%86%d9%88%d9%86%db%8c-%d8%a8%d8%a7%d8%b2%db%8c-marvel-spiderman-2-%d9%85%d8%ae%d8%b5%d9%88%d8%b5-ps5-%d8%b8%d8%b1%d9%81%db%8c%d8%aa-%d8%af%d9%88/",
+      "productTitle": "اکانت قانونی بازی Marvel Spiderman 2 برای ps5 | ظرفیت دو"
+    },
+    {
+      "gameId": "ps-spiderman2",
+      "storeId": "yungcenter",
+      "capacity": 3,
+      "price": 1848000,
+      "inStock": true,
+      "productUrl": "https://yungcenter.com/product/account-marvel-spider-man-2/",
+      "productTitle": "اکانت قانونی Marvel Spider Man 2 برای ps5"
+    },
+    {
+      "gameId": "ps-godofwar",
+      "storeId": "halagame",
+      "capacity": 3,
+      "price": 249000,
+      "inStock": true,
+      "productUrl": "https://halagame.ir/product/god-of-war-ragnarok/",
+      "productTitle": "اکانت قانونی بازی God of War Ragnarök"
+    },
+    {
+      "gameId": "ps-godofwar",
+      "storeId": "hajigame",
+      "capacity": 3,
+      "price": 5490000,
+      "inStock": true,
+      "productUrl": "https://hajigame.ir/product/legal-account-of-god-of-war-ragnarok-game-for-ps5-capacity-of-two/",
+      "productTitle": "اکانت قانونی بازی God of war Ragnarok برای PS5 | ظرفیت دو"
+    },
+    {
+      "gameId": "ps-godofwar",
+      "storeId": "yungcenter",
+      "capacity": 2,
+      "price": 2598000,
+      "inStock": true,
+      "productUrl": "https://yungcenter.com/product/god-of-war-ragnarok-ps4-ps5/",
+      "productTitle": "اکانت قانونی بازی GOD OF WAR RAGNAROK برایps4 ps5"
+    },
+    {
+      "gameId": "ps-godofwar",
+      "storeId": "yungcenter",
+      "capacity": 3,
+      "price": 1448000,
+      "inStock": true,
+      "productUrl": "https://yungcenter.com/product/god-of-war-ragnarok-ps4-ps5/",
+      "productTitle": "اکانت قانونی بازی GOD OF WAR RAGNAROK برایps4 ps5"
+    },
+    {
+      "gameId": "ps-godofwar",
+      "storeId": "nakhlmarket",
+      "capacity": 2,
+      "price": 5280000,
+      "inStock": true,
+      "productUrl": "https://nakhlmarket.com/product/account-god-of-war-ragnarok-ps5/",
+      "productTitle": "اکانت قانونی God of War Ragnarok برای PS5"
+    },
+    {
+      "gameId": "ps-lastus2",
+      "storeId": "halagame",
+      "capacity": 3,
+      "price": 185000,
+      "inStock": true,
+      "productUrl": "https://halagame.ir/product/the-last-of-us-part-2/",
+      "productTitle": "خرید اکانت The Last of Us Part II"
+    },
+    {
+      "gameId": "ps-lastus2",
+      "storeId": "nakhlmarket",
+      "capacity": 3,
+      "price": 106800,
+      "inStock": true,
+      "productUrl": "https://nakhlmarket.com/product/last-of-us-2-game-artbook/",
+      "productTitle": "آرت بوک بازی لست آف آس The Last of Us Part II"
+    },
+    {
+      "gameId": "ps-horizon",
+      "storeId": "halagame",
+      "capacity": 3,
+      "price": 1128000,
+      "inStock": true,
+      "productUrl": "https://halagame.ir/product/horizon-forbidden-west/",
+      "productTitle": "اکانت قانونی بازی Horizon Forbidden West"
+    },
+    {
+      "gameId": "ps-horizon",
+      "storeId": "hajigame",
+      "capacity": 3,
+      "price": 2290000,
+      "inStock": true,
+      "productUrl": "https://hajigame.ir/product/horizon-forbidden-west-game-account-for-ps4-capacity-two/",
+      "productTitle": "اکانت قانونی بازی Horizon Forbidden West برای PS4 | ظرفیت دو"
+    },
+    {
+      "gameId": "ps-horizon",
+      "storeId": "yungcenter",
+      "capacity": 2,
+      "price": 848000,
+      "inStock": true,
+      "productUrl": "https://yungcenter.com/product/horizon-forbidden-west-ps4-ps5/",
+      "productTitle": "خرید بازی Horizon Forbidden West برای ps4 ps5"
+    },
+    {
+      "gameId": "ps-horizon",
+      "storeId": "nakhlmarket",
+      "capacity": 2,
+      "price": 3760000,
+      "inStock": true,
+      "productUrl": "https://nakhlmarket.com/product/horizon-forbidden-west-ps5-2/",
+      "productTitle": "اکانت قانونی Horizon Forbidden West برای PS5"
+    },
+    {
+      "gameId": "ps-ff16",
+      "storeId": "halagame",
+      "capacity": 3,
+      "price": 177000,
+      "inStock": true,
+      "productUrl": "https://halagame.ir/product/final-fantasy-xvi/",
+      "productTitle": "اکانت قانونی بازی Final Fantasy XVI"
+    },
+    {
+      "gameId": "ps-ff16",
+      "storeId": "hajigame",
+      "capacity": 3,
+      "price": 249000,
+      "inStock": true,
+      "productUrl": "https://hajigame.ir/product/%d8%a7%da%a9%d8%a7%d9%86%d8%aa-%d9%82%d8%a7%d9%86%d9%88%d9%86%db%8c-%d8%a8%d8%a7%d8%b2%db%8c-final-fantasy-xvi-%d8%a8%d8%b1%d8%a7%db%8c-ps5/",
+      "productTitle": "اکانت قانونی بازی Final Fantasy XVI | برای ps5"
+    },
+    {
+      "gameId": "ps-ff16",
+      "storeId": "nakhlmarket",
+      "capacity": 3,
+      "price": 2280000,
+      "inStock": true,
+      "productUrl": "https://nakhlmarket.com/product/final-fantasy-xvi-ps5-acc/",
+      "productTitle": "اکانت قانونی Final Fantasy XVI برای PS5"
+    },
+    {
+      "gameId": "ps-ff16",
+      "storeId": "nakhlmarket",
+      "capacity": 2,
+      "price": 3480000,
+      "inStock": true,
+      "productUrl": "https://nakhlmarket.com/product/final-fantasy-xvi-ps5-acc/",
+      "productTitle": "اکانت قانونی Final Fantasy XVI برای PS5"
+    },
+    {
+      "gameId": "ps-demon",
+      "storeId": "halagame",
+      "capacity": 3,
+      "price": 336000,
+      "inStock": true,
+      "productUrl": "https://halagame.ir/product/demons-souls/",
+      "productTitle": "خرید اکانت Demon's Souls برای PS5"
+    },
+    {
+      "gameId": "ps-demon",
+      "storeId": "hajigame",
+      "capacity": 3,
+      "price": 12790000,
+      "inStock": true,
+      "productUrl": "https://hajigame.ir/product/demons-souls-ps5-disk/",
+      "productTitle": "نسخه فیزیکی بازی Demon's Souls | مخصوص PS5"
+    },
+    {
+      "gameId": "ps-ratchet",
+      "storeId": "halagame",
+      "capacity": 3,
+      "price": 124000,
+      "inStock": true,
+      "productUrl": "https://halagame.ir/product/ratchet-clank-rift-apart/",
+      "productTitle": "اکانت قانونی بازی Ratchet & Clank: Rift Apart"
+    },
+    {
+      "gameId": "ps-ratchet",
+      "storeId": "hajigame",
+      "capacity": 3,
+      "price": 4790000,
+      "inStock": true,
+      "productUrl": "https://hajigame.ir/product/ratchet-clank-rift-apart-ps5-psn-z2/",
+      "productTitle": "اکانت قانونی بازی Ratchet & Clank: Rift Apart برای PS5 | ظرفیت دو"
+    },
+    {
+      "gameId": "ps-ratchet",
+      "storeId": "yungcenter",
+      "capacity": 3,
+      "price": 708000,
+      "inStock": true,
+      "productUrl": "https://yungcenter.com/product/%d8%a7%da%a9%d8%a7%d9%86%d8%aa-%d9%82%d8%a7%d9%86%d9%88%d9%86%db%8c-%d8%a8%d8%a7%d8%b2%db%8c-ratchet-and-clank-rift-apart-ps5/",
+      "productTitle": "اکانت قانونی بازی Ratchet and Clank: Rift Apart ps5"
+    },
+    {
+      "gameId": "ps-ratchet",
+      "storeId": "nakhlmarket",
+      "capacity": 3,
+      "price": 538800,
+      "inStock": true,
+      "productUrl": "https://nakhlmarket.com/product/ratchet-and-clank-rift-a-part-ps5/",
+      "productTitle": "بازی Ratchet And Clank Rift Apart برای PS5"
+    },
+    {
+      "gameId": "ps-gt7",
+      "storeId": "hajigame",
+      "capacity": 3,
+      "price": 4190000,
+      "inStock": true,
+      "productUrl": "https://hajigame.ir/product/gran-turismo-7-game-account-for-ps5-capacity-two/",
+      "productTitle": "اکانت قانونی بازی Gran Turismo 7 برای PS5 | ظرفیت دو"
+    },
+    {
+      "gameId": "ps-gt7",
+      "storeId": "yungcenter",
+      "capacity": 2,
+      "price": 678000,
+      "inStock": true,
+      "productUrl": "https://yungcenter.com/product/gran-turismo-7-ps4-ps5/",
+      "productTitle": "اکانت قانونی بازیGran Turismo 7 برای ps4 ps5"
+    },
+    {
+      "gameId": "ps-gt7",
+      "storeId": "yungcenter",
+      "capacity": 3,
+      "price": 1348000,
+      "inStock": true,
+      "productUrl": "https://yungcenter.com/product/gran-turismo-7-ps4-ps5/",
+      "productTitle": "اکانت قانونی بازیGran Turismo 7 برای ps4 ps5"
+    },
+    {
+      "gameId": "ps-astro",
+      "storeId": "halagame",
+      "capacity": 3,
+      "price": 360000,
+      "inStock": true,
+      "productUrl": "https://halagame.ir/product/astro-bot/",
+      "productTitle": "خرید اکانت قانونی ASTRO BOT برای PS5"
+    },
+    {
+      "gameId": "ps-astro",
+      "storeId": "hajigame",
+      "capacity": 3,
+      "price": 549000,
+      "inStock": true,
+      "productUrl": "https://hajigame.ir/product/%d8%a7%da%a9%d8%a7%d9%86%d8%aa-%d9%82%d8%a7%d9%86%d9%88%d9%86%db%8c-%d8%a8%d8%a7%d8%b2%db%8c-astro-bot-%d8%a8%d8%b1%d8%a7%db%8c-ps5-%d8%b8%d8%b1%d9%81%db%8c%d8%aa-3-%d8%a7%d8%b4%d8%aa%d8%b1%d8%a7/",
+      "productTitle": "اکانت قانونی بازی Astro Bot برای PS5 ظرفیت 3 اشتراکی- آفلاین"
+    },
+    {
+      "gameId": "ps-astro",
+      "storeId": "yungcenter",
+      "capacity": 2,
+      "price": 3748000,
+      "inStock": true,
+      "productUrl": "https://yungcenter.com/product/%d8%ae%d8%b1%db%8c%d8%af-%d8%a7%da%a9%d8%a7%d9%86%d8%aa-%d9%82%d8%a7%d9%86%d9%88%d9%86%db%8c-astro-bot-%d8%a8%d8%b1%d8%a7%db%8c-ps5/",
+      "productTitle": "خرید اکانت قانونی astro bot برای ps5"
+    },
+    {
+      "gameId": "ps-astro",
+      "storeId": "yungcenter",
+      "capacity": 3,
+      "price": 2758000,
+      "inStock": true,
+      "productUrl": "https://yungcenter.com/product/%d8%ae%d8%b1%db%8c%d8%af-%d8%a7%da%a9%d8%a7%d9%86%d8%aa-%d9%82%d8%a7%d9%86%d9%88%d9%86%db%8c-astro-bot-%d8%a8%d8%b1%d8%a7%db%8c-ps5/",
+      "productTitle": "خرید اکانت قانونی astro bot برای ps5"
+    },
+    {
+      "gameId": "ps-astro",
+      "storeId": "nakhlmarket",
+      "capacity": 3,
+      "price": 3780000,
+      "inStock": true,
+      "productUrl": "https://nakhlmarket.com/product/astro-bot-for-ps5-account/",
+      "productTitle": "اکانت قانونی Astro Bot برای PS5"
+    },
+    {
+      "gameId": "ps-astro",
+      "storeId": "nakhlmarket",
+      "capacity": 2,
+      "price": 5980000,
+      "inStock": true,
+      "productUrl": "https://nakhlmarket.com/product/astro-bot-for-ps5-account/",
+      "productTitle": "اکانت قانونی Astro Bot برای PS5"
+    },
+    {
+      "gameId": "xb-forza",
+      "storeId": "halagame",
+      "capacity": 3,
+      "price": 118000,
+      "inStock": true,
+      "productUrl": "https://halagame.ir/product/forza-horizon-5/",
+      "productTitle": "خرید اکانت قانونی Forza Horizon 5 برای PS5"
+    },
+    {
+      "gameId": "xb-forza",
+      "storeId": "hajigame",
+      "capacity": 3,
+      "price": 899000,
+      "inStock": true,
+      "productUrl": "https://hajigame.ir/product/%d8%a7%da%a9%d8%a7%d9%86%d8%aa-%d9%82%d8%a7%d9%86%d9%88%d9%86%db%8c-forza-horizon-5-deluxe-edition-%d8%b8%d8%b1%d9%81%db%8c%d8%aa-%d8%b3%d9%88%d9%85-%d8%a7%d8%b4%d8%aa%d8%b1%d8%a7%da%a9%db%8c-ps5/",
+      "productTitle": "اکانت قانونی Forza Horizon 5 deluxe edition ظرفیت سوم اشتراکی ps5 (آفلاین)"
+    },
+    {
+      "gameId": "xb-forza",
+      "storeId": "nakhlmarket",
+      "capacity": 2,
+      "price": 6780000,
+      "inStock": true,
+      "productUrl": "https://nakhlmarket.com/product/forza-horizon5-acc-for-ps5/",
+      "productTitle": "اکانت قانونی Forza Horizon 5 برای PS5"
+    },
+    {
+      "gameId": "xb-forza",
+      "storeId": "nakhlmarket",
+      "capacity": 3,
+      "price": 4680000,
+      "inStock": true,
+      "productUrl": "https://nakhlmarket.com/product/forza-horizon5-acc-for-ps5/",
+      "productTitle": "اکانت قانونی Forza Horizon 5 برای PS5"
+    },
+    {
+      "gameId": "xb-starfield",
+      "storeId": "nakhlmarket",
+      "capacity": 3,
+      "price": 718800,
+      "inStock": true,
+      "productUrl": "https://nakhlmarket.com/product/starfield-for-xbox/",
+      "productTitle": "بازی Starfield برای Xbox"
+    },
+    {
+      "gameId": "xb-ori",
+      "storeId": "hajigame",
+      "capacity": 3,
+      "price": 7000000,
+      "inStock": true,
+      "productUrl": "https://hajigame.ir/product/%d8%a8%d8%a7%d8%b2%db%8c-ori-and-the-will-of-the-wisps-%d8%a8%d8%b1%d8%a7%db%8c-xbox/",
+      "productTitle": "بازی Ori and the Will of the Wisps برای XBOX"
+    },
+    {
+      "gameId": "xb-doom",
+      "storeId": "hajigame",
+      "capacity": 3,
+      "price": 1290000,
+      "inStock": true,
+      "productUrl": "https://hajigame.ir/product/legal-account-of-doom-eternal-game-for-ps4-capacity-two/",
+      "productTitle": "اکانت قانونی بازی doom eternal برای PS4 | ظرفیت دو"
+    },
+    {
+      "gameId": "xb-doom",
+      "storeId": "yungcenter",
+      "capacity": 2,
+      "price": 448000,
+      "inStock": true,
+      "productUrl": "https://yungcenter.com/product/%d8%a7%da%a9%d8%a7%d9%86%d8%aa-%d9%82%d8%a7%d9%86%d9%88%d9%86%db%8c-%d8%a8%d8%a7%d8%b2%db%8c-doom-eternal/",
+      "productTitle": "اکانت قانونی بازی doom eternal"
+    },
+    {
+      "gameId": "xb-doom",
+      "storeId": "yungcenter",
+      "capacity": 3,
+      "price": 498000,
+      "inStock": true,
+      "productUrl": "https://yungcenter.com/product/%d8%a7%da%a9%d8%a7%d9%86%d8%aa-%d9%82%d8%a7%d9%86%d9%88%d9%86%db%8c-%d8%a8%d8%a7%d8%b2%db%8c-doom-eternal/",
+      "productTitle": "اکانت قانونی بازی doom eternal"
+    },
+    {
+      "gameId": "xb-indiana",
+      "storeId": "halagame",
+      "capacity": 3,
+      "price": 855000,
+      "inStock": true,
+      "productUrl": "https://halagame.ir/product/indiana-jones-and-the-great-circle/",
+      "productTitle": "خرید اکانت Indiana Jones and the Great Circle برای PS5"
+    },
+    {
+      "gameId": "xb-indiana",
+      "storeId": "hajigame",
+      "capacity": 2,
+      "price": 6890000,
+      "inStock": true,
+      "productUrl": "https://hajigame.ir/product/%d8%a7%da%a9%d8%a7%d9%86%d8%aa-%d9%82%d8%a7%d9%86%d9%88%d9%86%db%8c-%d8%a8%d8%a7%d8%b2%db%8c-indiana-jones-and-the-great-circle-%d8%b8%d8%b1%d9%81%db%8c%d8%aa-%db%b2-ps5/",
+      "productTitle": "اکانت قانونی بازی Indiana Jones and the Great Circle ظرفیت ۲ PS5"
+    },
+    {
+      "gameId": "xb-senua",
+      "storeId": "halagame",
+      "capacity": 2,
+      "price": 2651000,
+      "inStock": true,
+      "productUrl": "https://halagame.ir/product/hellblade-ii/",
+      "productTitle": "خرید اکانت قانونی Senua's Saga: Hellblade II برای PS5"
+    }
+  ]
+}
