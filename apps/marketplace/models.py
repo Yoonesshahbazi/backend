@@ -41,7 +41,7 @@ class Offer(models.Model):
     capacity = models.ForeignKey(Capacity, on_delete=models.PROTECT, related_name='offers')
     price = models.PositiveIntegerField(help_text='IRR toman')
     in_stock = models.BooleanField(default=True)
-    product_url = models.URLField(blank=True, default='')
+    product_url = models.URLField(max_length=500, blank=True, default='')
     product_title = models.CharField(max_length=512, blank=True, default='')
     synced_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
