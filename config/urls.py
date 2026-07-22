@@ -9,6 +9,8 @@ urlpatterns = [
     path('api/v1/', include('apps.marketplace.urls')),
     path('api/v1/', include('apps.reviews.urls')),
     path('api/v1/', include('apps.cart.urls')),
+    path('api/v1/auth/', include('apps.accounts.urls')),
+    path('api/v1/', include('apps.orders.urls')),
     path('api/v1/manage/', include('apps.dashboard.urls')),
 ]
 

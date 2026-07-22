@@ -44,6 +44,8 @@ INSTALLED_APPS = [
     'apps.marketplace',
     'apps.reviews',
     'apps.cart',
+    'apps.accounts',
+    'apps.orders',
     'apps.dashboard',
 ]
 
