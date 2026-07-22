@@ -5,8 +5,9 @@ from rest_framework.response import Response
 from rest_framework.decorators import action
 
 from apps.catalog.models import Game
-from apps.marketplace.models import Store, Offer, Capacity
+from apps.marketplace.models import Store, Offer, Capacity, SyncMeta
 from apps.reviews.models import StoreReview
+from apps.marketplace.services_sync import run_sync_store_offers
 
 
 class IsStaffUser(permissions.BasePermission):
@@ -154,6 +155,7 @@ class DashboardStatsView(views.APIView):
     permission_classes = [IsStaffUser]
 
     def get(self, request):
+        sync = SyncMeta.objects.filter(key='offers').first()
         return Response(
             {
                 'games': Game.objects.count(),
@@ -161,7 +163,81 @@ class DashboardStatsView(views.APIView):
                 'reviews': StoreReview.objects.count(),
                 'offers': Offer.objects.filter(in_stock=True).count(),
                 'published_reviews': StoreReview.objects.filter(is_published=True).count(),
+                'last_synced_at': sync.synced_at.isoformat() if sync and sync.synced_at else None,
+                'sync_note': sync.note if sync else '',
             }
+        )
+
+
+class SyncOffersView(views.APIView):
+    """Staff-only: crawl stores and refresh Offer rows.
+
+    Full sync can take several minutes, so it runs in a background thread
+    and returns immediately. Pass game/gameId for a synchronous scoped sync.
+    """
+
+    permission_classes = [IsStaffUser]
+    _lock = __import__('threading').Lock()
+    _running = False
+
+    def post(self, request):
+        import threading
+
+        game_id = request.data.get('game') or request.data.get('gameId')
+        store_id = request.data.get('store') or request.data.get('storeId')
+        dry_run = bool(request.data.get('dryRun') or request.data.get('dry_run'))
+        async_mode = request.data.get('async')
+        if async_mode is None:
+            async_mode = not game_id  # full sync → background by default
+
+        if not async_mode:
+            logs: list[str] = []
+
+            def log(msg: str):
+                logs.append(str(msg))
+
+            try:
+                summary = run_sync_store_offers(
+                    game_id=game_id or None,
+                    store_id=store_id or None,
+                    dry_run=dry_run,
+                    log=log,
+                )
+            except ValueError as e:
+                return Response({'detail': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            except Exception as e:
+                return Response(
+                    {'detail': f'Sync failed: {e}', 'logs': logs[-40:]},
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                )
+            return Response({**summary, 'logs': logs[-80:], 'status': 'completed'})
+
+        with SyncOffersView._lock:
+            if SyncOffersView._running:
+                return Response(
+                    {'detail': 'همگام‌سازی قبلی هنوز در حال اجراست.', 'status': 'busy'},
+                    status=status.HTTP_409_CONFLICT,
+                )
+            SyncOffersView._running = True
+
+        def worker():
+            try:
+                run_sync_store_offers(
+                    game_id=game_id or None,
+                    store_id=store_id or None,
+                    dry_run=dry_run,
+                )
+            finally:
+                with SyncOffersView._lock:
+                    SyncOffersView._running = False
+
+        threading.Thread(target=worker, daemon=True).start()
+        return Response(
+            {
+                'status': 'started',
+                'detail': 'همگام‌سازی در پس‌زمینه شروع شد. چند دقیقه بعد آمار را رفرش کنید.',
+            },
+            status=status.HTTP_202_ACCEPTED,
         )
 
 

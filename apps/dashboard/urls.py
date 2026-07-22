@@ -4,6 +4,7 @@ from .views import (
     LoginView,
     MeView,
     DashboardStatsView,
+    SyncOffersView,
     GameAdminViewSet,
     StoreAdminViewSet,
     ReviewAdminViewSet,
@@ -20,5 +21,6 @@ urlpatterns = [
     path('auth/login/', LoginView.as_view(), name='admin-login'),
     path('auth/me/', MeView.as_view(), name='admin-me'),
     path('stats/', DashboardStatsView.as_view(), name='admin-stats'),
+    path('sync/offers/', SyncOffersView.as_view(), name='admin-sync-offers'),
     path('', include(router.urls)),
 ]
