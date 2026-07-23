@@ -272,6 +272,9 @@ class SyncOffersView(views.APIView):
         game_id = request.data.get('game') or request.data.get('gameId')
         store_id = request.data.get('store') or request.data.get('storeId')
         dry_run = bool(request.data.get('dryRun') or request.data.get('dry_run'))
+        missing_only = bool(
+            request.data.get('missingOnly') or request.data.get('missing_only')
+        )
         async_mode = request.data.get('async')
         if async_mode is None:
             # Crawl hits live stores and often exceeds HTTP/proxy timeouts —
@@ -289,6 +292,8 @@ class SyncOffersView(views.APIView):
                     game_id=game_id or None,
                     store_id=store_id or None,
                     dry_run=dry_run,
+                    discover=not missing_only,
+                    missing_only=missing_only,
                     log=log,
                 )
             except ValueError as e:
@@ -322,6 +327,8 @@ class SyncOffersView(views.APIView):
                     game_id=game_id or None,
                     store_id=store_id or None,
                     dry_run=dry_run,
+                    discover=not missing_only,
+                    missing_only=missing_only,
                     log=log,
                 )
                 print(f'Sync finished: {summary}', flush=True)
@@ -337,6 +344,7 @@ class SyncOffersView(views.APIView):
             {
                 'status': 'started',
                 'detail': 'همگام‌سازی در پس‌زمینه شروع شد. چند دقیقه بعد آمار را رفرش کنید.',
+                'missing_only': missing_only,
             },
             status=status.HTTP_202_ACCEPTED,
         )

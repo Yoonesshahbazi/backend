@@ -29,6 +29,11 @@ class Command(BaseCommand):
             action='store_true',
             help='Do not auto-create newly found legal-account games',
         )
+        parser.add_argument(
+            '--missing-only',
+            action='store_true',
+            help='Only sync games that currently have no in-stock offers',
+        )
 
     def handle(self, *args, **options):
         try:
@@ -36,7 +41,8 @@ class Command(BaseCommand):
                 game_id=options.get('game'),
                 store_id=options.get('store'),
                 dry_run=options.get('dry_run'),
-                discover=not options.get('no_discover'),
+                discover=not options.get('no_discover') and not options.get('missing_only'),
+                missing_only=options.get('missing_only'),
                 log=self.stdout.write,
             )
         except ValueError as e:

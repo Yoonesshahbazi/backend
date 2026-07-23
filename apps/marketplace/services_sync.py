@@ -17,6 +17,7 @@ def run_sync_store_offers(
     store_id: str | None = None,
     dry_run: bool = False,
     discover: bool = True,
+    missing_only: bool = False,
     log=None,
 ) -> dict:
     emit = log or (lambda msg: None)
@@ -31,7 +32,7 @@ def run_sync_store_offers(
     store_ids = list(stores.values_list('id', flat=True))
 
     discovered = 0
-    if discover and not game_id and not dry_run:
+    if discover and not game_id and not dry_run and not missing_only:
         new_games = discover_new_games(store_ids=store_ids, log=emit)
         discovered = len(new_games)
         close_old_connections()
@@ -41,6 +42,10 @@ def run_sync_store_offers(
         games = games.filter(id=game_id)
         if not games.exists():
             raise ValueError(f'Game not found: {game_id}')
+    elif missing_only:
+        in_stock = Offer.objects.filter(game_id=OuterRef('pk'), in_stock=True)
+        games = games.annotate(_has_stock=Exists(in_stock)).filter(_has_stock=False)
+        emit(f'Missing-only sync: {games.count()} games without in-stock offers')
 
     game_list = list(games)
     # Long HTTP crawl — drop DB sockets so proxies don't kill idle connections.
