@@ -1,11 +1,12 @@
 from django.contrib.auth import authenticate, get_user_model
-from django.db.models import Count, Max, Q
+from django.db.models import Count, F, Max, Q
 from rest_framework import serializers, viewsets, permissions, status, views
 from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
 from rest_framework.decorators import action
 
 from apps.catalog.models import Game
+from apps.catalog.ordering import catalog_ordered, annotate_catalog_sort
 from apps.marketplace.models import Store, Offer, Capacity, SyncMeta
 from apps.reviews.models import StoreReview
 from apps.marketplace.services_sync import run_sync_store_offers
@@ -343,15 +344,15 @@ class GameAdminViewSet(viewsets.ModelViewSet):
     permission_classes = [IsStaffUser]
     serializer_class = GameAdminSerializer
     pagination_class = AdminPagination
-    queryset = Game.objects.all().order_by('title')
+    queryset = Game.objects.all()
     lookup_field = 'id'
 
     def get_queryset(self):
-        qs = super().get_queryset()
+        # Same ordering as storefront: in-stock first, then lowest price
+        qs = catalog_ordered()
         q = self.request.query_params.get('q')
         console = self.request.query_params.get('console')
         if q:
-            from django.db.models import Q
             qs = qs.filter(
                 Q(title__icontains=q) | Q(title_fa__icontains=q) | Q(id__icontains=q)
             )
@@ -483,7 +484,12 @@ class UserAdminViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class SyncedGameAdminView(views.APIView):
-    """Games currently tracked/updated by the offer crawler (have live offers)."""
+    """
+    Full catalog sync status — same games as the storefront.
+
+    Includes in-stock and out-of-stock titles so admin ↔ site stay aligned.
+    Ordered like the site: stock first, then lowest price.
+    """
 
     permission_classes = [IsStaffUser]
 
@@ -491,7 +497,7 @@ class SyncedGameAdminView(views.APIView):
         q = (request.query_params.get('q') or '').strip()
         console = request.query_params.get('console') or 'all'
 
-        qs = (
+        qs = annotate_catalog_sort(
             Game.objects.annotate(
                 offer_count=Count('offers', filter=Q(offers__in_stock=True)),
                 store_count=Count(
@@ -501,8 +507,10 @@ class SyncedGameAdminView(views.APIView):
                 ),
                 last_synced_at=Max('offers__synced_at'),
             )
-            .filter(offer_count__gt=0)
-            .order_by('-last_synced_at', 'title')
+        ).order_by(
+            'has_stock',
+            F('min_price').asc(nulls_last=True),
+            'title',
         )
         if q:
             qs = qs.filter(
@@ -541,6 +549,8 @@ class SyncedGameAdminView(views.APIView):
                     'cover': g.cover,
                     'offer_count': g.offer_count,
                     'store_count': g.store_count,
+                    'in_stock': bool(g.offer_count),
+                    'min_price': g.min_price,
                     'capacities': caps,
                     'stores': stores,
                     'last_synced_at': (

@@ -2,6 +2,7 @@ from rest_framework import generics, views, response
 from django.db.models import Prefetch, Q
 
 from apps.catalog.models import Game
+from apps.catalog.ordering import catalog_ordered
 from apps.marketplace.models import Offer
 from apps.common.pagination import SitePagination
 from apps.catalog.serializers import (
@@ -25,8 +26,7 @@ class GameListView(generics.ListAPIView):
     pagination_class = SitePagination
 
     def get_queryset(self):
-        # Full admin catalog (all games), not only those with live stock
-        qs = _prefetch_stock(Game.objects.all()).order_by('title')
+        qs = _prefetch_stock(catalog_ordered())
         console = self.request.query_params.get('console', 'all')
         if console and console != 'all':
             qs = qs.filter(console=console)
@@ -34,13 +34,13 @@ class GameListView(generics.ListAPIView):
 
 
 class TrendingGamesView(generics.ListAPIView):
-    """Home strip — up to 10 trending catalog games (no pager)."""
+    """Home strip — up to 10 trending catalog games (same price/stock order)."""
 
     serializer_class = GameListSerializer
     pagination_class = None
 
     def get_queryset(self):
-        return _prefetch_stock(Game.objects.filter(trending=True).order_by('title'))
+        return _prefetch_stock(catalog_ordered(Game.objects.filter(trending=True)))
 
     def list(self, request, *args, **kwargs):
         qs = self.filter_queryset(self.get_queryset())[:10]
@@ -54,7 +54,7 @@ class GameSearchView(generics.ListAPIView):
 
     def get_queryset(self):
         q = (self.request.query_params.get('q') or '').strip()
-        qs = _prefetch_stock(Game.objects.all()).order_by('title')
+        qs = _prefetch_stock(catalog_ordered())
         if not q:
             return qs.none()
         return qs.filter(
@@ -87,11 +87,7 @@ class GameDetailView(generics.RetrieveAPIView):
 
 class BannerListView(views.APIView):
     def get(self, request):
-        games = (
-            Game.objects.filter(featured=True)
-            .exclude(banner='')
-            .order_by('id')
-        )
+        games = catalog_ordered(Game.objects.filter(featured=True).exclude(banner=''))
         data = []
         for g in games:
             platforms = g.platforms or []
