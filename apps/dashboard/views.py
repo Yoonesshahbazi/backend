@@ -45,12 +45,36 @@ class GameAdminSerializer(serializers.ModelSerializer):
             'updated_at',
         )
         read_only_fields = ('created_at', 'updated_at')
+        extra_kwargs = {
+            'id': {'required': False},
+            'cover': {'required': False, 'allow_blank': True},
+            'banner': {'required': False, 'allow_blank': True},
+            'description': {'required': False, 'allow_blank': True},
+            'platforms': {'required': False},
+        }
+
+    def create(self, validated_data):
+        if not validated_data.get('id'):
+            raise serializers.ValidationError({'id': 'شناسه بازی الزامی است.'})
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        # PK/slug must not change on update
+        validated_data.pop('id', None)
+        return super().update(instance, validated_data)
 
 
 class StoreAdminSerializer(serializers.ModelSerializer):
     class Meta:
         model = Store
         fields = ('id', 'name', 'name_fa', 'url', 'is_active')
+        extra_kwargs = {
+            'url': {'required': False, 'allow_blank': True},
+        }
+
+    def update(self, instance, validated_data):
+        validated_data.pop('id', None)
+        return super().update(instance, validated_data)
 
 
 class ReviewAdminSerializer(serializers.ModelSerializer):
