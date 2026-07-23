@@ -188,7 +188,9 @@ class SyncOffersView(views.APIView):
         dry_run = bool(request.data.get('dryRun') or request.data.get('dry_run'))
         async_mode = request.data.get('async')
         if async_mode is None:
-            async_mode = not game_id  # full sync → background by default
+            # Crawl hits live stores and often exceeds HTTP/proxy timeouts —
+            # always background unless explicitly forced or dry-run.
+            async_mode = not dry_run
 
         if not async_mode:
             logs: list[str] = []
