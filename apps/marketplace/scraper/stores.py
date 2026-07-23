@@ -268,7 +268,7 @@ def search_store(store_id: str, query: str, per_page: int = 20) -> list[dict]:
     url = f'{api}?search={quote(query)}&per_page={per_page}'
     try:
         data = fetch_json(url)
-        if isinstance(data, list):
+        if isinstance(data, list) and data:
             return data
     except Exception:
         pass
@@ -276,11 +276,12 @@ def search_store(store_id: str, query: str, per_page: int = 20) -> list[dict]:
     try:
         soft = re.sub(r"[&':]", ' ', query).strip()
         data = fetch_json(f'{api}?search={quote(soft)}&per_page={per_page}')
-        if isinstance(data, list):
+        if isinstance(data, list) and data:
             return data
     except Exception:
         pass
 
+    # Some shops expose a broken/empty WP product route — fall back to HTML search.
     origin = cfg.get('origin') or re.sub(r'/wp-json/.*$', '', api)
     return search_store_html(origin, query)
 
