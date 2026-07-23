@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 from django.db import transaction
+from django.db.models import Exists, OuterRef
 from django.utils import timezone
 
 from apps.catalog.models import Game
 from apps.marketplace.models import Capacity, Offer, Store, SyncMeta
 from apps.marketplace.scraper import scrape_all
+from apps.marketplace.scraper.discovery import discover_new_games
 
 
 def run_sync_store_offers(
@@ -14,15 +16,10 @@ def run_sync_store_offers(
     game_id: str | None = None,
     store_id: str | None = None,
     dry_run: bool = False,
+    discover: bool = True,
     log=None,
 ) -> dict:
     emit = log or (lambda msg: None)
-
-    games = Game.objects.all().order_by('title')
-    if game_id:
-        games = games.filter(id=game_id)
-        if not games.exists():
-            raise ValueError(f'Game not found: {game_id}')
 
     stores = Store.objects.filter(is_active=True).order_by('id')
     if store_id:
@@ -31,6 +28,18 @@ def run_sync_store_offers(
             raise ValueError(f'Store not found / inactive: {store_id}')
 
     store_ids = list(stores.values_list('id', flat=True))
+
+    discovered = 0
+    if discover and not game_id and not dry_run:
+        new_games = discover_new_games(store_ids=store_ids, log=emit)
+        discovered = len(new_games)
+
+    games = Game.objects.all().order_by('title')
+    if game_id:
+        games = games.filter(id=game_id)
+        if not games.exists():
+            raise ValueError(f'Game not found: {game_id}')
+
     game_list = list(games)
     offers = scrape_all(game_list, store_ids, log=emit)
     now = timezone.now()
@@ -41,6 +50,7 @@ def run_sync_store_offers(
             'upserted': 0,
             'deleted': 0,
             'skipped_capacity': 0,
+            'discovered': discovered,
             'dry_run': True,
             'synced_at': now.isoformat(),
         }
@@ -89,7 +99,7 @@ def run_sync_store_offers(
             defaults={
                 'synced_at': now,
                 'offer_count': total,
-                'note': 'sync_store_offers',
+                'note': f'sync_store_offers discovered={discovered}',
             },
         )
 
@@ -98,6 +108,13 @@ def run_sync_store_offers(
         'upserted': upserted,
         'deleted': deleted,
         'skipped_capacity': skipped_cap,
+        'discovered': discovered,
         'dry_run': False,
         'synced_at': now.isoformat(),
     }
+
+
+def games_with_stock_offers():
+    """Public catalog: only games that currently have at least one in-stock offer."""
+    stock = Offer.objects.filter(game_id=OuterRef('pk'), in_stock=True)
+    return Game.objects.annotate(has_stock=Exists(stock)).filter(has_stock=True)

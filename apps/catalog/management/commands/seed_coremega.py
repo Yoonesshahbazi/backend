@@ -146,7 +146,19 @@ REVIEWS = [
 
 
 class Command(BaseCommand):
-    help = 'Seed stores, capacities, games, offers, and reviews'
+    help = 'Seed stores, capacities, games, and reviews (prices come from live crawl)'
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            '--with-offers-snapshot',
+            action='store_true',
+            help='DEPRECATED: load offers.live.json snapshot (prefer sync_store_offers)',
+        )
+        parser.add_argument(
+            '--clear-offers',
+            action='store_true',
+            help='Delete all offers so the next crawl is the only source of prices',
+        )
 
     def handle(self, *args, **options):
         for row in STORES:
@@ -161,52 +173,73 @@ class Command(BaseCommand):
             Game.objects.update_or_create(id=row['id'], defaults=row)
         self.stdout.write(self.style.SUCCESS(f'Games: {Game.objects.count()}'))
 
-        seed_path = Path(__file__).resolve().parents[4] / 'scripts' / 'seed_data' / 'offers.live.json'
-        if not seed_path.exists():
-            # fallback to frontend leftover
-            seed_path = Path(__file__).resolve().parents[5] / 'src' / 'data' / 'offers.live.json'
-
-        offers_payload = {'offers': [], 'syncedAt': None}
-        if seed_path.exists():
-            offers_payload = json.loads(seed_path.read_text(encoding='utf-8'))
-
-        Offer.objects.all().delete()
         created = 0
         skipped = 0
-        for row in offers_payload.get('offers', []):
-            game_id = row.get('gameId')
-            store_id = row.get('storeId')
-            capacity_id = int(row.get('capacity') or 3)
-            if not Game.objects.filter(id=game_id).exists():
-                skipped += 1
-                continue
-            if not Store.objects.filter(id=store_id).exists():
-                skipped += 1
-                continue
-            if not Capacity.objects.filter(id=capacity_id).exists():
-                skipped += 1
-                continue
-            Offer.objects.create(
-                game_id=game_id,
-                store_id=store_id,
-                capacity_id=capacity_id,
-                price=int(row['price']),
-                in_stock=bool(row.get('inStock', True)),
-                product_url=row.get('productUrl') or '',
-                product_title=row.get('productTitle') or '',
-                synced_at=timezone.now(),
+        if options.get('clear_offers') or not options.get('with_offers_snapshot'):
+            # Default: do not inject snapshot/mock prices — crawl is source of truth
+            if options.get('clear_offers'):
+                deleted, _ = Offer.objects.all().delete()
+                self.stdout.write(self.style.WARNING(f'Cleared offers: {deleted}'))
+            else:
+                self.stdout.write(
+                    self.style.WARNING(
+                        'Skipped offer snapshot (run: python manage.py sync_store_offers)'
+                    )
+                )
+        else:
+            seed_path = (
+                Path(__file__).resolve().parents[4]
+                / 'scripts'
+                / 'seed_data'
+                / 'offers.live.json'
             )
-            created += 1
-        self.stdout.write(self.style.SUCCESS(f'Offers: {created} (skipped {skipped})'))
+            if not seed_path.exists():
+                seed_path = (
+                    Path(__file__).resolve().parents[5] / 'src' / 'data' / 'offers.live.json'
+                )
+            offers_payload = {'offers': [], 'syncedAt': None}
+            if seed_path.exists():
+                offers_payload = json.loads(seed_path.read_text(encoding='utf-8'))
 
-        synced_at = offers_payload.get('syncedAt')
-        dt = parse_datetime(synced_at) if synced_at else timezone.now()
-        if dt and timezone.is_naive(dt):
-            dt = timezone.make_aware(dt)
-        SyncMeta.objects.update_or_create(
-            key='offers',
-            defaults={'synced_at': dt or timezone.now(), 'offer_count': created, 'note': 'seed_coremega'},
-        )
+            Offer.objects.all().delete()
+            for row in offers_payload.get('offers', []):
+                game_id = row.get('gameId')
+                store_id = row.get('storeId')
+                capacity_id = int(row.get('capacity') or 3)
+                if not Game.objects.filter(id=game_id).exists():
+                    skipped += 1
+                    continue
+                if not Store.objects.filter(id=store_id).exists():
+                    skipped += 1
+                    continue
+                if not Capacity.objects.filter(id=capacity_id).exists():
+                    skipped += 1
+                    continue
+                Offer.objects.create(
+                    game_id=game_id,
+                    store_id=store_id,
+                    capacity_id=capacity_id,
+                    price=int(row['price']),
+                    in_stock=bool(row.get('inStock', True)),
+                    product_url=row.get('productUrl') or '',
+                    product_title=row.get('productTitle') or '',
+                    synced_at=timezone.now(),
+                )
+                created += 1
+            self.stdout.write(self.style.SUCCESS(f'Offers: {created} (skipped {skipped})'))
+
+            synced_at = offers_payload.get('syncedAt')
+            dt = parse_datetime(synced_at) if synced_at else timezone.now()
+            if dt and timezone.is_naive(dt):
+                dt = timezone.make_aware(dt)
+            SyncMeta.objects.update_or_create(
+                key='offers',
+                defaults={
+                    'synced_at': dt or timezone.now(),
+                    'offer_count': created,
+                    'note': 'seed_coremega',
+                },
+            )
 
         StoreReview.objects.all().delete()
         for row in REVIEWS:

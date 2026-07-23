@@ -1,4 +1,4 @@
-"""Store search and WooCommerce variation parsing."""
+"""Store search and WooCommerce variation / price parsing."""
 from __future__ import annotations
 
 import json
@@ -14,20 +14,36 @@ STORE_CONFIG = {
     'halagame': {
         'api': 'https://halagame.ir/wp-json/wp/v2/product',
         'store_api': None,
+        'origin': 'https://halagame.ir',
     },
     'hajigame': {
         'api': 'https://hajigame.ir/wp-json/wp/v2/product',
         'store_api': None,
+        'origin': 'https://hajigame.ir',
     },
     'yungcenter': {
         'api': 'https://yungcenter.com/wp-json/wp/v2/product',
         'store_api': None,
+        'origin': 'https://yungcenter.com',
     },
     'nakhlmarket': {
         'api': 'https://nakhlmarket.com/wp-json/wp/v2/product',
         'store_api': 'https://nakhlmarket.com/wp-json/wc/store/v1/products',
+        'origin': 'https://nakhlmarket.com',
     },
 }
+
+RENTAL_ATTR = re.compile(r'اجاره|رنتال|rental|کرایه', re.I)
+
+
+def _clean_price_digits(raw: str) -> int | None:
+    s = decode_html(str(raw))
+    s = s.replace('\xa0', ' ').replace('&nbsp;', ' ')
+    s = re.sub(r'[^\d]', '', s)
+    if not s:
+        return None
+    n = int(s)
+    return n if n >= 1000 else None
 
 
 def extract_classic_variations(html: str) -> list[dict]:
@@ -50,25 +66,124 @@ def extract_nakhl_variations(html: str) -> list[dict]:
         return []
 
 
-def extract_simple_price(html: str) -> int | None:
+def extract_jsonld_product_price(html: str) -> int | None:
+    """Sale price from schema.org Product (normalize IRR rials → toman)."""
+    blocks = re.findall(
+        r'<script[^>]+type=["\']application/ld\+json["\'][^>]*>([\s\S]*?)</script>',
+        html,
+        flags=re.I,
+    )
+    for block in blocks:
+        try:
+            data = json.loads(block)
+        except json.JSONDecodeError:
+            continue
+        items = data if isinstance(data, list) else [data]
+        for item in items:
+            nodes = item.get('@graph') if isinstance(item, dict) else None
+            for node in nodes or items:
+                if not isinstance(node, dict):
+                    continue
+                types = node.get('@type')
+                type_list = types if isinstance(types, list) else [types]
+                if 'Product' not in type_list:
+                    continue
+                offers = node.get('offers')
+                if not offers:
+                    continue
+                offer_list = offers if isinstance(offers, list) else [offers]
+                for offer in offer_list:
+                    if not isinstance(offer, dict):
+                        continue
+                    avail = str(offer.get('availability') or '')
+                    if 'OutOfStock' in avail:
+                        continue
+                    price = None
+                    currency = (offer.get('priceCurrency') or '').upper()
+                    specs = offer.get('priceSpecification')
+                    if isinstance(specs, list):
+                        for spec in specs:
+                            if not isinstance(spec, dict):
+                                continue
+                            # skip ListPrice / strikethrough
+                            ptype = str(spec.get('priceType') or '')
+                            if 'ListPrice' in ptype:
+                                continue
+                            price = _clean_price_digits(spec.get('price'))
+                            currency = (spec.get('priceCurrency') or currency).upper()
+                            if price:
+                                break
+                    if price is None:
+                        price = _clean_price_digits(offer.get('price'))
+                    if not price:
+                        # AggregateOffer
+                        price = _clean_price_digits(
+                            offer.get('lowPrice') or offer.get('highPrice')
+                        )
+                    if not price:
+                        continue
+                    # Woo schema often stores rials (×10 vs displayed toman)
+                    if currency == 'IRR' and price >= 1_000_000 and price % 10 == 0:
+                        price = price // 10
+                    if 80_000 <= price <= 12_000_000:
+                        return price
+    return None
+
+
+def extract_summary_price(html: str) -> int | None:
+    """Main product price from entry-summary (not related products)."""
     patterns = [
-        r'woocommerce-Price-amount[^>]*>\s*<bdi>([\d,]+)',
-        r'"display_price"\s*:\s*(\d+)',
-        r'([\d,]{4,})\s*تومان',
+        r'entry-summary[\s\S]{0,4000}?price[\s\S]{0,400}?<ins[^>]*>[\s\S]{0,200}?<bdi>([^<]+)',
+        r'entry-summary[\s\S]{0,4000}?woocommerce-Price-amount[^>]*>\s*<bdi>([^<]+)',
+        r'class="summary[\s\S]{0,4000}?price[\s\S]{0,400}?<ins[^>]*>[\s\S]{0,200}?<bdi>([^<]+)',
+        r'class="summary[\s\S]{0,4000}?woocommerce-Price-amount[^>]*>\s*<bdi>([^<]+)',
+        r'product-info[\s\S]{0,4000}?woocommerce-Price-amount[^>]*>\s*<bdi>([^<]+)',
     ]
     for pattern in patterns:
-        m = re.search(pattern, html)
+        m = re.search(pattern, html, flags=re.I)
         if m:
-            n = int(str(m.group(1)).replace(',', ''))
-            if n >= 1000:
+            n = _clean_price_digits(m.group(1))
+            if n and 80_000 <= n <= 12_000_000:
                 return n
     return None
 
 
+def extract_simple_price(html: str) -> int | None:
+    """Best-effort product page price (summary → JSON-LD → legacy)."""
+    price = extract_summary_price(html)
+    if price:
+        return price
+    price = extract_jsonld_product_price(html)
+    if price:
+        return price
+    # last resort: first in-range amount near "افزودن به سبد"
+    m = re.search(
+        r'افزودن به سبد[\s\S]{0,800}?woocommerce-Price-amount[^>]*>\s*<bdi>([^<]+)',
+        html,
+        flags=re.I,
+    )
+    if m:
+        n = _clean_price_digits(m.group(1))
+        if n and 80_000 <= n <= 12_000_000:
+            return n
+    return None
+
+
 def is_out_of_stock_page(html: str) -> bool:
-    out = bool(re.search(r'out-of-stock|outofstock|اتمام موجودی|ناموجود', html))
-    inn = bool(re.search(r'in-stock|instock|افزودن به سبد|خرید', html))
-    return out and not inn
+    summary = ''
+    m = re.search(r'entry-summary[\s\S]{0,6000}', html, flags=re.I)
+    if m:
+        summary = m.group(0)
+    blob = summary or html[:12000]
+    if re.search(r'out-of-stock|outofstock|اتمام موجودی|ناموجود', blob, flags=re.I):
+        if not re.search(r'in-stock|instock|افزودن به سبد', blob, flags=re.I):
+            return True
+    # JSON-LD OutOfStock without InStock
+    if re.search(r'schema\.org/OutOfStock', html) and not re.search(
+        r'schema\.org/InStock', html
+    ):
+        return True
+    return False
 
 
 def search_store_html(base_url: str, query: str) -> list[dict]:
@@ -82,7 +197,7 @@ def search_store_html(base_url: str, query: str) -> list[dict]:
         re.I,
     )
     for m in re1.finditer(html):
-        if len(products) >= 10:
+        if len(products) >= 20:
             break
         link = m.group(1).split('?')[0]
         if link in seen:
@@ -96,7 +211,7 @@ def search_store_html(base_url: str, query: str) -> list[dict]:
             r'href="(https?://[^"]+/product/[^"]+)"[^>]*>([^<]{4,120})<', re.I
         )
         for m in re2.finditer(html):
-            if len(products) >= 10:
+            if len(products) >= 20:
                 break
             link = m.group(1).split('?')[0]
             if link in seen:
@@ -112,10 +227,10 @@ def search_store_html(base_url: str, query: str) -> list[dict]:
     return products
 
 
-def search_store(store_id: str, query: str) -> list[dict]:
+def search_store(store_id: str, query: str, per_page: int = 20) -> list[dict]:
     cfg = STORE_CONFIG[store_id]
     api = cfg['api']
-    url = f'{api}?search={quote(query)}&per_page=10'
+    url = f'{api}?search={quote(query)}&per_page={per_page}'
     try:
         data = fetch_json(url)
         if isinstance(data, list):
@@ -125,13 +240,13 @@ def search_store(store_id: str, query: str) -> list[dict]:
 
     try:
         soft = re.sub(r"[&':]", ' ', query).strip()
-        data = fetch_json(f'{api}?search={quote(soft)}&per_page=10')
+        data = fetch_json(f'{api}?search={quote(soft)}&per_page={per_page}')
         if isinstance(data, list):
             return data
     except Exception:
         pass
 
-    origin = re.sub(r'/wp-json/.*$', '', api)
+    origin = cfg.get('origin') or re.sub(r'/wp-json/.*$', '', api)
     return search_store_html(origin, query)
 
 
@@ -153,6 +268,8 @@ def enrich_nakhl_via_store_api(product_id: Any) -> list[dict]:
             attr_val = ' '.join(
                 str(a.get('value', '')) for a in (v.get('attributes') or [])
             )
+            if RENTAL_ATTR.search(attr_val):
+                continue
             cap = parse_capacity(attr_val)
             price = int(detail.get('prices', {}).get('price') or 0)
             if not cap or not price:
@@ -185,9 +302,11 @@ def collect_capacity_offers(
             or (v.get('is_in_stock') is None and v.get('is_purchasable') is not False)
         )
         attrs = ' '.join(str(x) for x in (v.get('attributes') or {}).values())
+        if RENTAL_ATTR.search(attrs):
+            continue
         cap = parse_capacity(attrs)
         price = int(v.get('display_price') or v.get('price') or 0)
-        if not cap or not price or price < 1000 or not in_stock:
+        if not cap or not price or price < 80_000 or price > 12_000_000 or not in_stock:
             continue
         offers.append(
             {

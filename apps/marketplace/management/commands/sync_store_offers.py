@@ -24,6 +24,11 @@ class Command(BaseCommand):
             action='store_true',
             help='Scrape and report without writing to the database',
         )
+        parser.add_argument(
+            '--no-discover',
+            action='store_true',
+            help='Do not auto-create newly found legal-account games',
+        )
 
     def handle(self, *args, **options):
         try:
@@ -31,6 +36,7 @@ class Command(BaseCommand):
                 game_id=options.get('game'),
                 store_id=options.get('store'),
                 dry_run=options.get('dry_run'),
+                discover=not options.get('no_discover'),
                 log=self.stdout.write,
             )
         except ValueError as e:
@@ -47,6 +53,7 @@ class Command(BaseCommand):
                 self.style.SUCCESS(
                     f"Done. upserted={summary['upserted']} deleted={summary['deleted']} "
                     f"in_stock_total={summary['offer_count']} "
-                    f"skipped_cap={summary['skipped_capacity']}"
+                    f"skipped_cap={summary['skipped_capacity']} "
+                    f"discovered={summary.get('discovered', 0)}"
                 )
             )

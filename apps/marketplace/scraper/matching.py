@@ -19,7 +19,28 @@ STOP_WORDS = {
     'اکانت',
     'قانونی',
     'خرید',
+    'ظرفیت',
+    'اشتراکی',
+    'ps5',
+    'ps4',
 }
+
+# Non–legal-account / wrong catalog noise
+REJECT_TITLE = re.compile(
+    r'دیسک|disc|کارتریج|کارت\s*دانلود|download\s*card|'
+    r'تابلو|هدست|دسته|کنسول|باندل|پکیج|شاسی|اسکین|برچسب|'
+    r'sticker|skin|controller|headset|نینتندو|nintendo|'
+    r'پک\s*بازی|اجاره|رنتال|rental|کرایه|'
+    r'ps5\s*pro|ایکس\s*باکس\s*وان',
+    re.I,
+)
+
+PHYSICAL_ONLY = re.compile(
+    r'^(بازی|game)\b',
+    re.I,
+)
+
+LEGAL_ACCOUNT = re.compile(r'اکانت\s*قانونی|legal\s*account', re.I)
 
 GAME_ALIASES: dict[str, list[str]] = {
     'ps-gta6': ['GTA VI', 'Grand Theft Auto VI'],
@@ -74,6 +95,21 @@ def significant_tokens(title: str) -> list[str]:
     ]
 
 
+def is_legal_account_title(title: str = '') -> bool:
+    """Only legal-account listings are valid crawl targets."""
+    t = decode_html(title)
+    if not t:
+        return False
+    if REJECT_TITLE.search(t):
+        return False
+    if not LEGAL_ACCOUNT.search(t):
+        # bare "بازی X برای PS5" physical copies
+        if PHYSICAL_ONLY.search(t.strip()):
+            return False
+        return False
+    return True
+
+
 def score_product(product: dict[str, Any], game) -> dict[str, Any]:
     title_obj = product.get('title') or {}
     if isinstance(title_obj, dict):
@@ -84,8 +120,9 @@ def score_product(product: dict[str, Any], game) -> dict[str, Any]:
     n_title = normalize(title)
     tokens = significant_tokens(game.title)
     if not tokens:
-        return {'score': -999, 'title': title, 'coverage': 0.0}
+        return {'score': -999, 'title': title, 'coverage': 0.0, 'legal': False}
 
+    legal = is_legal_account_title(title)
     matched = sum(1 for t in tokens if t in n_title)
     coverage = matched / len(tokens)
     score = matched * 4
@@ -119,13 +156,14 @@ def score_product(product: dict[str, Any], game) -> dict[str, Any]:
         ):
             score -= 12
 
-    if re.search(r'اکانت قانونی|legal account', n_title):
-        score += 6
-    if re.search(
-        r'دیسک|disc|کارتریج|تابلو|هدست|دسته|کنسول|باندل|پکیج|شاسی|اسکین|برچسب|sticker|skin|controller|headset',
-        n_title,
-    ):
-        score -= 20
+    if legal:
+        score += 20
+    else:
+        score -= 40
+
+    if REJECT_TITLE.search(title):
+        score -= 50
+
     if re.search(
         r'trilogy|vice city|miles morales|black flag|special package|پک بازی', n_title
     ):
@@ -135,14 +173,28 @@ def score_product(product: dict[str, Any], game) -> dict[str, Any]:
     if g and g in n_title:
         score += 10
 
-    return {'score': score, 'title': title, 'coverage': coverage}
+    return {'score': score, 'title': title, 'coverage': coverage, 'legal': legal}
 
 
 def build_queries(game) -> list[str]:
+    """Prefer legal-account queries first so search hits the right products."""
     aliases = GAME_ALIASES.get(game.id, [])
-    return [
+    soft = game.title.replace(':', ' ')
+    ordered = [
+        f'{game.title} اکانت قانونی',
+        f'{soft} اکانت قانونی',
+        *[f'{a} اکانت قانونی' for a in aliases],
         *aliases,
         game.title,
-        f'{game.title} اکانت قانونی',
-        game.title.replace(':', ' '),
+        soft,
     ]
+    # unique preserve order
+    seen: set[str] = set()
+    out: list[str] = []
+    for q in ordered:
+        q = (q or '').strip()
+        if not q or q in seen:
+            continue
+        seen.add(q)
+        out.append(q)
+    return out
