@@ -1,4 +1,5 @@
-from django.contrib.auth import authenticate
+from django.contrib.auth import authenticate, get_user_model
+from django.db.models import Count, Max, Q
 from rest_framework import serializers, viewsets, permissions, status, views
 from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
@@ -8,6 +9,9 @@ from apps.catalog.models import Game
 from apps.marketplace.models import Store, Offer, Capacity, SyncMeta
 from apps.reviews.models import StoreReview
 from apps.marketplace.services_sync import run_sync_store_offers
+from apps.accounts.models import Profile
+
+User = get_user_model()
 
 
 class IsStaffUser(permissions.BasePermission):
@@ -156,6 +160,9 @@ class DashboardStatsView(views.APIView):
 
     def get(self, request):
         sync = SyncMeta.objects.filter(key='offers').first()
+        synced_games = (
+            Game.objects.filter(offers__in_stock=True).distinct().count()
+        )
         return Response(
             {
                 'games': Game.objects.count(),
@@ -163,6 +170,8 @@ class DashboardStatsView(views.APIView):
                 'reviews': StoreReview.objects.count(),
                 'offers': Offer.objects.filter(in_stock=True).count(),
                 'published_reviews': StoreReview.objects.filter(is_published=True).count(),
+                'users': User.objects.filter(is_staff=False).count(),
+                'synced_games': synced_games,
                 'last_synced_at': sync.synced_at.isoformat() if sync and sync.synced_at else None,
                 'sync_note': sync.note if sync else '',
             }
@@ -310,3 +319,151 @@ class OfferAdminViewSet(viewsets.ModelViewSet):
         if store_id:
             qs = qs.filter(store_id=store_id)
         return qs
+
+
+class UserAdminSerializer(serializers.ModelSerializer):
+    phone = serializers.SerializerMethodField()
+    token = serializers.SerializerMethodField()
+    first_name = serializers.CharField(read_only=True)
+    last_name = serializers.CharField(read_only=True)
+
+    class Meta:
+        model = User
+        fields = (
+            'id',
+            'username',
+            'first_name',
+            'last_name',
+            'email',
+            'phone',
+            'is_staff',
+            'is_active',
+            'date_joined',
+            'last_login',
+            'token',
+        )
+        read_only_fields = fields
+
+    def get_phone(self, obj):
+        try:
+            return obj.profile.phone
+        except Profile.DoesNotExist:
+            return ''
+
+    def get_token(self, obj):
+        token = Token.objects.filter(user=obj).first()
+        return token.key if token else ''
+
+
+class UserAdminViewSet(viewsets.ReadOnlyModelViewSet):
+    """Registered end-users with current auth token (staff can refresh token)."""
+
+    permission_classes = [IsStaffUser]
+    serializer_class = UserAdminSerializer
+    http_method_names = ['get', 'post', 'head', 'options']
+
+    def get_queryset(self):
+        qs = User.objects.all().order_by('-date_joined')
+        include_staff = self.request.query_params.get('includeStaff') in (
+            '1',
+            'true',
+            'True',
+        )
+        if not include_staff:
+            qs = qs.filter(is_staff=False)
+        q = (self.request.query_params.get('q') or '').strip()
+        if q:
+            qs = qs.filter(
+                Q(username__icontains=q)
+                | Q(first_name__icontains=q)
+                | Q(last_name__icontains=q)
+                | Q(email__icontains=q)
+                | Q(profile__phone__icontains=q)
+            )
+        return qs.distinct()
+
+    def list(self, request, *args, **kwargs):
+        # Ensure every registered user has a token row so admin always shows one
+        for user in self.filter_queryset(self.get_queryset()):
+            Token.objects.get_or_create(user=user)
+        return super().list(request, *args, **kwargs)
+
+    @action(detail=True, methods=['post'], url_path='refresh-token')
+    def refresh_token(self, request, pk=None):
+        user = self.get_object()
+        Token.objects.filter(user=user).delete()
+        token = Token.objects.create(user=user)
+        return Response(
+            {
+                'id': user.id,
+                'username': user.username,
+                'token': token.key,
+                'message': 'توکن کاربر به‌روز شد.',
+            }
+        )
+
+
+class SyncedGameAdminView(views.APIView):
+    """Games currently tracked/updated by the offer crawler (have live offers)."""
+
+    permission_classes = [IsStaffUser]
+
+    def get(self, request):
+        q = (request.query_params.get('q') or '').strip()
+        console = request.query_params.get('console') or 'all'
+
+        qs = (
+            Game.objects.annotate(
+                offer_count=Count('offers', filter=Q(offers__in_stock=True)),
+                store_count=Count(
+                    'offers__store_id',
+                    filter=Q(offers__in_stock=True),
+                    distinct=True,
+                ),
+                last_synced_at=Max('offers__synced_at'),
+            )
+            .filter(offer_count__gt=0)
+            .order_by('-last_synced_at', 'title')
+        )
+        if q:
+            qs = qs.filter(
+                Q(title__icontains=q)
+                | Q(title_fa__icontains=q)
+                | Q(id__icontains=q)
+            )
+        if console and console != 'all':
+            qs = qs.filter(console=console)
+
+        rows = []
+        for g in qs:
+            caps = list(
+                Offer.objects.filter(game=g, in_stock=True)
+                .values_list('capacity_id', flat=True)
+                .distinct()
+                .order_by('capacity_id')
+            )
+            stores = list(
+                Offer.objects.filter(game=g, in_stock=True)
+                .values_list('store_id', flat=True)
+                .distinct()
+                .order_by('store_id')
+            )
+            rows.append(
+                {
+                    'id': g.id,
+                    'title': g.title,
+                    'title_fa': g.title_fa,
+                    'console': g.console,
+                    'platforms': g.platforms,
+                    'offer_count': g.offer_count,
+                    'store_count': g.store_count,
+                    'capacities': caps,
+                    'stores': stores,
+                    'last_synced_at': (
+                        g.last_synced_at.isoformat() if g.last_synced_at else None
+                    ),
+                    'trending': g.trending,
+                    'featured': g.featured,
+                }
+            )
+        return Response(rows)
