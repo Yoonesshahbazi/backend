@@ -11,6 +11,7 @@ from .views import (
     OfferAdminViewSet,
     UserAdminViewSet,
     SyncedGameAdminView,
+    OutboundClickSummaryView,
 )
 
 router = DefaultRouter()
@@ -26,5 +27,6 @@ urlpatterns = [
     path('stats/', DashboardStatsView.as_view(), name='admin-stats'),
     path('sync/offers/', SyncOffersView.as_view(), name='admin-sync-offers'),
     path('synced-games/', SyncedGameAdminView.as_view(), name='admin-synced-games'),
+    path('clicks/summary/', OutboundClickSummaryView.as_view(), name='admin-clicks-summary'),
     path('', include(router.urls)),
 ]

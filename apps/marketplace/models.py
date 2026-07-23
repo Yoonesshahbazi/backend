@@ -24,6 +24,18 @@ class Store(models.Model):
         default='',
         help_text='مسیر نسبی لوگو/فاوآیکون روی فرانت، مثلاً /stores/yungcenter.png',
     )
+    referral_param = models.CharField(
+        max_length=64,
+        blank=True,
+        default='ref',
+        help_text='نام کوئری‌پارام رفرال (مثلاً ref یا utm_content).',
+    )
+    referral_code = models.CharField(
+        max_length=128,
+        blank=True,
+        default='coremega',
+        help_text='مقدار کد رفرال که به لینک خروجی اضافه می‌شود.',
+    )
     is_active = models.BooleanField(default=True)
 
     # عضویت در سرویس کراولر / کرون
@@ -183,3 +195,39 @@ class SyncMeta(models.Model):
 
     def __str__(self):
         return f'{self.key} ({self.offer_count})'
+
+
+class OutboundClick(models.Model):
+    """Tracked click from Coremega to a store product (or store home) page."""
+
+    store = models.ForeignKey(
+        Store,
+        on_delete=models.CASCADE,
+        related_name='outbound_clicks',
+    )
+    game = models.ForeignKey(
+        Game,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='outbound_clicks',
+    )
+    capacity = models.ForeignKey(
+        Capacity,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='outbound_clicks',
+    )
+    url = models.URLField(max_length=1000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['store', 'created_at']),
+            models.Index(fields=['created_at']),
+        ]
+
+    def __str__(self):
+        return f'{self.store_id} click @ {self.created_at}'

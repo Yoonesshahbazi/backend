@@ -48,6 +48,21 @@ class TrendingGamesView(generics.ListAPIView):
         return response.Response(serializer.data)
 
 
+class FeaturedGamesView(generics.ListAPIView):
+    """Month-1 launch / featured strip — up to 20 games."""
+
+    serializer_class = GameListSerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        return _prefetch_stock(catalog_ordered(Game.objects.filter(featured=True)))
+
+    def list(self, request, *args, **kwargs):
+        qs = self.filter_queryset(self.get_queryset())[:20]
+        serializer = self.get_serializer(qs, many=True)
+        return response.Response(serializer.data)
+
+
 class GameSearchView(generics.ListAPIView):
     serializer_class = GameListSerializer
     pagination_class = SitePagination

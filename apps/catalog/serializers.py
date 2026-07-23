@@ -7,7 +7,15 @@ from apps.reviews.models import StoreReview
 class StoreSerializer(serializers.ModelSerializer):
     class Meta:
         model = Store
-        fields = ('id', 'name', 'name_fa', 'url', 'logo')
+        fields = (
+            'id',
+            'name',
+            'name_fa',
+            'url',
+            'logo',
+            'referral_param',
+            'referral_code',
+        )
 
 
 class CapacitySerializer(serializers.ModelSerializer):

@@ -1,17 +1,21 @@
+from datetime import timedelta
+
 from django.contrib.auth import authenticate, get_user_model
 from django.db.models import Count, F, Max, Q
+from django.utils import timezone
 from rest_framework import serializers, viewsets, permissions, status, views
 from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
 from rest_framework.decorators import action
 
+from apps.accounts.models import Profile
+from apps.catalog.launch_games import LAUNCH_GAME_IDS
 from apps.catalog.models import Game
 from apps.catalog.ordering import catalog_ordered, annotate_catalog_sort
-from apps.marketplace.models import Store, Offer, Capacity, SyncMeta
-from apps.reviews.models import StoreReview
-from apps.marketplace.services_sync import run_sync_store_offers
-from apps.accounts.models import Profile
 from apps.common.pagination import AdminPagination
+from apps.marketplace.models import Store, Offer, Capacity, SyncMeta, OutboundClick
+from apps.marketplace.services_sync import run_sync_store_offers
+from apps.reviews.models import StoreReview
 
 User = get_user_model()
 
@@ -75,6 +79,8 @@ class StoreAdminSerializer(serializers.ModelSerializer):
             'name_fa',
             'url',
             'logo',
+            'referral_param',
+            'referral_code',
             'is_active',
             'crawler_enabled',
             'crawler_key',
@@ -87,6 +93,8 @@ class StoreAdminSerializer(serializers.ModelSerializer):
         extra_kwargs = {
             'url': {'required': False, 'allow_blank': True},
             'logo': {'required': False, 'allow_blank': True},
+            'referral_param': {'required': False, 'allow_blank': True},
+            'referral_code': {'required': False, 'allow_blank': True},
             'crawler_key': {'required': False, 'allow_blank': True},
             'api_base_url': {'required': False, 'allow_blank': True},
             'store_api_url': {'required': False, 'allow_blank': True},
@@ -240,6 +248,14 @@ class DashboardStatsView(views.APIView):
         synced_games = (
             Game.objects.filter(offers__in_stock=True).distinct().count()
         )
+        launch_ids = [gid for gid in LAUNCH_GAME_IDS if Game.objects.filter(id=gid).exists()]
+        launch_in_stock = (
+            Game.objects.filter(id__in=launch_ids, offers__in_stock=True)
+            .distinct()
+            .count()
+        )
+        since = timezone.now() - timedelta(days=7)
+        clicks_7d = OutboundClick.objects.filter(created_at__gte=since).count()
         return Response(
             {
                 'games': Game.objects.count(),
@@ -249,8 +265,49 @@ class DashboardStatsView(views.APIView):
                 'published_reviews': StoreReview.objects.filter(is_published=True).count(),
                 'users': User.objects.filter(is_staff=False).count(),
                 'synced_games': synced_games,
+                'launch_games': len(launch_ids),
+                'launch_in_stock': launch_in_stock,
+                'launch_coverage': (
+                    round(100 * launch_in_stock / len(launch_ids), 1) if launch_ids else 0
+                ),
+                'outbound_clicks_7d': clicks_7d,
                 'last_synced_at': sync.synced_at.isoformat() if sync and sync.synced_at else None,
                 'sync_note': sync.note if sync else '',
+            }
+        )
+
+
+class OutboundClickSummaryView(views.APIView):
+    """Staff: outbound click totals per store for the last N days."""
+
+    permission_classes = [IsStaffUser]
+
+    def get(self, request):
+        try:
+            days = max(1, min(90, int(request.query_params.get('days') or 7)))
+        except (TypeError, ValueError):
+            days = 7
+        since = timezone.now() - timedelta(days=days)
+        qs = (
+            OutboundClick.objects.filter(created_at__gte=since)
+            .values('store_id', 'store__name_fa', 'store__name')
+            .annotate(clicks=Count('id'))
+            .order_by('-clicks')
+        )
+        by_store = [
+            {
+                'store_id': row['store_id'],
+                'store_name': row['store__name_fa'] or row['store__name'],
+                'clicks': row['clicks'],
+            }
+            for row in qs
+        ]
+        total = sum(r['clicks'] for r in by_store)
+        return Response(
+            {
+                'days': days,
+                'total': total,
+                'by_store': by_store,
             }
         )
 
