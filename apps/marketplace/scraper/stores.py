@@ -31,6 +31,41 @@ STORE_CONFIG = {
         'store_api': 'https://nakhlmarket.com/wp-json/wc/store/v1/products',
         'origin': 'https://nakhlmarket.com',
     },
+    'gamesysshop': {
+        'api': 'https://gamesysshop.com/wp-json/wp/v2/product',
+        'store_api': None,
+        'origin': 'https://gamesysshop.com',
+    },
+    'p4game': {
+        'api': 'https://p4game.net/wp-json/wp/v2/product',
+        'store_api': None,
+        'origin': 'https://p4game.net',
+    },
+    'parsconsole': {
+        'api': 'https://parsconsole.com/wp-json/wp/v2/product',
+        'store_api': None,
+        'origin': 'https://parsconsole.com',
+    },
+    'pspro': {
+        'api': 'https://pspro.ir/wp-json/wp/v2/product',
+        'store_api': None,
+        'origin': 'https://pspro.ir',
+    },
+    'cdkeyshare': {
+        'api': 'https://www.cdkeyshare.ir/wp-json/wp/v2/product',
+        'store_api': None,
+        'origin': 'https://www.cdkeyshare.ir',
+    },
+    'dragonshop': {
+        'api': 'https://dragon-shop.ir/wp-json/wp/v2/product',
+        'store_api': None,
+        'origin': 'https://dragon-shop.ir',
+    },
+    'vgstore': {
+        'api': 'https://vg-store.ir/wp-json/wp/v2/product',
+        'store_api': None,
+        'origin': 'https://vg-store.ir',
+    },
 }
 
 RENTAL_ATTR = re.compile(r'اجاره|رنتال|rental|کرایه', re.I)

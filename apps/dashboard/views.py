@@ -74,6 +74,7 @@ class StoreAdminSerializer(serializers.ModelSerializer):
             'name',
             'name_fa',
             'url',
+            'logo',
             'is_active',
             'crawler_enabled',
             'crawler_key',
@@ -85,6 +86,7 @@ class StoreAdminSerializer(serializers.ModelSerializer):
         read_only_fields = ('last_synced_at',)
         extra_kwargs = {
             'url': {'required': False, 'allow_blank': True},
+            'logo': {'required': False, 'allow_blank': True},
             'crawler_key': {'required': False, 'allow_blank': True},
             'api_base_url': {'required': False, 'allow_blank': True},
             'store_api_url': {'required': False, 'allow_blank': True},

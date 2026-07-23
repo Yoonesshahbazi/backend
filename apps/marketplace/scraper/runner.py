@@ -7,7 +7,7 @@ from typing import Any, Callable
 
 from .capacity import parse_capacity_from_title
 from .http import fetch_text, sleep
-from .matching import build_queries, score_product
+from .matching import build_queries, is_legal_account_title, score_product
 from .stores import (
     STORE_CONFIG,
     collect_capacity_offers,
@@ -142,9 +142,15 @@ def resolve_offers_for_game(
                 ]
 
             if not found:
-                # Simple product = one capacity from title (no blind default)
+                # Simple product: capacity from title, else c3 for clear legal-account SKUs
                 title_cap = parse_capacity_from_title(meta['title'])
                 price = extract_simple_price(html)
+                if (
+                    not title_cap
+                    and price
+                    and is_legal_account_title(meta['title'])
+                ):
+                    title_cap = 3
                 if title_cap and price:
                     found = [
                         {

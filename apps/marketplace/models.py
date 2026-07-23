@@ -18,6 +18,12 @@ class Store(models.Model):
     name = models.CharField(max_length=128)
     name_fa = models.CharField(max_length=128)
     url = models.URLField(blank=True, default='')
+    logo = models.CharField(
+        max_length=512,
+        blank=True,
+        default='',
+        help_text='مسیر نسبی لوگو/فاوآیکون روی فرانت، مثلاً /stores/yungcenter.png',
+    )
     is_active = models.BooleanField(default=True)
 
     # عضویت در سرویس کراولر / کرون
