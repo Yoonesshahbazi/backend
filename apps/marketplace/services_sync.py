@@ -1,7 +1,7 @@
 """Shared sync entrypoint used by management command and admin API."""
 from __future__ import annotations
 
-from django.db import transaction
+from django.db import close_old_connections, connection, transaction
 from django.db.models import Exists, OuterRef
 from django.utils import timezone
 
@@ -33,6 +33,7 @@ def run_sync_store_offers(
     if discover and not game_id and not dry_run:
         new_games = discover_new_games(store_ids=store_ids, log=emit)
         discovered = len(new_games)
+        close_old_connections()
 
     games = Game.objects.all().order_by('title')
     if game_id:
@@ -41,7 +42,10 @@ def run_sync_store_offers(
             raise ValueError(f'Game not found: {game_id}')
 
     game_list = list(games)
+    # Long HTTP crawl — drop DB sockets so proxies don't kill idle connections.
+    connection.close()
     offers = scrape_all(game_list, store_ids, log=emit)
+    close_old_connections()
     now = timezone.now()
 
     if dry_run:
@@ -55,53 +59,66 @@ def run_sync_store_offers(
             'synced_at': now.isoformat(),
         }
 
+    close_old_connections()
     capacity_ids = set(Capacity.objects.values_list('id', flat=True))
     kept_keys: set[tuple[str, str, int]] = set()
     upserted = 0
     skipped_cap = 0
 
-    with transaction.atomic():
-        for row in offers:
-            cap = int(row['capacity'])
-            if cap not in capacity_ids:
-                skipped_cap += 1
-                continue
-            key = (row['game_id'], row['store_id'], cap)
-            kept_keys.add(key)
-            Offer.objects.update_or_create(
-                game_id=row['game_id'],
-                store_id=row['store_id'],
-                capacity_id=cap,
+    def _persist():
+        nonlocal upserted, skipped_cap
+        upserted = 0
+        skipped_cap = 0
+        kept_keys.clear()
+        with transaction.atomic():
+            for row in offers:
+                cap = int(row['capacity'])
+                if cap not in capacity_ids:
+                    skipped_cap += 1
+                    continue
+                key = (row['game_id'], row['store_id'], cap)
+                kept_keys.add(key)
+                Offer.objects.update_or_create(
+                    game_id=row['game_id'],
+                    store_id=row['store_id'],
+                    capacity_id=cap,
+                    defaults={
+                        'price': int(row['price']),
+                        'in_stock': True,
+                        'product_url': row.get('product_url') or '',
+                        'product_title': row.get('product_title') or '',
+                        'synced_at': now,
+                    },
+                )
+                upserted += 1
+
+            qs = Offer.objects.filter(
+                game_id__in=[g.id for g in game_list],
+                store_id__in=store_ids,
+            )
+            deleted_local = 0
+            for offer in qs:
+                key = (offer.game_id, offer.store_id, offer.capacity_id)
+                if key not in kept_keys:
+                    offer.delete()
+                    deleted_local += 1
+
+            total_local = Offer.objects.filter(in_stock=True).count()
+            SyncMeta.objects.update_or_create(
+                key='offers',
                 defaults={
-                    'price': int(row['price']),
-                    'in_stock': True,
-                    'product_url': row.get('product_url') or '',
-                    'product_title': row.get('product_title') or '',
                     'synced_at': now,
+                    'offer_count': total_local,
+                    'note': f'sync_store_offers discovered={discovered}',
                 },
             )
-            upserted += 1
+            return deleted_local, total_local
 
-        qs = Offer.objects.filter(
-            game_id__in=[g.id for g in game_list],
-            store_id__in=store_ids,
-        )
-        deleted = 0
-        for offer in qs:
-            key = (offer.game_id, offer.store_id, offer.capacity_id)
-            if key not in kept_keys:
-                offer.delete()
-                deleted += 1
-
-        total = Offer.objects.filter(in_stock=True).count()
-        SyncMeta.objects.update_or_create(
-            key='offers',
-            defaults={
-                'synced_at': now,
-                'offer_count': total,
-                'note': f'sync_store_offers discovered={discovered}',
-            },
-        )
+    try:
+        deleted, total = _persist()
+    except Exception:
+        close_old_connections()
+        deleted, total = _persist()
 
     return {
         'offer_count': total,

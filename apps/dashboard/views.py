@@ -223,12 +223,25 @@ class SyncOffersView(views.APIView):
             SyncOffersView._running = True
 
         def worker():
+            import logging
+
+            logger = logging.getLogger('apps.marketplace.sync')
+
+            def log(msg: str):
+                logger.info(msg)
+                print(msg, flush=True)
+
             try:
-                run_sync_store_offers(
+                summary = run_sync_store_offers(
                     game_id=game_id or None,
                     store_id=store_id or None,
                     dry_run=dry_run,
+                    log=log,
                 )
+                print(f'Sync finished: {summary}', flush=True)
+            except Exception as e:
+                print(f'Sync failed: {e}', flush=True)
+                logger.exception('Sync failed')
             finally:
                 with SyncOffersView._lock:
                     SyncOffersView._running = False
