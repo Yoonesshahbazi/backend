@@ -11,15 +11,52 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from apps.catalog.models import Game
-from apps.marketplace.models import Store, Capacity, Offer, SyncMeta
+from apps.marketplace.models import Store, Capacity, Offer, StoreGame, SyncMeta
 from apps.reviews.models import StoreReview
 
 
 STORES = [
-    {'id': 'yungcenter', 'name': 'Yung Center', 'name_fa': 'یانگ سنتر', 'url': 'https://yungcenter.com/'},
-    {'id': 'halagame', 'name': 'HalaGame', 'name_fa': 'حالا گیم', 'url': 'https://halagame.ir/'},
-    {'id': 'hajigame', 'name': 'HajiGame', 'name_fa': 'حاجی گیم', 'url': 'https://hajigame.ir/'},
-    {'id': 'nakhlmarket', 'name': 'Nakhl Market', 'name_fa': 'نخل مارکت', 'url': 'https://nakhlmarket.com/'},
+    {
+        'id': 'yungcenter',
+        'name': 'Yung Center',
+        'name_fa': 'یانگ سنتر',
+        'url': 'https://yungcenter.com/',
+        'crawler_key': 'yungcenter',
+        'crawler_enabled': True,
+        'origin_url': 'https://yungcenter.com',
+        'api_base_url': 'https://yungcenter.com/wp-json/wp/v2/product',
+    },
+    {
+        'id': 'halagame',
+        'name': 'HalaGame',
+        'name_fa': 'حالا گیم',
+        'url': 'https://halagame.ir/',
+        'crawler_key': 'halagame',
+        'crawler_enabled': True,
+        'origin_url': 'https://halagame.ir',
+        'api_base_url': 'https://halagame.ir/wp-json/wp/v2/product',
+    },
+    {
+        'id': 'hajigame',
+        'name': 'HajiGame',
+        'name_fa': 'حاجی گیم',
+        'url': 'https://hajigame.ir/',
+        'crawler_key': 'hajigame',
+        'crawler_enabled': True,
+        'origin_url': 'https://hajigame.ir',
+        'api_base_url': 'https://hajigame.ir/wp-json/wp/v2/product',
+    },
+    {
+        'id': 'nakhlmarket',
+        'name': 'Nakhl Market',
+        'name_fa': 'نخل مارکت',
+        'url': 'https://nakhlmarket.com/',
+        'crawler_key': 'nakhlmarket',
+        'crawler_enabled': True,
+        'origin_url': 'https://nakhlmarket.com',
+        'api_base_url': 'https://nakhlmarket.com/wp-json/wp/v2/product',
+        'store_api_url': 'https://nakhlmarket.com/wp-json/wc/store/v1/products',
+    },
 ]
 
 CAPACITIES = [
@@ -215,7 +252,13 @@ class Command(BaseCommand):
                 if not Capacity.objects.filter(id=capacity_id).exists():
                     skipped += 1
                     continue
+                store_game, _ = StoreGame.objects.get_or_create(
+                    store_id=store_id,
+                    game_id=game_id,
+                    defaults={'is_active': True},
+                )
                 Offer.objects.create(
+                    store_game=store_game,
                     game_id=game_id,
                     store_id=store_id,
                     capacity_id=capacity_id,

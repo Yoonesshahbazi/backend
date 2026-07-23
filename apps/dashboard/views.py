@@ -10,6 +10,7 @@ from apps.marketplace.models import Store, Offer, Capacity, SyncMeta
 from apps.reviews.models import StoreReview
 from apps.marketplace.services_sync import run_sync_store_offers
 from apps.accounts.models import Profile
+from apps.common.pagination import AdminPagination
 
 User = get_user_model()
 
@@ -67,10 +68,34 @@ class GameAdminSerializer(serializers.ModelSerializer):
 class StoreAdminSerializer(serializers.ModelSerializer):
     class Meta:
         model = Store
-        fields = ('id', 'name', 'name_fa', 'url', 'is_active')
+        fields = (
+            'id',
+            'name',
+            'name_fa',
+            'url',
+            'is_active',
+            'crawler_enabled',
+            'crawler_key',
+            'api_base_url',
+            'store_api_url',
+            'origin_url',
+            'last_synced_at',
+        )
+        read_only_fields = ('last_synced_at',)
         extra_kwargs = {
             'url': {'required': False, 'allow_blank': True},
+            'crawler_key': {'required': False, 'allow_blank': True},
+            'api_base_url': {'required': False, 'allow_blank': True},
+            'store_api_url': {'required': False, 'allow_blank': True},
+            'origin_url': {'required': False, 'allow_blank': True},
         }
+
+    def create(self, validated_data):
+        # فروشگاه جدید به‌صورت پیش‌فرض عضو صف کراولر می‌شود
+        if not validated_data.get('crawler_key'):
+            validated_data['crawler_key'] = validated_data.get('id') or ''
+        validated_data.setdefault('crawler_enabled', True)
+        return super().create(validated_data)
 
     def update(self, instance, validated_data):
         validated_data.pop('id', None)
@@ -131,6 +156,31 @@ class OfferAdminSerializer(serializers.ModelSerializer):
             'updated_at',
         )
         read_only_fields = ('created_at', 'updated_at', 'synced_at')
+
+    def _attach_store_game(self, validated_data):
+        from apps.marketplace.models import StoreGame
+
+        game = validated_data.get('game')
+        store = validated_data.get('store')
+        if game is None or store is None:
+            return validated_data
+        store_game, _ = StoreGame.objects.get_or_create(
+            store=store,
+            game=game,
+            defaults={'is_active': True},
+        )
+        validated_data['store_game'] = store_game
+        return validated_data
+
+    def create(self, validated_data):
+        validated_data = self._attach_store_game(validated_data)
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        validated_data.setdefault('game', instance.game)
+        validated_data.setdefault('store', instance.store)
+        validated_data = self._attach_store_game(validated_data)
+        return super().update(instance, validated_data)
 
 
 class LoginView(views.APIView):
@@ -292,6 +342,7 @@ class SyncOffersView(views.APIView):
 class GameAdminViewSet(viewsets.ModelViewSet):
     permission_classes = [IsStaffUser]
     serializer_class = GameAdminSerializer
+    pagination_class = AdminPagination
     queryset = Game.objects.all().order_by('title')
     lookup_field = 'id'
 
@@ -312,6 +363,7 @@ class GameAdminViewSet(viewsets.ModelViewSet):
 class StoreAdminViewSet(viewsets.ModelViewSet):
     permission_classes = [IsStaffUser]
     serializer_class = StoreAdminSerializer
+    pagination_class = AdminPagination
     queryset = Store.objects.all().order_by('name')
     lookup_field = 'id'
 
@@ -319,6 +371,7 @@ class StoreAdminViewSet(viewsets.ModelViewSet):
 class ReviewAdminViewSet(viewsets.ModelViewSet):
     permission_classes = [IsStaffUser]
     serializer_class = ReviewAdminSerializer
+    pagination_class = AdminPagination
     queryset = StoreReview.objects.select_related('store').all()
 
     def get_queryset(self):
@@ -332,6 +385,7 @@ class ReviewAdminViewSet(viewsets.ModelViewSet):
 class OfferAdminViewSet(viewsets.ModelViewSet):
     permission_classes = [IsStaffUser]
     serializer_class = OfferAdminSerializer
+    pagination_class = AdminPagination
     queryset = Offer.objects.select_related('game', 'store', 'capacity').all()
 
     def get_queryset(self):
@@ -384,6 +438,7 @@ class UserAdminViewSet(viewsets.ReadOnlyModelViewSet):
 
     permission_classes = [IsStaffUser]
     serializer_class = UserAdminSerializer
+    pagination_class = AdminPagination
     http_method_names = ['get', 'post', 'head', 'options']
 
     def get_queryset(self):
@@ -458,8 +513,12 @@ class SyncedGameAdminView(views.APIView):
         if console and console != 'all':
             qs = qs.filter(console=console)
 
+        paginator = AdminPagination()
+        page = paginator.paginate_queryset(qs, request, view=self)
+        games = page if page is not None else qs
+
         rows = []
-        for g in qs:
+        for g in games:
             caps = list(
                 Offer.objects.filter(game=g, in_stock=True)
                 .values_list('capacity_id', flat=True)
@@ -479,6 +538,7 @@ class SyncedGameAdminView(views.APIView):
                     'title_fa': g.title_fa,
                     'console': g.console,
                     'platforms': g.platforms,
+                    'cover': g.cover,
                     'offer_count': g.offer_count,
                     'store_count': g.store_count,
                     'capacities': caps,
@@ -490,4 +550,6 @@ class SyncedGameAdminView(views.APIView):
                     'featured': g.featured,
                 }
             )
+        if page is not None:
+            return paginator.get_paginated_response(rows)
         return Response(rows)

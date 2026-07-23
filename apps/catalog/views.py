@@ -3,7 +3,7 @@ from django.db.models import Prefetch, Q
 
 from apps.catalog.models import Game
 from apps.marketplace.models import Offer
-from apps.marketplace.services_sync import games_with_stock_offers
+from apps.common.pagination import SitePagination
 from apps.catalog.serializers import (
     GameListSerializer,
     GameDetailSerializer,
@@ -22,10 +22,11 @@ def _prefetch_stock(qs):
 
 class GameListView(generics.ListAPIView):
     serializer_class = GameListSerializer
+    pagination_class = SitePagination
 
     def get_queryset(self):
-        # Only games with at least one live in-stock capacity/offer
-        qs = _prefetch_stock(games_with_stock_offers())
+        # Full admin catalog (all games), not only those with live stock
+        qs = _prefetch_stock(Game.objects.all()).order_by('title')
         console = self.request.query_params.get('console', 'all')
         if console and console != 'all':
             qs = qs.filter(console=console)
@@ -33,18 +34,27 @@ class GameListView(generics.ListAPIView):
 
 
 class TrendingGamesView(generics.ListAPIView):
+    """Home strip — up to 10 trending catalog games (no pager)."""
+
     serializer_class = GameListSerializer
+    pagination_class = None
 
     def get_queryset(self):
-        return _prefetch_stock(games_with_stock_offers().filter(trending=True))
+        return _prefetch_stock(Game.objects.filter(trending=True).order_by('title'))
+
+    def list(self, request, *args, **kwargs):
+        qs = self.filter_queryset(self.get_queryset())[:10]
+        serializer = self.get_serializer(qs, many=True)
+        return response.Response(serializer.data)
 
 
 class GameSearchView(generics.ListAPIView):
     serializer_class = GameListSerializer
+    pagination_class = SitePagination
 
     def get_queryset(self):
         q = (self.request.query_params.get('q') or '').strip()
-        qs = _prefetch_stock(games_with_stock_offers())
+        qs = _prefetch_stock(Game.objects.all()).order_by('title')
         if not q:
             return qs.none()
         return qs.filter(
@@ -77,10 +87,8 @@ class GameDetailView(generics.RetrieveAPIView):
 
 class BannerListView(views.APIView):
     def get(self, request):
-        # Featured banners only for games that currently have stock
-        stock_ids = set(games_with_stock_offers().values_list('id', flat=True))
         games = (
-            Game.objects.filter(featured=True, id__in=stock_ids)
+            Game.objects.filter(featured=True)
             .exclude(banner='')
             .order_by('id')
         )

@@ -27,6 +27,53 @@ UA = (
     'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
 )
 
+# Manual search aliases when store titles are bundles / unreleased / noisy.
+TITLE_ALIASES = {
+    'ps-call-of-duty-modern-warfare-4-2026': [
+        'Call of Duty Modern Warfare III',
+        'Call of Duty',
+    ],
+    'ps-ea-family-bundle': ['EA Sports FC 25', 'EA Sports FC'],
+    'ps-ea-fc-27': ['EA Sports FC 25', 'EA Sports FC 26'],
+    'ps-f1-24-champions-edition': ['F1 24'],
+    'ps-lords-of-the-fallen-standard-edition': ['Lords of the Fallen'],
+    'ps-mafia-trilogy': ['Mafia Trilogy', 'Mafia Definitive Edition'],
+    'ps-marvels-wolverine': ["Marvel's Wolverine", 'Wolverine'],
+    'ps-sniper-elite-4-digital-deluxe-edition': ['Sniper Elite 4'],
+    'ps-the-crew-motorfest-cross-gen-bundle': ['The Crew Motorfest'],
+    'ps-top-spin-2k25': ['TopSpin 2K25', 'Top Spin 2K25'],
+    'ps-until-down': ['Until Dawn'],
+    'ps-wwe-2k26-standard-edition': ['WWE 2K25', 'WWE 2K24'],
+}
+
+EDITION_RE = re.compile(
+    r'\s*[-:]?\s*('
+    r'standard edition|digital deluxe(?: edition)?|deluxe edition|'
+    r'champions edition|cross[- ]gen bundle|family bundle|'
+    r'complete edition|ultimate edition|gold edition|'
+    r'game of the year(?: edition)?|goty'
+    r')\s*$',
+    re.I,
+)
+
+
+def search_titles_for(game) -> list[str]:
+    titles: list[str] = []
+    for t in TITLE_ALIASES.get(game.id, []):
+        if t and t not in titles:
+            titles.append(t)
+    raw = (game.title or '').strip()
+    if raw and raw not in titles:
+        titles.append(raw)
+    cleaned = EDITION_RE.sub('', raw).strip(' -:')
+    if cleaned and cleaned not in titles:
+        titles.append(cleaned)
+    # drop year suffixes like 2026 for broader search
+    no_year = re.sub(r'\s+20\d{2}\s*$', '', cleaned or raw).strip()
+    if no_year and no_year not in titles:
+        titles.append(no_year)
+    return titles
+
 
 def http_get(url: str, timeout: int = 30) -> bytes:
     req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': '*/*'})
@@ -194,13 +241,21 @@ class Command(BaseCommand):
 
             self.stdout.write(f'→ {game.id} | {game.title}')
             candidates: list[tuple[str, str]] = []
-            steam_urls = steam_cover_url(game.title) or []
-            if isinstance(steam_urls, str):
-                steam_urls = [steam_urls]
-            for u in steam_urls:
-                candidates.append(('steam', u))
-            for u in wikipedia_cover_urls(game.title):
-                candidates.append(('wikipedia', u))
+            seen_urls: set[str] = set()
+            for query in search_titles_for(game):
+                steam_urls = steam_cover_url(query) or []
+                if isinstance(steam_urls, str):
+                    steam_urls = [steam_urls]
+                for u in steam_urls:
+                    if u not in seen_urls:
+                        seen_urls.add(u)
+                        candidates.append(('steam', u))
+                for u in wikipedia_cover_urls(query):
+                    if u not in seen_urls:
+                        seen_urls.add(u)
+                        candidates.append(('wikipedia', u))
+                if candidates:
+                    break
 
             if not candidates:
                 self.stdout.write(self.style.WARNING('  no cover source'))

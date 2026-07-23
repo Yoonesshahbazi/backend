@@ -7,7 +7,7 @@ from typing import Any, Callable
 
 from .capacity import parse_capacity_from_title
 from .http import fetch_text, sleep
-from .matching import build_queries, is_legal_account_title, score_product
+from .matching import build_queries, score_product
 from .stores import (
     STORE_CONFIG,
     collect_capacity_offers,

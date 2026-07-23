@@ -3,6 +3,8 @@ from apps.marketplace.models import Store
 
 
 class StoreReview(models.Model):
+    """نظر کاربر — فقط به فروشگاه متصل است (Store → Reviews)."""
+
     store = models.ForeignKey(Store, on_delete=models.CASCADE, related_name='reviews')
     author = models.CharField(max_length=64)
     rating = models.PositiveSmallIntegerField()  # 1..5

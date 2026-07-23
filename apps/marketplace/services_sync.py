@@ -6,7 +6,7 @@ from django.db.models import Exists, OuterRef
 from django.utils import timezone
 
 from apps.catalog.models import Game
-from apps.marketplace.models import Capacity, Offer, Store, SyncMeta
+from apps.marketplace.models import Capacity, Offer, Store, StoreGame, SyncMeta
 from apps.marketplace.scraper import scrape_all
 from apps.marketplace.scraper.discovery import discover_new_games
 
@@ -21,9 +21,10 @@ def run_sync_store_offers(
 ) -> dict:
     emit = log or (lambda msg: None)
 
-    stores = Store.objects.filter(is_active=True).order_by('id')
+    # اسکلت: فقط فروشگاه‌های فعالِ عضو کراولر
+    stores = Store.objects.filter(is_active=True, crawler_enabled=True).order_by('id')
     if store_id:
-        stores = stores.filter(id=store_id)
+        stores = Store.objects.filter(id=store_id, is_active=True)
         if not stores.exists():
             raise ValueError(f'Store not found / inactive: {store_id}')
 
@@ -78,11 +79,20 @@ def run_sync_store_offers(
                     continue
                 key = (row['game_id'], row['store_id'], cap)
                 kept_keys.add(key)
-                Offer.objects.update_or_create(
-                    game_id=row['game_id'],
+                store_game, _ = StoreGame.objects.get_or_create(
                     store_id=row['store_id'],
+                    game_id=row['game_id'],
+                    defaults={'is_active': True},
+                )
+                if not store_game.is_active:
+                    store_game.is_active = True
+                    store_game.save(update_fields=['is_active', 'updated_at'])
+                Offer.objects.update_or_create(
+                    store_game=store_game,
                     capacity_id=cap,
                     defaults={
+                        'game_id': row['game_id'],
+                        'store_id': row['store_id'],
                         'price': int(row['price']),
                         'in_stock': True,
                         'product_url': row.get('product_url') or '',
@@ -112,6 +122,7 @@ def run_sync_store_offers(
                     'note': f'sync_store_offers discovered={discovered}',
                 },
             )
+            Store.objects.filter(id__in=store_ids).update(last_synced_at=now)
             return deleted_local, total_local
 
     try:
