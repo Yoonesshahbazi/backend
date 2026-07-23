@@ -33,37 +33,37 @@ STORE_CONFIG = {
     },
     'gamesysshop': {
         'api': 'https://gamesysshop.com/wp-json/wp/v2/product',
-        'store_api': None,
+        'store_api': 'https://gamesysshop.com/wp-json/wc/store/v1/products',
         'origin': 'https://gamesysshop.com',
     },
     'p4game': {
         'api': 'https://p4game.net/wp-json/wp/v2/product',
-        'store_api': None,
+        'store_api': 'https://p4game.net/wp-json/wc/store/v1/products',
         'origin': 'https://p4game.net',
     },
     'parsconsole': {
         'api': 'https://parsconsole.com/wp-json/wp/v2/product',
-        'store_api': None,
+        'store_api': 'https://parsconsole.com/wp-json/wc/store/v1/products',
         'origin': 'https://parsconsole.com',
     },
     'pspro': {
         'api': 'https://pspro.ir/wp-json/wp/v2/product',
-        'store_api': None,
+        'store_api': 'https://pspro.ir/wp-json/wc/store/v1/products',
         'origin': 'https://pspro.ir',
     },
     'cdkeyshare': {
         'api': 'https://www.cdkeyshare.ir/wp-json/wp/v2/product',
-        'store_api': None,
+        'store_api': 'https://www.cdkeyshare.ir/wp-json/wc/store/v1/products',
         'origin': 'https://www.cdkeyshare.ir',
     },
     'dragonshop': {
         'api': 'https://dragon-shop.ir/wp-json/wp/v2/product',
-        'store_api': None,
+        'store_api': 'https://dragon-shop.ir/wp-json/wc/store/v1/products',
         'origin': 'https://dragon-shop.ir',
     },
     'vgstore': {
         'api': 'https://vg-store.ir/wp-json/wp/v2/product',
-        'store_api': None,
+        'store_api': 'https://vg-store.ir/wp-json/wc/store/v1/products',
         'origin': 'https://vg-store.ir',
     },
 }
@@ -262,9 +262,31 @@ def search_store_html(base_url: str, query: str) -> list[dict]:
     return products
 
 
+def _as_wp_product(item: dict) -> dict:
+    """Normalize WC Store API / WP REST product into scraper shape."""
+    title = item.get('name') or (item.get('title') or {}).get('rendered') or ''
+    if isinstance(item.get('title'), str):
+        title = item['title']
+    return {
+        'id': item.get('id'),
+        'link': item.get('permalink') or item.get('link') or '',
+        'title': {'rendered': title},
+    }
+
+
 def search_store(store_id: str, query: str, per_page: int = 20) -> list[dict]:
     cfg = STORE_CONFIG[store_id]
     api = cfg['api']
+    store_api = cfg.get('store_api')
+
+    if store_api:
+        try:
+            data = fetch_json(f'{store_api}?search={quote(query)}&per_page={per_page}')
+            if isinstance(data, list) and data:
+                return [_as_wp_product(p) for p in data if isinstance(p, dict)]
+        except Exception:
+            pass
+
     url = f'{api}?search={quote(query)}&per_page={per_page}'
     try:
         data = fetch_json(url)
@@ -286,18 +308,17 @@ def search_store(store_id: str, query: str, per_page: int = 20) -> list[dict]:
     return search_store_html(origin, query)
 
 
-def enrich_nakhl_via_store_api(product_id: Any) -> list[dict]:
-    if not product_id or not str(product_id).isdigit():
+def enrich_via_store_api(store_id: str, product_id: Any) -> list[dict]:
+    """Resolve capacity+price from WooCommerce Store API variations."""
+    cfg = STORE_CONFIG.get(store_id) or {}
+    store_api = cfg.get('store_api')
+    if not store_api or not product_id or not str(product_id).isdigit():
         return []
     try:
-        p = fetch_json(
-            f'https://nakhlmarket.com/wp-json/wc/store/v1/products/{product_id}'
-        )
+        p = fetch_json(f'{store_api}/{product_id}')
         out: list[dict] = []
         for v in p.get('variations') or []:
-            detail = fetch_json(
-                f"https://nakhlmarket.com/wp-json/wc/store/v1/products/{v['id']}"
-            )
+            detail = fetch_json(f"{store_api}/{v['id']}")
             sleep(120)
             if not detail.get('is_in_stock'):
                 continue
@@ -308,12 +329,43 @@ def enrich_nakhl_via_store_api(product_id: Any) -> list[dict]:
                 continue
             cap = parse_capacity(attr_val)
             price = int(detail.get('prices', {}).get('price') or 0)
+            # Store API often returns minor units (rials) — normalize to toman
+            if price >= 1_000_000 and price % 10 == 0 and price > 12_000_000:
+                price = price // 10
             if not cap or not price:
                 continue
+            if price < 80_000 or price > 12_000_000:
+                continue
             out.append({'capacity': cap, 'price': price, 'in_stock': True})
+        # Simple product (no variations)
+        if not out and p.get('is_in_stock') and not (p.get('variations') or []):
+            price = int(p.get('prices', {}).get('price') or 0)
+            if price >= 1_000_000 and price % 10 == 0 and price > 12_000_000:
+                price = price // 10
+            title = p.get('name') or ''
+            cap = parse_capacity(title) or 3
+            if 80_000 <= price <= 12_000_000:
+                out.append({'capacity': cap, 'price': price, 'in_stock': True})
         return out
     except Exception:
         return []
+
+
+def enrich_nakhl_via_store_api(product_id: Any) -> list[dict]:
+    return enrich_via_store_api('nakhlmarket', product_id)
+
+
+def product_id_from_html(html: str) -> str | None:
+    patterns = (
+        r'data-product_id=["\']?(\d+)',
+        r'"product_id"\s*:\s*(\d+)',
+        r'postid-(\d+)',
+    )
+    for pat in patterns:
+        m = re.search(pat, html, flags=re.I)
+        if m:
+            return m.group(1)
+    return None
 
 
 def collect_capacity_offers(

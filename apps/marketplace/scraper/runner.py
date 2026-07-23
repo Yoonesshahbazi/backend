@@ -11,9 +11,10 @@ from .matching import build_queries, is_legal_account_title, score_product
 from .stores import (
     STORE_CONFIG,
     collect_capacity_offers,
-    enrich_nakhl_via_store_api,
+    enrich_via_store_api,
     extract_simple_price,
     is_out_of_stock_page,
+    product_id_from_html,
     search_store,
 )
 
@@ -126,8 +127,11 @@ def resolve_offers_for_game(
                 html=html,
             )
 
-            if not found and store_id == 'nakhlmarket':
-                api_offers = enrich_nakhl_via_store_api(product.get('id'))
+            if not found and STORE_CONFIG.get(store_id, {}).get('store_api'):
+                pid = product.get('id')
+                if not (pid and str(pid).isdigit()):
+                    pid = product_id_from_html(html)
+                api_offers = enrich_via_store_api(store_id, pid)
                 found = [
                     {
                         'game_id': game.id,
