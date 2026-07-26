@@ -1,0 +1,4 @@
+# Keep DB migrations out of the image build (postgres.railway.internal is runtime-only).
+# Migrate runs in railway.toml startCommand instead.
+[phases.build]
+cmds = []
