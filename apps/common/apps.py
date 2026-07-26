@@ -21,7 +21,16 @@ class CommonConfig(AppConfig):
             'true',
             'True',
         )
-        if not cron_on and not repair_on:
+        seed_seo_on = os.environ.get('SEED_SEO_BLOG_ON_BOOT', '').strip() in (
+            '1',
+            'true',
+            'True',
+        )
+        # Production blog cron host also refreshes SEO pillar posts on boot.
+        if cron_on:
+            seed_seo_on = True
+
+        if not cron_on and not repair_on and not seed_seo_on:
             return
         if getattr(self, '_blog_cron_started', False):
             return
@@ -32,6 +41,23 @@ class CommonConfig(AppConfig):
         if not become_inline_cron_leader('common-inline'):
             return
         self._blog_cron_started = True
+
+        def seed_seo_once():
+            import time
+
+            from apps.common.cron_lock import capture_cron_exception, try_cron_tick_lock
+
+            time.sleep(25)
+            try:
+                with try_cron_tick_lock('seo-blog-seed', ttl_seconds=3600) as won:
+                    if not won:
+                        return
+                    from apps.common.seo_blog_posts import ensure_seo_blog_posts
+
+                    summary = ensure_seo_blog_posts()
+                    print(f'seo blog seed: {summary}', flush=True)
+            except Exception as exc:
+                capture_cron_exception(exc, where='seo-blog-seed')
 
         def repair_once():
             import time
@@ -127,12 +153,7 @@ class CommonConfig(AppConfig):
                             if due:
                                 summary = crawl_trusted_sites(per_site=1)
                                 meta.synced_at = timezone.now()
-                                pruned = (summary.get('prune') or {}).get(
-                                    'deleted'
-                                ) or 0
-                                meta.note = (
-                                    f"created={summary.get('created')}; pruned={pruned}"
-                                )
+                                meta.note = f"created={summary.get('created')}"
                                 meta.offer_count = int(summary.get('created') or 0)
                                 meta.save(
                                     update_fields=['synced_at', 'note', 'offer_count']
@@ -147,7 +168,10 @@ class CommonConfig(AppConfig):
             time.sleep(8 * 60)
             repair_once()
 
-        threading.Thread(target=repair_once, name='cover-repair', daemon=True).start()
-        threading.Thread(target=repair_again, name='cover-repair-2', daemon=True).start()
+        if seed_seo_on:
+            threading.Thread(target=seed_seo_once, name='seo-blog-seed', daemon=True).start()
+        if repair_on or cron_on:
+            threading.Thread(target=repair_once, name='cover-repair', daemon=True).start()
+            threading.Thread(target=repair_again, name='cover-repair-2', daemon=True).start()
         if cron_on:
             threading.Thread(target=loop, name='blog-cron', daemon=True).start()

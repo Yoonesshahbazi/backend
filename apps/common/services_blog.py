@@ -627,42 +627,6 @@ def fetch_feed(url: str, timeout: int = 25) -> list[dict[str, Any]]:
     return parse_feed(resp.content)
 
 
-# Soft cap for published archive: at ≥60 posts, drop the 50 oldest → ~10 remain.
-BLOG_PRUNE_THRESHOLD = 60
-BLOG_PRUNE_BATCH = 50
-
-
-def prune_old_blog_posts(*, log=None) -> dict[str, int]:
-    """If BlogPost count reaches threshold, delete the oldest batch.
-
-    Runs after each crawl so the site stays near a small rolling window.
-    """
-    emit = log or (lambda msg: logger.info(msg))
-    total = BlogPost.objects.count()
-    if total < BLOG_PRUNE_THRESHOLD:
-        return {'total': total, 'deleted': 0, 'threshold': BLOG_PRUNE_THRESHOLD}
-
-    # Oldest by crawl time (always set); keeps newest window on the site.
-    oldest_ids = list(
-        BlogPost.objects.order_by('crawled_at', 'id').values_list('id', flat=True)[
-            :BLOG_PRUNE_BATCH
-        ]
-    )
-    deleted, _ = BlogPost.objects.filter(id__in=oldest_ids).delete()
-    remaining = BlogPost.objects.count()
-    emit(
-        f'  blog prune: deleted {deleted} oldest '
-        f'(was {total}, now {remaining}; threshold {BLOG_PRUNE_THRESHOLD})'
-    )
-    return {
-        'total_before': total,
-        'deleted': deleted,
-        'total_after': remaining,
-        'threshold': BLOG_PRUNE_THRESHOLD,
-        'batch': BLOG_PRUNE_BATCH,
-    }
-
-
 def crawl_trusted_sites(
     *,
     site_id: str | None = None,
@@ -674,6 +638,13 @@ def crawl_trusted_sites(
     qs = TrustedSite.objects.filter(is_active=True).order_by('sort_order', 'id')
     if site_id:
         qs = qs.filter(id=site_id)
+
+    from apps.common.seo_blog_posts import ensure_seo_blog_posts
+
+    try:
+        ensure_seo_blog_posts(log=emit)
+    except Exception as exc:  # noqa: BLE001 — crawl must continue
+        emit(f'  seo blog seed skipped: {exc}')
 
     created = 0
     skipped = 0
@@ -733,7 +704,6 @@ def crawl_trusted_sites(
         site.last_crawled_at = timezone.now()
         site.save(update_fields=['last_crawled_at', 'updated_at'])
 
-    prune = prune_old_blog_posts(log=emit)
     cover_repair = repair_blog_covers(limit=80, log=emit)
     return {
         'created': created,
@@ -741,7 +711,6 @@ def crawl_trusted_sites(
         'errors': errors,
         'posts': posts,
         'sites': qs.count(),
-        'prune': prune,
         'cover_repair': cover_repair,
     }
 
