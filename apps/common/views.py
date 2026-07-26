@@ -3,7 +3,6 @@ from rest_framework.response import Response
 
 from apps.common.about_default import ABOUT_BODY_HTML, ABOUT_TITLE
 from apps.common.models import BlogPost, SitePage
-from apps.common.pagination import SitePagination
 from apps.common.serializers import (
     BlogPostDetailSerializer,
     BlogPostListSerializer,
@@ -31,10 +30,9 @@ class SitePageDetailView(generics.RetrieveAPIView):
 
 
 class BlogPostListView(generics.ListAPIView):
-    """Public published blog posts (newest first) — paginated, never auto-deleted."""
+    """Public published blog posts (newest first). Posts are kept; never auto-pruned."""
 
     serializer_class = BlogPostListSerializer
-    pagination_class = SitePagination
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
 
