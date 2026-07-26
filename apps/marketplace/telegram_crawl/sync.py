@@ -120,20 +120,22 @@ def find_or_create_game(parsed: ParsedGamePost) -> Game:
         n += 1
 
     platforms = parsed.platforms or (['xbox'] if console == 'xbox' else ['ps5'])
-    game = Game.objects.create(
-        id=gid,
-        title=parsed.title[:255],
-        title_fa=parsed.title[:255],
-        console=console,
-        platforms=platforms[:8],
-        trending=False,
-        featured=False,
-        popular=False,
-        good_value=False,
-        newest=False,
-        legal_account=True,
-        description='افزوده‌شده از کراول کانال تلگرام',
-    )
+    create_kwargs = {
+        'id': gid,
+        'title': parsed.title[:255],
+        'title_fa': parsed.title[:255],
+        'console': console,
+        'platforms': platforms[:8],
+        'trending': False,
+        'featured': False,
+        'legal_account': True,
+        'description': 'افزوده‌شده از کراول کانال تلگرام',
+    }
+    # Optional catalog label flags (present after catalog.0002_game_label_flags)
+    for flag in ('popular', 'good_value', 'newest'):
+        if hasattr(Game, flag):
+            create_kwargs[flag] = False
+    game = Game.objects.create(**create_kwargs)
     return game
 
 
