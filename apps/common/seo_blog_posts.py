@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from django.utils import timezone
-
 from apps.common.models import BlogPost
 
 ORIGINAL_SOURCE_PREFIX = 'https://coremega.ir/original/'
