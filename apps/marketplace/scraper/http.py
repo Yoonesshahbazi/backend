@@ -9,6 +9,8 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
+from .throttle import polite_pause, throttle
+
 UA = (
     'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) '
     'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
@@ -18,6 +20,7 @@ _cookie_jar: dict[str, str] = {}
 
 
 def sleep(ms: float) -> None:
+    """Fixed sleep (legacy). Prefer polite_pause() for crawl pacing."""
     time.sleep(ms / 1000.0)
 
 
@@ -69,13 +72,18 @@ def fetch_text(url: str) -> str:
         status, text, origin = _raw_fetch(url)
 
     if status >= 400:
+        throttle.after_error(status)
+        polite_pause(1.4)
         raise RuntimeError(f'HTTP {status}')
 
     if 'Redirecting...' in text and 'hval' in text:
         ensure_cookie(origin)
         status, text, _ = _raw_fetch(url)
         if status >= 400:
+            throttle.after_error(status)
+            polite_pause(1.4)
             raise RuntimeError(f'HTTP {status}')
+    throttle.after_ok()
     return text
 
 

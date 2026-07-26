@@ -10,9 +10,10 @@ from django.utils.text import slugify
 
 from apps.catalog.models import Game
 
-from .http import sleep
 from .matching import is_legal_account_title, normalize, strip_tags
+from .store_config import filter_online_store_ids, get_store_config
 from .stores import STORE_CONFIG, search_store
+from .throttle import polite_pause
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +30,12 @@ NOISE = re.compile(
     r'ظرفیت\s*(اول|دوم|سوم|یک|دو|سه|اشتراکی|فول)|اشتراکی|فول|'
     r'ps5|ps4|playstation|پلی\s*استیشن|xbox|ایکس\s*باکس|'
     r'آنلاین|آفلاین|dedicated|shared',
+    re.I,
+)
+
+# Titles that are too generic for auto-catalog
+GENERIC_TITLE = re.compile(
+    r'^(game|بازی|account|اکانت|ps5|xbox|playstation)$',
     re.I,
 )
 
@@ -57,8 +64,12 @@ def _extract_game_title(product_title: str) -> str | None:
     title = re.sub(r'\s+', ' ', title).strip()
     if len(title) < 3:
         return None
-    # drop leftover Persian-only noise shorter than useful game names
-    if not re.search(r'[A-Za-z]{3,}', title) and len(title) < 6:
+    # Wave 5: require a meaningful Latin name for auto-created games
+    if not re.search(r'[A-Za-z]{3,}', title):
+        return None
+    if GENERIC_TITLE.match(title.strip()):
+        return None
+    if len(title) < 4:
         return None
     return title[:255]
 
@@ -82,7 +93,12 @@ def _title_matches_existing(title: str, games: list[Game]) -> Game | None:
             continue
         overlap = sum(1 for t in tokens if t in normalize(g.title))
         coverage = overlap / max(len(tokens), 1)
-        if coverage >= 0.8 or normalize(title) in normalize(g.title) or normalize(g.title) in normalize(title):
+        # Wave 5: slightly stricter overlap to reduce duplicate/junk discovery
+        if (
+            coverage >= 0.85
+            or normalize(title) in normalize(g.title)
+            or normalize(g.title) in normalize(title)
+        ):
             return g
     return None
 
@@ -91,30 +107,65 @@ def discover_new_games(
     store_ids: list[str] | None = None,
     log: Callable[[str], None] | None = None,
     max_new: int = 40,
+    progress: Callable[[dict], None] | None = None,
 ) -> list[Game]:
     """
     Scan store search for legal-account products and create missing Game rows.
     Returns newly created games.
     """
     emit = log or (lambda msg: logger.info(msg))
-    store_ids = store_ids or list(STORE_CONFIG.keys())
+    if store_ids is None:
+        # Prefer active online crawlable stores from DB; fallback to builtins.
+        from apps.marketplace.models import Store
+
+        store_ids = list(
+            Store.objects.filter(
+                is_active=True,
+                crawler_enabled=True,
+                store_kind=Store.KIND_ONLINE,
+            )
+            .order_by('id')
+            .values_list('id', flat=True)
+        ) or list(STORE_CONFIG.keys())
+    else:
+        store_ids = filter_online_store_ids(store_ids)
     existing = list(Game.objects.all())
     created: list[Game] = []
     seen_titles: set[str] = set()
+    total_stores = max(len(store_ids), 1)
 
-    emit(f'Discovering new games from {len(store_ids)} stores...')
+    emit(f'Discovering new games from {len(store_ids)} online stores...')
 
-    for store_id in store_ids:
-        if store_id not in STORE_CONFIG:
+    for idx, store_id in enumerate(store_ids, start=1):
+        if progress:
+            progress(
+                {
+                    'discover_index': idx - 1,
+                    'discover_total': total_stores,
+                    'store_id': store_id,
+                }
+            )
+        cfg = get_store_config(store_id)
+        if not cfg:
+            emit(f'  - discover skip {store_id}: no adapter')
+            if progress:
+                progress(
+                    {
+                        'discover_index': idx,
+                        'discover_total': total_stores,
+                        'store_id': store_id,
+                    }
+                )
             continue
+        emit(f'  · discover scan {store_id}…')
         for q in DISCOVERY_QUERIES:
             try:
-                products = search_store(store_id, q, per_page=20)
+                products = search_store(store_id, q, per_page=20, cfg=cfg)
             except Exception as e:
                 emit(f'  ! discover {store_id}: {e}')
-                sleep(400)
+                polite_pause(1.6)
                 continue
-            sleep(280)
+            polite_pause(1.15)
 
             for p in products:
                 title_obj = p.get('title') or {}
@@ -155,14 +206,54 @@ def discover_new_games(
                     trending=False,
                     featured=False,
                     legal_account=True,
-                    description=f'کشف‌شده از فروشگاه‌ها — {product_title[:200]}',
+                    description='',
                 )
+                try:
+                    from apps.catalog.services_descriptions import (
+                        ensure_game_description,
+                    )
+
+                    if not ensure_game_description(game):
+                        game.description = (
+                            f'کشف‌شده از فروشگاه‌ها — {product_title[:200]}'
+                        )
+                        game.save(update_fields=['description', 'updated_at'])
+                except Exception:
+                    game.description = (
+                        f'کشف‌شده از فروشگاه‌ها — {product_title[:200]}'
+                    )
+                    game.save(update_fields=['description', 'updated_at'])
                 existing.append(game)
                 created.append(game)
                 emit(f'  + new game {gid} ← {product_title[:80]}')
                 if len(created) >= max_new:
                     emit(f'Discovery capped at {max_new} new games')
+                    if progress:
+                        progress(
+                            {
+                                'discover_index': total_stores,
+                                'discover_total': total_stores,
+                                'store_id': store_id,
+                            }
+                        )
                     return created
 
+        if progress:
+            progress(
+                {
+                    'discover_index': idx,
+                    'discover_total': total_stores,
+                    'store_id': store_id,
+                }
+            )
+
     emit(f'Discovery done: {len(created)} new games')
+    if progress:
+        progress(
+            {
+                'discover_index': total_stores,
+                'discover_total': total_stores,
+                'store_id': '',
+            }
+        )
     return created

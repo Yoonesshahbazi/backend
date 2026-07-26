@@ -1,0 +1,792 @@
+"""Crawl trusted gaming news feeds and publish Persian blog posts."""
+from __future__ import annotations
+
+import hashlib
+import logging
+import re
+import time
+import uuid
+from datetime import datetime, timezone as dt_timezone
+from email.utils import parsedate_to_datetime
+from html import unescape
+from typing import Any
+from urllib.parse import urljoin, urlparse
+from xml.etree import ElementTree as ET
+
+import requests
+from django.db import transaction
+from django.utils import timezone
+from django.utils.text import slugify
+
+from apps.common.models import BlogPost, TrustedSite
+
+logger = logging.getLogger(__name__)
+
+UA = (
+    'Mozilla/5.0 (compatible; CoremegaBot/1.0; +https://coremega.ir) '
+    'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
+)
+
+DEFAULT_FEEDS = {
+    'kotaku': 'https://news.google.com/rss/search?q=site:kotaku.com&hl=en-US&gl=US&ceid=US:en',
+    'ign': 'https://www.ign.com/rss/articles/feed',
+    'gamespot': 'https://www.gamespot.com/feeds/mashup/',
+    'gamesradar': 'https://www.gamesradar.com/feeds.xml',
+}
+
+NS = {
+    'atom': 'http://www.w3.org/2005/Atom',
+    'content': 'http://purl.org/rss/1.0/modules/content/',
+    'media': 'http://search.yahoo.com/mrss/',
+    'dc': 'http://purl.org/dc/elements/1.1/',
+}
+
+
+def _strip_html(html: str = '') -> str:
+    text = re.sub(r'(?is)<script[^>]*>.*?</script>', ' ', html or '')
+    text = re.sub(r'(?is)<style[^>]*>.*?</style>', ' ', text)
+    text = re.sub(r'(?s)<[^>]+>', ' ', text)
+    text = unescape(text)
+    return re.sub(r'\s+', ' ', text).strip()
+
+
+def _first_image(html: str = '', base: str = '') -> str:
+    if not html:
+        return ''
+    m = re.search(r'<img[^>]+src=["\']([^"\']+)["\']', html, re.I)
+    if not m:
+        return ''
+    src = m.group(1).strip()
+    if base and src.startswith('/'):
+        return urljoin(base, src)
+    return src
+
+
+def translate_to_fa(text: str, *, max_chars: int = 4500) -> str:
+    """Background translator — Google via deep-translator (free endpoint)."""
+    raw = (text or '').strip()
+    if not raw:
+        return ''
+    chunk = raw[:max_chars]
+    try:
+        from deep_translator import GoogleTranslator
+
+        out = GoogleTranslator(source='auto', target='fa').translate(chunk)
+        return (out or chunk).strip()
+    except Exception as exc:
+        logger.warning('translate failed: %s', exc)
+        return chunk
+
+
+# Site names that must never remain inside titles (source goes to footer only).
+_SOURCE_NAME_RE = re.compile(
+    r'(?:'
+    r'IGN|Kotaku|GameSpot|GamesRadar(?:\+)?|Polygon|Eurogamer|Rock\s*Paper\s*Shotgun|'
+    r'آی[\s\-‌]*جی[\s\-‌]*ان|کوتاکو|گیم[\s\-‌]*اسپات|گیمزرادار|گیمز\s*رادار'
+    r')',
+    re.I,
+)
+
+
+def clean_title_of_source(title: str = '', site: TrustedSite | None = None) -> str:
+    """Strip publisher / site name from headline — ZoomG-style clean titles."""
+    t = unescape((title or '').strip())
+    if not t:
+        return ''
+    extras = []
+    if site is not None:
+        extras.extend(
+            [
+                site.name or '',
+                site.name_fa or '',
+                site.id or '',
+            ]
+        )
+    for name in extras:
+        name = (name or '').strip()
+        if len(name) < 2:
+            continue
+        t = re.sub(rf'(?i)\b{re.escape(name)}\b', ' ', t)
+
+    t = _SOURCE_NAME_RE.sub(' ', t)
+    # "Title | IGN" / "Title - Kotaku" / "Title — GameSpot"
+    t = re.sub(r'\s*[\|\-–—:·]\s*$', '', t)
+    t = re.sub(r'^[\|\-–—:·]\s*', '', t)
+    t = re.sub(r'\s*[\|\-–—]\s*[\|\-–—]\s*', ' — ', t)
+    t = re.sub(r'\s{2,}', ' ', t).strip(' -\u2013\u2014|·:')
+    return t.strip()
+
+
+def _split_paragraphs(text: str) -> list[str]:
+    raw = (text or '').strip()
+    if not raw:
+        return []
+    # Prefer existing newlines; else split on sentence groups
+    if '\n' in raw:
+        parts = re.split(r'\n+', raw)
+    else:
+        parts = re.split(r'(?<=[.!?؟۔])\s+', raw)
+    out = []
+    buf = ''
+    for p in parts:
+        p = p.strip()
+        if not p:
+            continue
+        if len(buf) + len(p) < 220 and buf:
+            buf = f'{buf} {p}'
+            if len(buf) >= 140:
+                out.append(buf)
+                buf = ''
+        else:
+            if buf:
+                out.append(buf)
+            if len(p) > 420:
+                # hard wrap long blobs
+                while len(p) > 420:
+                    cut = p.rfind(' ', 0, 420)
+                    if cut < 120:
+                        cut = 420
+                    out.append(p[:cut].strip())
+                    p = p[cut:].strip()
+                buf = p
+            else:
+                buf = p
+    if buf:
+        out.append(buf)
+    return [p for p in out if p]
+
+
+def _escape_html(s: str) -> str:
+    return (
+        (s or '')
+        .replace('&', '&amp;')
+        .replace('<', '&lt;')
+        .replace('>', '&gt;')
+        .replace('"', '&quot;')
+    )
+
+
+def format_zoomg_article(title_fa: str, body_fa: str) -> tuple[str, str, str]:
+    """Build ZoomG-like lead + HTML body from translated plain text.
+
+    Returns (clean_title, excerpt/lead, body_html).
+    """
+    title = clean_title_of_source(title_fa)
+    paras = _split_paragraphs(body_fa)
+    if not paras:
+        paras = [title] if title else ['']
+
+    lead = paras[0]
+    rest = paras[1:]
+
+    # Mid-section headings every ~3 paragraphs (listicle / long news feel like ZoomG)
+    chunks: list[str] = [f'<p class="blog-lead">{_escape_html(lead)}</p>']
+    for i, p in enumerate(rest):
+        # Lightweight section break for longer pieces
+        if i > 0 and i % 3 == 0 and len(p) < 90 and not p.endswith(('.', '!', '?', '۔', '؟')):
+            chunks.append(f'<h2 class="blog-h2">{_escape_html(p)}</h2>')
+        else:
+            chunks.append(f'<p>{_escape_html(p)}</p>')
+
+    body_html = '\n'.join(chunks)
+    excerpt = lead[:400]
+    return title[:400], excerpt, body_html
+
+
+def _unique_slug(title: str, source_url: str) -> str:
+    base = slugify(title)[:80] or 'post'
+    digest = hashlib.sha1(source_url.encode('utf-8')).hexdigest()[:8]
+    return f'{base}-{digest}'
+
+
+def extract_page_cover(page_url: str) -> str:
+    """Pull og:image / twitter:image from an article page."""
+    link = (page_url or '').strip()
+    if not link.startswith(('http://', 'https://')):
+        return ''
+    try:
+        resp = requests.get(
+            link,
+            headers={
+                'User-Agent': UA,
+                'Accept': 'text/html,application/xhtml+xml',
+            },
+            timeout=20,
+        )
+        resp.raise_for_status()
+        html = resp.text[:250_000]
+    except Exception as exc:
+        logger.warning('page cover fetch failed %s: %s', link[:80], exc)
+        return ''
+
+    patterns = [
+        r'<meta[^>]+property=["\']og:image(?::secure_url)?["\'][^>]+content=["\']([^"\']+)["\']',
+        r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image(?::secure_url)?["\']',
+        r'<meta[^>]+name=["\']twitter:image(?::src)?["\'][^>]+content=["\']([^"\']+)["\']',
+        r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+name=["\']twitter:image(?::src)?["\']',
+        r'<link[^>]+rel=["\']image_src["\'][^>]+href=["\']([^"\']+)["\']',
+        r'"image"\s*:\s*"(https?://[^"]+)"',
+        r'"thumbnailUrl"\s*:\s*"(https?://[^"]+)"',
+        r'<img[^>]+(?:data-src|data-lazy-src)=["\'](https?://[^"\']+)["\']',
+    ]
+    for pat in patterns:
+        m = re.search(pat, html, re.I)
+        if not m:
+            continue
+        src = unescape(m.group(1).strip())
+        if src.startswith('//'):
+            src = 'https:' + src
+        elif src.startswith('/'):
+            src = urljoin(link, src)
+        if src.startswith(('http://', 'https://')) and 'svg' not in src.lower():
+            return src[:1000]
+    # last resort: first large-ish img
+    img = _first_image(html, link)
+    if img.startswith(('http://', 'https://')):
+        return img[:1000]
+    return ''
+
+
+def persist_remote_cover(url: str, *, request=None) -> str:
+    """Optionally mirror remote cover into durable media; else keep CDN URL.
+
+    Railway's local disk is ephemeral — persisting there causes 404 after redeploy.
+    Only save when S3 or a /data Volume is configured.
+    """
+    from apps.common.media_service import is_durable_media, is_ephemeral_media_url
+
+    src = (url or '').strip()
+    if not src:
+        return ''
+    if is_ephemeral_media_url(src):
+        return ''
+    if not src.startswith(('http://', 'https://')):
+        return src
+
+    if not is_durable_media():
+        return src[:1000]
+
+    try:
+        from io import BytesIO
+
+        from django.core.files.uploadedfile import InMemoryUploadedFile
+
+        from apps.common.media_service import save_upload
+
+        resp = requests.get(
+            src,
+            headers={
+                'User-Agent': UA,
+                'Accept': 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+                'Referer': src,
+            },
+            timeout=25,
+        )
+        resp.raise_for_status()
+        ctype = (resp.headers.get('Content-Type') or 'image/jpeg').split(';')[0].strip()
+        if 'image' not in ctype and not src.lower().endswith(
+            ('.jpg', '.jpeg', '.png', '.webp', '.gif')
+        ):
+            return src
+        ext = {
+            'image/jpeg': '.jpg',
+            'image/jpg': '.jpg',
+            'image/png': '.png',
+            'image/webp': '.webp',
+            'image/gif': '.gif',
+        }.get(ctype, '.jpg')
+        name = f'cover-{uuid.uuid4().hex[:10]}{ext}'
+        bio = BytesIO(resp.content)
+        upload = InMemoryUploadedFile(
+            bio, field_name='file', name=name, content_type=ctype,
+            size=len(resp.content), charset=None,
+        )
+        saved = save_upload(upload, folder='blog', request=request)
+        # Prefer durable relative /media path when available
+        path = (saved.get('path') or '').strip()
+        if path.startswith('/media/'):
+            return path[:1000]
+        return (saved.get('url') or path or src)[:1000]
+    except Exception as exc:
+        logger.warning('persist cover failed %s: %s', src[:80], exc)
+        return src[:1000]
+
+
+def repair_blog_covers(
+    *, limit: int = 200, preserve_media: bool = False, log=None
+) -> dict[str, int]:
+    """Replace empty / dead /media blog covers with live remote og:image URLs.
+
+    When preserve_media=True (durable Volume/S3), existing /media uploads are kept.
+    """
+    from apps.common.media_service import is_durable_media, is_ephemeral_media_url
+
+    if preserve_media or is_durable_media():
+        preserve_media = True
+
+    emit = log or (lambda msg: logger.info(msg))
+    qs = list(BlogPost.objects.order_by('-crawled_at')[:limit])
+    fixed = 0
+    skipped = 0
+    failed = 0
+    for post in qs:
+        current = (post.cover_image or '').strip()
+        if preserve_media and current and '/media/' in current and not is_ephemeral_media_url(
+            current
+        ):
+            skipped += 1
+            continue
+        needs = (not current) or is_ephemeral_media_url(current)
+        if not needs:
+            skipped += 1
+            continue
+        image = ''
+        if post.source_url:
+            image = extract_page_cover(post.source_url)
+            time.sleep(0.25)
+        if image:
+            image = persist_remote_cover(image) or image
+        # Never keep a /media URL that is missing on disk
+        if image and is_ephemeral_media_url(image):
+            image = ''
+        if image:
+            post.cover_image = image[:1000]
+            post.save(update_fields=['cover_image', 'updated_at'])
+            fixed += 1
+            emit(f'  ✓ cover {post.slug}')
+            continue
+        if current and is_ephemeral_media_url(current) and not preserve_media:
+            post.cover_image = ''
+            post.save(update_fields=['cover_image', 'updated_at'])
+        failed += 1
+        emit(f'  ! no cover for {post.slug}')
+    return {
+        'fixed': fixed,
+        'skipped': skipped,
+        'failed': failed,
+        'checked': len(qs),
+        'preserve_media': preserve_media,
+    }
+
+
+def ingest_item(site: TrustedSite, item: dict[str, Any]) -> BlogPost | None:
+    link = (item.get('link') or '').strip()
+    if not link:
+        return None
+    if BlogPost.objects.filter(source_url=link).exists():
+        return None
+
+    title_raw = clean_title_of_source((item.get('title') or '').strip(), site)
+    summary = (item.get('summary') or '').strip()
+    body_html = item.get('body_html') or ''
+    body_text = _strip_html(body_html)[:4500] or summary
+    image = (item.get('image') or '').strip()
+    if image:
+        image = persist_remote_cover(image)
+
+    title_fa = clean_title_of_source(translate_to_fa(title_raw, max_chars=400), site)
+    time.sleep(0.35)
+    # Translate body first, then derive ZoomG lead from it
+    body_plain_fa = translate_to_fa(body_text or summary, max_chars=4500)
+    time.sleep(0.25)
+    title_fa, excerpt_fa, body_structured = format_zoomg_article(
+        title_fa or title_raw, body_plain_fa or summary
+    )
+
+    post = BlogPost.objects.create(
+        slug=_unique_slug(title_fa or title_raw, link),
+        trusted_site=site,
+        source_url=link,
+        title=title_raw[:400],
+        title_fa=(title_fa or title_raw)[:400],
+        excerpt=(summary or '')[:2000],
+        excerpt_fa=(excerpt_fa or '')[:2000],
+        body=body_text,
+        body_fa=body_structured or body_plain_fa or excerpt_fa or title_fa,
+        cover_image=image[:1000],
+        published_at=item.get('published') or timezone.now(),
+        is_published=True,
+    )
+    return post
+
+
+def reformat_existing_posts(
+    *,
+    limit: int = 200,
+    retranslate: bool = False,
+    persist_covers: bool = True,
+    log=None,
+) -> dict:
+    """Clean titles + rebuild ZoomG body HTML for already-published posts."""
+    emit = log or (lambda msg: logger.info(msg))
+    qs = list(
+        BlogPost.objects.select_related('trusted_site').order_by('-crawled_at')[:limit]
+    )
+    updated = 0
+    covers = 0
+    for post in qs:
+        site = post.trusted_site
+        title_src = post.title or post.title_fa
+        if retranslate and post.body:
+            plain = translate_to_fa(post.body[:4500], max_chars=4500)
+            time.sleep(0.3)
+            title_fa = clean_title_of_source(
+                translate_to_fa(clean_title_of_source(title_src, site), max_chars=400),
+                site,
+            )
+            time.sleep(0.2)
+        else:
+            # Strip HTML to re-structure
+            plain = _strip_html(post.body_fa) or post.excerpt_fa or post.body or ''
+            title_fa = clean_title_of_source(post.title_fa or title_src, site)
+
+        title_fa, excerpt_fa, body_html = format_zoomg_article(title_fa, plain)
+        post.title_fa = title_fa[:400]
+        post.title = clean_title_of_source(post.title, site)[:400]
+        post.excerpt_fa = excerpt_fa[:2000]
+        post.body_fa = body_html
+        fields = ['title', 'title_fa', 'excerpt_fa', 'body_fa', 'updated_at']
+        from apps.common.media_service import is_ephemeral_media_url
+
+        if persist_covers:
+            cur = (post.cover_image or '').strip()
+            if not cur or is_ephemeral_media_url(cur):
+                fresh = extract_page_cover(post.source_url) if post.source_url else ''
+                time.sleep(0.2)
+                if fresh:
+                    new_cover = persist_remote_cover(fresh) or fresh
+                    if new_cover:
+                        post.cover_image = new_cover[:1000]
+                        fields.append('cover_image')
+                        covers += 1
+            elif cur.startswith(('http://', 'https://')):
+                # Optional mirror when durable storage exists
+                new_cover = persist_remote_cover(cur)
+                if new_cover and new_cover != cur:
+                    post.cover_image = new_cover[:1000]
+                    fields.append('cover_image')
+                    covers += 1
+        post.save(update_fields=fields)
+        updated += 1
+        emit(f'  ✓ reformatted {post.slug}')
+    return {'updated': updated, 'covers_persisted': covers}
+
+
+def _parse_date(value: str | None):
+    if not value:
+        return None
+    try:
+        dt = parsedate_to_datetime(value)
+        if timezone.is_naive(dt):
+            dt = timezone.make_aware(dt, dt_timezone.utc)
+        return dt
+    except Exception:
+        pass
+    try:
+        # atom
+        if value.endswith('Z'):
+            value = value[:-1] + '+00:00'
+        dt = datetime.fromisoformat(value)
+        if timezone.is_naive(dt):
+            dt = timezone.make_aware(dt, dt_timezone.utc)
+        return dt
+    except Exception:
+        return None
+
+
+def _text(el: ET.Element | None) -> str:
+    if el is None:
+        return ''
+    return (el.text or '').strip()
+
+
+def _find_text(parent: ET.Element, paths: list[str]) -> str:
+    for path in paths:
+        el = parent.find(path, NS) if ':' in path else parent.find(path)
+        if el is None and ':' in path:
+            # try without ns map using clark notation already in path
+            el = parent.find(path)
+        t = _text(el)
+        if t:
+            return t
+        if el is not None and el.text is None:
+            # nested html
+            inner = ''.join(ET.tostring(c, encoding='unicode') for c in list(el))
+            if inner.strip():
+                return inner
+    return ''
+
+
+def _find_attr(parent: ET.Element, path: str, attr: str) -> str:
+    el = parent.find(path, NS)
+    if el is None:
+        el = parent.find(path)
+    if el is None:
+        return ''
+    return (el.attrib.get(attr) or '').strip()
+
+
+def parse_feed(xml_bytes: bytes) -> list[dict[str, Any]]:
+    root = ET.fromstring(xml_bytes)
+    items: list[dict[str, Any]] = []
+    tag = root.tag.lower()
+
+    # RSS 2.0
+    channels = root.findall('channel') or root.findall('{http://www.w3.org/2005/Atom}feed')
+    if 'rss' in tag or root.find('channel') is not None:
+        channel = root.find('channel')
+        for item in channel.findall('item') if channel is not None else []:
+            title = _find_text(item, ['title'])
+            link = _find_text(item, ['link'])
+            if not link:
+                link = _find_attr(item, 'link', 'href')
+            desc = _find_text(item, ['description', 'content:encoded', '{http://purl.org/rss/1.0/modules/content/}encoded'])
+            content = _find_text(
+                item,
+                [
+                    '{http://purl.org/rss/1.0/modules/content/}encoded',
+                    'content:encoded',
+                    'description',
+                ],
+            ) or desc
+            pub = _find_text(item, ['pubDate', 'dc:date', '{http://purl.org/dc/elements/1.1/}date'])
+            image = (
+                _find_attr(item, '{http://search.yahoo.com/mrss/}content', 'url')
+                or _find_attr(item, '{http://search.yahoo.com/mrss/}thumbnail', 'url')
+                or _find_attr(item, 'enclosure', 'url')
+                or _first_image(content or desc, link)
+            )
+            guid = _find_text(item, ['guid']) or link
+            if title and link:
+                items.append(
+                    {
+                        'title': unescape(title),
+                        'link': link.strip(),
+                        'summary': _strip_html(desc)[:600],
+                        'body_html': content or desc,
+                        'image': image,
+                        'published': _parse_date(pub),
+                        'guid': guid,
+                    }
+                )
+        return items
+
+    # Atom
+    for entry in root.findall('{http://www.w3.org/2005/Atom}entry') or root.findall('entry'):
+        title = _find_text(entry, ['{http://www.w3.org/2005/Atom}title', 'title'])
+        link = ''
+        for link_el in entry.findall('{http://www.w3.org/2005/Atom}link') or entry.findall('link'):
+            href = (link_el.attrib.get('href') or '').strip()
+            rel = (link_el.attrib.get('rel') or 'alternate').lower()
+            if href and rel in ('alternate', ''):
+                link = href
+                break
+            if not link and href:
+                link = href
+        summary = _find_text(
+            entry,
+            [
+                '{http://www.w3.org/2005/Atom}summary',
+                '{http://www.w3.org/2005/Atom}content',
+                'summary',
+                'content',
+            ],
+        )
+        pub = _find_text(
+            entry,
+            [
+                '{http://www.w3.org/2005/Atom}published',
+                '{http://www.w3.org/2005/Atom}updated',
+                'published',
+                'updated',
+            ],
+        )
+        image = _first_image(summary, link)
+        if title and link:
+            items.append(
+                {
+                    'title': unescape(title),
+                    'link': link.strip(),
+                    'summary': _strip_html(summary)[:600],
+                    'body_html': summary,
+                    'image': image,
+                    'published': _parse_date(pub),
+                    'guid': link,
+                }
+            )
+    return items
+
+
+def fetch_feed(url: str, timeout: int = 25) -> list[dict[str, Any]]:
+    resp = requests.get(
+        url,
+        headers={'User-Agent': UA, 'Accept': 'application/rss+xml, application/xml, text/xml, */*'},
+        timeout=timeout,
+    )
+    resp.raise_for_status()
+    return parse_feed(resp.content)
+
+
+# Soft cap for published archive: at ≥60 posts, drop the 50 oldest → ~10 remain.
+BLOG_PRUNE_THRESHOLD = 60
+BLOG_PRUNE_BATCH = 50
+
+
+def prune_old_blog_posts(*, log=None) -> dict[str, int]:
+    """If BlogPost count reaches threshold, delete the oldest batch.
+
+    Runs after each crawl so the site stays near a small rolling window.
+    """
+    emit = log or (lambda msg: logger.info(msg))
+    total = BlogPost.objects.count()
+    if total < BLOG_PRUNE_THRESHOLD:
+        return {'total': total, 'deleted': 0, 'threshold': BLOG_PRUNE_THRESHOLD}
+
+    # Oldest by crawl time (always set); keeps newest window on the site.
+    oldest_ids = list(
+        BlogPost.objects.order_by('crawled_at', 'id').values_list('id', flat=True)[
+            :BLOG_PRUNE_BATCH
+        ]
+    )
+    deleted, _ = BlogPost.objects.filter(id__in=oldest_ids).delete()
+    remaining = BlogPost.objects.count()
+    emit(
+        f'  blog prune: deleted {deleted} oldest '
+        f'(was {total}, now {remaining}; threshold {BLOG_PRUNE_THRESHOLD})'
+    )
+    return {
+        'total_before': total,
+        'deleted': deleted,
+        'total_after': remaining,
+        'threshold': BLOG_PRUNE_THRESHOLD,
+        'batch': BLOG_PRUNE_BATCH,
+    }
+
+
+def crawl_trusted_sites(
+    *,
+    site_id: str | None = None,
+    per_site: int = 1,
+    log=None,
+) -> dict[str, Any]:
+    """Fetch newest articles from active trusted sites and publish FA posts."""
+    emit = log or (lambda msg: logger.info(msg))
+    qs = TrustedSite.objects.filter(is_active=True).order_by('sort_order', 'id')
+    if site_id:
+        qs = qs.filter(id=site_id)
+
+    created = 0
+    skipped = 0
+    errors: list[str] = []
+    posts: list[str] = []
+
+    for site in qs:
+        feed = (site.feed_url or '').strip() or DEFAULT_FEEDS.get(site.id, '')
+        if not feed:
+            # last resort: Google News for the domain
+            host = urlparse(site.url).netloc or site.id
+            feed = f'https://news.google.com/rss/search?q=site:{host}&hl=en-US&gl=US&ceid=US:en'
+        emit(f'→ {site.id}: {feed}')
+        try:
+            items = fetch_feed(feed)
+        except Exception as exc:
+            # Kotaku / Cloudflare: fall back to Google News
+            fallback = DEFAULT_FEEDS.get(site.id) or (
+                f'https://news.google.com/rss/search?q=site:{urlparse(site.url).netloc}&hl=en-US&gl=US&ceid=US:en'
+            )
+            if fallback != feed:
+                emit(f'  ! feed failed ({exc}); fallback {fallback}')
+                try:
+                    items = fetch_feed(fallback)
+                except Exception as exc2:
+                    errors.append(f'{site.id}: {exc2}')
+                    emit(f'  ✗ {site.id}: {exc2}')
+                    continue
+            else:
+                errors.append(f'{site.id}: {exc}')
+                emit(f'  ✗ {site.id}: {exc}')
+                continue
+
+        taken = 0
+        for item in items:
+            if taken >= per_site:
+                break
+            # Prefer deep links to the site itself when Google News wraps them
+            link = item.get('link') or ''
+            if 'news.google.com' in link:
+                # keep as-is; still unique
+                pass
+            try:
+                with transaction.atomic():
+                    post = ingest_item(site, item)
+            except Exception as exc:
+                errors.append(f'{site.id} item: {exc}')
+                emit(f'  ! item error: {exc}')
+                continue
+            if post:
+                created += 1
+                taken += 1
+                posts.append(post.slug)
+                emit(f'  ✓ {post.slug}')
+            else:
+                skipped += 1
+        site.last_crawled_at = timezone.now()
+        site.save(update_fields=['last_crawled_at', 'updated_at'])
+
+    prune = prune_old_blog_posts(log=emit)
+    cover_repair = repair_blog_covers(limit=80, log=emit)
+    return {
+        'created': created,
+        'skipped': skipped,
+        'errors': errors,
+        'posts': posts,
+        'sites': qs.count(),
+        'prune': prune,
+        'cover_repair': cover_repair,
+    }
+
+
+def ensure_default_trusted_sites() -> int:
+    defaults = [
+        {
+            'id': 'kotaku',
+            'name': 'Kotaku',
+            'name_fa': 'کوتاکو',
+            'url': 'https://kotaku.com/',
+            'feed_url': DEFAULT_FEEDS['kotaku'],
+            'sort_order': 1,
+        },
+        {
+            'id': 'ign',
+            'name': 'IGN',
+            'name_fa': 'آی‌جی‌ان',
+            'url': 'https://www.ign.com/',
+            'feed_url': DEFAULT_FEEDS['ign'],
+            'sort_order': 2,
+        },
+        {
+            'id': 'gamespot',
+            'name': 'GameSpot',
+            'name_fa': 'گیم‌اسپات',
+            'url': 'https://www.gamespot.com/',
+            'feed_url': DEFAULT_FEEDS['gamespot'],
+            'sort_order': 3,
+        },
+        {
+            'id': 'gamesradar',
+            'name': 'GamesRadar',
+            'name_fa': 'گیمزرادار',
+            'url': 'https://www.gamesradar.com/',
+            'feed_url': DEFAULT_FEEDS['gamesradar'],
+            'sort_order': 4,
+        },
+    ]
+    n = 0
+    for row in defaults:
+        _, created = TrustedSite.objects.update_or_create(
+            id=row['id'],
+            defaults={**{k: v for k, v in row.items() if k != 'id'}, 'is_active': True},
+        )
+        if created:
+            n += 1
+    return n

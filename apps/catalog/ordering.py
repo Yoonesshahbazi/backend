@@ -1,21 +1,37 @@
 """Shared catalog ordering for site + admin (single source of truth)."""
+import random
+
+from django.core.cache import cache
 from django.db.models import Case, Count, F, IntegerField, Min, Q, Value, When
+from django.utils import timezone
 
 from apps.catalog.models import Game
 
 
-def annotate_catalog_sort(qs=None):
+def stock_offer_q(store_kind=None):
+    """Q for in-stock offers, optionally scoped to online|physical stores."""
+    q = Q(offers__in_stock=True)
+    if store_kind:
+        q &= Q(offers__store__store_kind=store_kind)
+    return q
+
+
+def annotate_catalog_sort(qs=None, store_kind=None):
     """
     Sort rules (site & admin):
       1) In-stock games first, out-of-stock after
       2) Among in-stock: lowest best price first
       3) Title as stable tie-breaker
+
+    When store_kind is set, stock/min_price only count offers from that kind
+    (online vs physical stay separate channels).
     """
     if qs is None:
         qs = Game.objects.all()
+    stock_q = stock_offer_q(store_kind)
     return qs.annotate(
-        stock_count=Count('offers', filter=Q(offers__in_stock=True)),
-        min_price=Min('offers__price', filter=Q(offers__in_stock=True)),
+        stock_count=Count('offers', filter=stock_q),
+        min_price=Min('offers__price', filter=stock_q),
         has_stock=Case(
             When(stock_count__gt=0, then=Value(0)),
             default=Value(1),
@@ -24,9 +40,59 @@ def annotate_catalog_sort(qs=None):
     )
 
 
-def catalog_ordered(qs=None):
-    return annotate_catalog_sort(qs).order_by(
+def catalog_ordered(qs=None, store_kind=None):
+    return annotate_catalog_sort(qs, store_kind=store_kind).order_by(
         'has_stock',
         F('min_price').asc(nulls_last=True),
         'title',
+    )
+
+
+POPULAR_SHUFFLE_LIMIT = 15
+
+
+def popular_hourly_shuffled(qs=None, store_kind=None, limit=POPULAR_SHUFFLE_LIMIT):
+    """
+    Home «پرطرفدار»: shuffle among ALL in-stock games (ignore Game.popular flag),
+    take `limit` (default 15), reshuffled once per Asia/Tehran hour.
+    """
+    if qs is None:
+        qs = Game.objects.all()
+
+    base = qs.filter(stock_offer_q(store_kind)).distinct()
+    ids = list(base.values_list('id', flat=True))
+    if not ids:
+        return base.none()
+
+    hour_key = timezone.localtime().strftime('%Y%m%d%H')
+    kind_key = store_kind or 'all'
+    # v2: full in-stock pool (not Game.popular flag) capped at limit
+    cache_key = f'catalog:popular_shuffle:v2:{kind_key}:{hour_key}:{limit}'
+    ordered = cache.get(cache_key)
+    if ordered is None:
+        pool = list(ids)
+        random.Random(f'popular:v2:{hour_key}:{kind_key}').shuffle(pool)
+        ordered = pool[:limit]
+        cache.set(cache_key, ordered, timeout=3700)
+
+    id_set = set(ids)
+    ordered = [gid for gid in ordered if gid in id_set]
+    # Top up if some cached ids went out of stock
+    if len(ordered) < limit:
+        extras = [gid for gid in ids if gid not in ordered]
+        random.Random(f'popular:v2:fill:{hour_key}:{kind_key}').shuffle(extras)
+        ordered.extend(extras[: max(0, limit - len(ordered))])
+
+    ordered = ordered[:limit]
+    if not ordered:
+        return base.none()
+
+    preserved = Case(
+        *[When(pk=pk, then=pos) for pos, pk in enumerate(ordered)],
+        output_field=IntegerField(),
+    )
+    return (
+        base.filter(pk__in=ordered)
+        .annotate(_popular_ord=preserved)
+        .order_by('_popular_ord')
     )

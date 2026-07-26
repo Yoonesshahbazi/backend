@@ -1,0 +1,294 @@
+"""
+Persistent media storage + light image optimization for Coremega.
+
+Backends (pick via env):
+  1) S3-compatible (AWS S3 / Cloudflare R2 / MinIO) when AWS_STORAGE_BUCKET_NAME is set
+  2) Local/Volume filesystem — MEDIA_ROOT (default: /data/media if present, else ./media)
+
+Optimization on upload (Pillow):
+  - convert to WebP when helpful
+  - downscale very large covers/banners
+  → smaller payloads → faster page/image loads (often ~25–50% less bytes)
+"""
+from __future__ import annotations
+
+import io
+import logging
+import uuid
+from pathlib import Path
+
+from django.conf import settings
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
+
+logger = logging.getLogger(__name__)
+
+ALLOWED_FOLDERS = frozenset({'covers', 'banners', 'stores', 'sponsors', 'blog'})
+ALLOWED_CONTENT = {
+    'image/jpeg': '.jpg',
+    'image/jpg': '.jpg',
+    'image/png': '.png',
+    'image/webp': '.webp',
+    'image/gif': '.gif',
+}
+
+# Soft caps — keeps LCP images small without looking soft on phone screens
+MAX_EDGE = {
+    'covers': 900,
+    'banners': 1600,
+    'sponsors': 1600,
+    'stores': 256,
+    'blog': 1200,
+}
+WEBP_QUALITY = 82
+
+
+def storage_kind() -> str:
+    backend = (getattr(settings, 'STORAGES', {}) or {}).get('default', {}).get('BACKEND', '')
+    if 'S3' in backend or 's3' in backend.lower():
+        return 's3'
+    return 'filesystem'
+
+
+def is_durable_media() -> bool:
+    """True when uploads survive Railway redeploys (S3 or Volume at /data)."""
+    if storage_kind() == 's3':
+        return True
+    root = Path(str(getattr(settings, 'MEDIA_ROOT', '') or ''))
+    try:
+        # Railway Volume is typically mounted at /data (subdir may be created on first upload).
+        posix = root.as_posix()
+        if posix.startswith('/data'):
+            return Path('/data').exists() or root.exists() or root.parent.exists()
+    except Exception:
+        pass
+    return False
+
+
+def is_ephemeral_media_url(url: str) -> bool:
+    """True when a /media URL is missing on disk (or storage is not durable).
+
+    S3 URLs are left alone. Filesystem /media paths are checked — Railway
+    redeploys often leave DB pointing at files that no longer exist (404).
+    """
+    u = (url or '').strip()
+    if not u:
+        return False
+    path = ''
+    if u.startswith('/media/'):
+        path = u
+    else:
+        try:
+            from urllib.parse import urlparse
+
+            parsed = urlparse(u)
+            if (parsed.path or '').startswith('/media/'):
+                path = parsed.path
+        except Exception:
+            return False
+    if not path:
+        return False
+    if storage_kind() == 's3':
+        return False
+    rel = path[len('/media/') :].lstrip('/')
+    if not rel:
+        return True
+    try:
+        full = Path(str(settings.MEDIA_ROOT)) / rel
+        return not full.is_file()
+    except Exception:
+        return True
+
+
+# Served by the storefront (Vercel), not the API — never prefix PUBLIC_API_ORIGIN.
+SITE_STATIC_PREFIXES = ('/covers/', '/banners/', '/stores/')
+
+
+def public_media_url(path: str, request=None) -> str:
+    """Absolute URL for uploaded media; leave site-static paths relative.
+
+    `/media/...` → API origin (or CDN).
+    `/covers|/banners|/stores/...` → relative (front serves these).
+    """
+    if not path:
+        return ''
+    p = str(path).strip()
+    if not p:
+        return ''
+    if p.startswith(('http://', 'https://', 'data:')):
+        # Undo mistaken absolutizing of site-static assets onto the API host.
+        try:
+            from urllib.parse import urlparse
+
+            parsed = urlparse(p)
+            if parsed.path.startswith(SITE_STATIC_PREFIXES):
+                return parsed.path
+        except Exception:
+            pass
+        return p
+    if p.startswith('//'):
+        return f'https:{p}'
+
+    if not p.startswith('/'):
+        if p.startswith(('covers/', 'banners/', 'stores/')):
+            p = f'/{p}'
+        else:
+            p = f'{settings.MEDIA_URL.rstrip("/")}/{p}'
+
+    # Front-static assets must stay relative so <img> loads from the site origin.
+    if p.startswith(SITE_STATIC_PREFIXES):
+        return p
+
+    cdn = (getattr(settings, 'MEDIA_CDN_URL', '') or '').rstrip('/')
+    if cdn and (p.startswith('/media/') or not p.startswith('/')):
+        rel = p[len('/media/') :] if p.startswith('/media/') else p.lstrip('/')
+        return f'{cdn}/{rel}'
+
+    if request is not None and p.startswith('/media/'):
+        return request.build_absolute_uri(p)
+
+    base = (getattr(settings, 'PUBLIC_API_ORIGIN', '') or '').rstrip('/')
+    if base and p.startswith('/media/'):
+        return f'{base}{p}'
+    return p
+
+
+def _safe_stem(name: str) -> str:
+    stem = Path(name or 'image').stem
+    safe = ''.join(ch if ch.isalnum() or ch in '-_' else '-' for ch in stem)[:40].strip('-')
+    return safe or 'image'
+
+
+def optimize_image(upload, folder: str = 'covers') -> tuple[ContentFile, str, str, int]:
+    """
+    Returns (content_file, ext, content_type, byte_size).
+    Falls back to original bytes if Pillow unavailable or decode fails.
+    """
+    original_name = getattr(upload, 'name', 'image') or 'image'
+    content_type = (getattr(upload, 'content_type', '') or '').lower().split(';')[0].strip()
+    ext = ALLOWED_CONTENT.get(content_type)
+    name_ext = Path(original_name).suffix.lower()
+    if not ext:
+        if name_ext in {'.jpg', '.jpeg', '.png', '.webp', '.gif'}:
+            ext = '.jpg' if name_ext == '.jpeg' else name_ext
+        else:
+            raise ValueError('فقط JPG / PNG / WEBP / GIF مجاز است.')
+
+    raw = upload.read()
+    try:
+        upload.seek(0)
+    except Exception:
+        pass
+
+    try:
+        from PIL import Image, ImageOps
+    except ImportError:
+        filename = f'{_safe_stem(original_name)}-{uuid.uuid4().hex[:10]}{ext}'
+        return (
+            ContentFile(raw, name=filename),
+            ext,
+            content_type or 'application/octet-stream',
+            len(raw),
+        )
+
+    try:
+        img = Image.open(io.BytesIO(raw))
+        img = ImageOps.exif_transpose(img)
+        img.load()
+    except Exception:
+        filename = f'{_safe_stem(original_name)}-{uuid.uuid4().hex[:10]}{ext}'
+        return (
+            ContentFile(raw, name=filename),
+            ext,
+            content_type or 'application/octet-stream',
+            len(raw),
+        )
+
+    if (img.format or '').upper() == 'GIF' or ext == '.gif':
+        filename = f'{_safe_stem(original_name)}-{uuid.uuid4().hex[:10]}.gif'
+        return ContentFile(raw, name=filename), '.gif', 'image/gif', len(raw)
+
+    max_edge = MAX_EDGE.get(folder, 1200)
+    w, h = img.size
+    if max(w, h) > max_edge:
+        img.thumbnail((max_edge, max_edge), Image.Resampling.LANCZOS)
+
+    if img.mode == 'P':
+        img = img.convert('RGBA')
+    elif img.mode not in ('RGB', 'RGBA'):
+        img = img.convert('RGB')
+
+    buf = io.BytesIO()
+    save_kwargs = {'format': 'WEBP', 'quality': WEBP_QUALITY, 'method': 4}
+    img.save(buf, **save_kwargs)
+    data = buf.getvalue()
+
+    if len(data) >= len(raw) * 0.98 and ext in {'.jpg', '.jpeg', '.webp'}:
+        filename = f'{_safe_stem(original_name)}-{uuid.uuid4().hex[:10]}{ext}'
+        return (
+            ContentFile(raw, name=filename),
+            ext,
+            content_type or 'image/jpeg',
+            len(raw),
+        )
+
+    filename = f'{_safe_stem(original_name)}-{uuid.uuid4().hex[:10]}.webp'
+    return ContentFile(data, name=filename), '.webp', 'image/webp', len(data)
+
+
+def save_upload(
+    upload,
+    folder: str = 'covers',
+    request=None,
+    *,
+    max_bytes: int | None = None,
+) -> dict:
+    """
+    Optimize + persist upload. Returns dict with path, url, name, storage, bytes.
+    """
+    folder = (folder or 'covers').strip().lower()
+    if folder not in ALLOWED_FOLDERS:
+        folder = 'covers'
+
+    limit = int(
+        max_bytes
+        if max_bytes is not None
+        else getattr(settings, 'MEDIA_UPLOAD_MAX_BYTES', 5 * 1024 * 1024)
+    )
+    size = getattr(upload, 'size', None)
+    if size and size > limit:
+        mb = max(1, round(limit / (1024 * 1024)))
+        raise ValueError(f'حجم فایل حداکثر {mb} مگابایت است.')
+
+    content, _ext, _ctype, nbytes = optimize_image(upload, folder=folder)
+    relative = f'{folder}/{content.name}'
+    if storage_kind() == 'filesystem':
+        try:
+            Path(str(settings.MEDIA_ROOT)).mkdir(parents=True, exist_ok=True)
+        except Exception:
+            pass
+    saved = default_storage.save(relative, content)
+
+    try:
+        storage_url = default_storage.url(saved)
+    except Exception:
+        storage_url = ''
+
+    media_path = f'/media/{saved.lstrip("/")}'
+    if storage_kind() == 's3' and storage_url and str(storage_url).startswith(('http://', 'https://')):
+        url = str(storage_url)
+        path = media_path  # keep relative key-style path for DB stability when possible
+    else:
+        path = media_path
+        url = public_media_url(media_path, request=request)
+
+    return {
+        'ok': True,
+        'path': path if str(path).startswith('/') else path,
+        'url': url,
+        'durable': is_durable_media(),
+        'storage': storage_kind(),
+        'folder': folder,
+        'name': Path(saved).name,
+        'bytes': nbytes,
+    }

@@ -1,28 +1,115 @@
+import hmac
+import os
 from datetime import timedelta
 
 from django.contrib.auth import authenticate, get_user_model
-from django.db.models import Count, F, Max, Q
+from django.db import transaction
+from django.db.models import Count, F, Max, Prefetch, Q
 from django.utils import timezone
-from rest_framework import serializers, viewsets, permissions, status, views
+from rest_framework import mixins, serializers, viewsets, permissions, status, views
 from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
 from rest_framework.decorators import action
+from rest_framework.throttling import ScopedRateThrottle
 
 from apps.accounts.models import Profile
 from apps.catalog.launch_games import LAUNCH_GAME_IDS
 from apps.catalog.models import Game
 from apps.catalog.ordering import catalog_ordered, annotate_catalog_sort
+from apps.common.models import BlogPost, SitePage, TrustedSite
 from apps.common.pagination import AdminPagination
-from apps.marketplace.models import Store, Offer, Capacity, SyncMeta, OutboundClick
-from apps.marketplace.services_sync import run_sync_store_offers
-from apps.reviews.models import StoreReview
+from apps.common.permissions import IsStaffUser
+from apps.common.serializers import (
+    BlogPostAdminSerializer,
+    SitePageSerializer,
+    TrustedSiteSerializer,
+)
+from apps.catalog.services_covers import repair_game_covers
+from apps.common.services_blog import (
+    crawl_trusted_sites,
+    ensure_default_trusted_sites,
+    reformat_existing_posts,
+    repair_blog_covers,
+)
+from apps.marketplace.models import (
+    Store,
+    Offer,
+    Capacity,
+    SyncMeta,
+    SyncJob,
+    OutboundClick,
+    SponsorAd,
+    PartnerAdRequest,
+    PartnershipRequest,
+    TelegramCrawlChannel,
+)
+from apps.marketplace.serializers_telegram import TelegramCrawlChannelSerializer
+from apps.marketplace.telegram_crawl.sync import (
+    crawl_all_channels,
+    crawl_channel,
+    ensure_default_telegram_channels,
+    ensure_store_for_channel,
+)
+from apps.marketplace.services_sponsor import (
+    approve_partner_ad_request,
+    reject_partner_ad_request,
+    remove_partner_ad_request,
+    serialize_partner_ad_request,
+)
+from apps.marketplace.partnership_views import unique_store_slug
+from apps.marketplace.scraper.progress_io import LogBatcher, ProgressThrottler
+from apps.marketplace.services_sync import (
+    run_discovery_only,
+    run_queued_store_sync,
+    run_sync_store_offers,
+)
+from apps.reviews.models import ReviewVote, StoreReview
 
 User = get_user_model()
 
 
-class IsStaffUser(permissions.BasePermission):
+def _crawl_trigger_token_ok(request) -> bool:
+    """Allow bot/cron to POST sync via CRAWL_TRIGGER_TOKEN header/body."""
+    expected = (os.environ.get('CRAWL_TRIGGER_TOKEN') or '').strip()
+    if not expected:
+        return False
+    got = (
+        request.headers.get('X-Crawl-Trigger-Token')
+        or request.META.get('HTTP_X_CRAWL_TRIGGER_TOKEN')
+        or ''
+    ).strip()
+    if not got and hasattr(request, 'data'):
+        got = str(request.data.get('token') or request.data.get('crawlTriggerToken') or '').strip()
+    if not got:
+        return False
+    return hmac.compare_digest(got, expected)
+
+
+class IsStaffOrCrawlTrigger(permissions.BasePermission):
+    """Staff session/token, or matching CRAWL_TRIGGER_TOKEN for sync endpoints."""
+
     def has_permission(self, request, view):
-        return bool(request.user and request.user.is_authenticated and request.user.is_staff)
+        if IsStaffUser().has_permission(request, view):
+            return True
+        return _crawl_trigger_token_ok(request)
+
+
+def _media_durable_flag() -> bool:
+    try:
+        from apps.common.media_service import is_durable_media
+
+        return bool(is_durable_media())
+    except Exception:
+        return False
+
+
+def _media_storage_kind() -> str:
+    try:
+        from apps.common.media_service import storage_kind
+
+        return storage_kind()
+    except Exception:
+        return 'unknown'
 
 
 class LoginSerializer(serializers.Serializer):
@@ -42,6 +129,9 @@ class GameAdminSerializer(serializers.ModelSerializer):
             'release_year',
             'trending',
             'featured',
+            'popular',
+            'good_value',
+            'newest',
             'score',
             'legal_account',
             'cover',
@@ -62,15 +152,36 @@ class GameAdminSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         if not validated_data.get('id'):
             raise serializers.ValidationError({'id': 'شناسه بازی الزامی است.'})
-        return super().create(validated_data)
+        game = super().create(validated_data)
+        # Auto-fill story from Steam / PS Store / Wikipedia when empty.
+        if not (game.description or '').strip():
+            try:
+                from apps.catalog.services_descriptions import ensure_game_description
+
+                ensure_game_description(game)
+                game.refresh_from_db(fields=['description'])
+            except Exception:
+                pass
+        return game
 
     def update(self, instance, validated_data):
         # PK/slug must not change on update
         validated_data.pop('id', None)
-        return super().update(instance, validated_data)
+        game = super().update(instance, validated_data)
+        if not (game.description or '').strip():
+            try:
+                from apps.catalog.services_descriptions import ensure_game_description
+
+                ensure_game_description(game)
+                game.refresh_from_db(fields=['description'])
+            except Exception:
+                pass
+        return game
 
 
 class StoreAdminSerializer(serializers.ModelSerializer):
+    entry_url = serializers.SerializerMethodField()
+
     class Meta:
         model = Store
         fields = (
@@ -78,38 +189,100 @@ class StoreAdminSerializer(serializers.ModelSerializer):
             'name',
             'name_fa',
             'url',
+            'telegram_url',
+            'instagram_url',
+            'entry_url',
             'logo',
             'referral_param',
             'referral_code',
+            'postback_secret',
             'is_active',
+            'store_kind',
+            'delivery_days',
+            'address',
+            'likes_count',
             'crawler_enabled',
             'crawler_key',
             'api_base_url',
             'store_api_url',
             'origin_url',
             'last_synced_at',
+            'last_crawl_status',
+            'last_crawl_note',
+            'last_crawl_at',
         )
-        read_only_fields = ('last_synced_at',)
+        read_only_fields = (
+            'last_synced_at',
+            'last_crawl_status',
+            'last_crawl_note',
+            'last_crawl_at',
+            'entry_url',
+            'likes_count',
+        )
         extra_kwargs = {
             'url': {'required': False, 'allow_blank': True},
+            'telegram_url': {'required': False, 'allow_blank': True},
+            'instagram_url': {'required': False, 'allow_blank': True},
             'logo': {'required': False, 'allow_blank': True},
             'referral_param': {'required': False, 'allow_blank': True},
             'referral_code': {'required': False, 'allow_blank': True},
+            'postback_secret': {'required': False, 'allow_blank': True},
             'crawler_key': {'required': False, 'allow_blank': True},
             'api_base_url': {'required': False, 'allow_blank': True},
             'store_api_url': {'required': False, 'allow_blank': True},
             'origin_url': {'required': False, 'allow_blank': True},
+            'delivery_days': {'required': False, 'allow_null': True},
+            'address': {'required': False, 'allow_blank': True},
         }
 
+    def get_entry_url(self, obj):
+        return obj.entry_url
+
+    def _normalize_crawl_flags(self, validated_data, instance=None):
+        kind = validated_data.get(
+            'store_kind',
+            getattr(instance, 'store_kind', Store.KIND_ONLINE),
+        )
+        if kind == Store.KIND_PHYSICAL:
+            validated_data['crawler_enabled'] = False
+            validated_data.setdefault('crawler_key', '')
+        else:
+            if not validated_data.get('crawler_key'):
+                sid = validated_data.get('id') or getattr(instance, 'id', '') or ''
+                if sid:
+                    validated_data['crawler_key'] = sid
+            # Fill origin from url when missing
+            origin = (validated_data.get('origin_url') or '').strip()
+            url = (validated_data.get('url') or getattr(instance, 'url', '') or '').strip()
+            if not origin and url:
+                validated_data['origin_url'] = url
+            if not (validated_data.get('api_base_url') or getattr(instance, 'api_base_url', '')):
+                origin_final = (
+                    validated_data.get('origin_url')
+                    or getattr(instance, 'origin_url', '')
+                    or url
+                ).rstrip('/')
+                if origin_final:
+                    if not origin_final.startswith('http'):
+                        origin_final = f'https://{origin_final}'
+                    validated_data.setdefault(
+                        'api_base_url',
+                        f'{origin_final}/wp-json/wp/v2/product',
+                    )
+                    validated_data.setdefault(
+                        'store_api_url',
+                        f'{origin_final}/wp-json/wc/store/v1/products',
+                    )
+        return validated_data
+
     def create(self, validated_data):
-        # فروشگاه جدید به‌صورت پیش‌فرض عضو صف کراولر می‌شود
-        if not validated_data.get('crawler_key'):
-            validated_data['crawler_key'] = validated_data.get('id') or ''
         validated_data.setdefault('crawler_enabled', True)
+        validated_data = self._normalize_crawl_flags(validated_data)
         return super().create(validated_data)
 
     def update(self, instance, validated_data):
         validated_data.pop('id', None)
+        validated_data = self._normalize_crawl_flags(validated_data, instance)
         return super().update(instance, validated_data)
 
 
@@ -120,6 +293,23 @@ class ReviewAdminSerializer(serializers.ModelSerializer):
         queryset=Store.objects.all(),
     )
     store_name = serializers.CharField(source='store.name_fa', read_only=True)
+    game_id = serializers.SlugRelatedField(
+        source='game',
+        slug_field='id',
+        queryset=Game.objects.all(),
+        required=False,
+        allow_null=True,
+    )
+    game_title = serializers.SerializerMethodField()
+    parent_id = serializers.PrimaryKeyRelatedField(
+        source='parent',
+        queryset=StoreReview.objects.all(),
+        required=False,
+        allow_null=True,
+    )
+    user_id = serializers.IntegerField(read_only=True, allow_null=True)
+    username = serializers.SerializerMethodField()
+    reply_count = serializers.SerializerMethodField()
     date = serializers.CharField(source='date_label', required=False, allow_blank=True)
 
     class Meta:
@@ -128,14 +318,45 @@ class ReviewAdminSerializer(serializers.ModelSerializer):
             'id',
             'store_id',
             'store_name',
+            'game_id',
+            'game_title',
+            'parent_id',
+            'user_id',
+            'username',
             'author',
             'rating',
             'text',
             'date',
+            'likes_count',
+            'dislikes_count',
+            'reply_count',
             'is_published',
             'created_at',
         )
-        read_only_fields = ('created_at',)
+        read_only_fields = (
+            'created_at',
+            'likes_count',
+            'dislikes_count',
+            'reply_count',
+            'user_id',
+            'username',
+            'game_title',
+        )
+        extra_kwargs = {
+            'rating': {'required': False},
+        }
+
+    def get_game_title(self, obj):
+        return obj.game.title if obj.game_id else ''
+
+    def get_username(self, obj):
+        return obj.user.username if obj.user_id else ''
+
+    def get_reply_count(self, obj):
+        cached = getattr(obj, 'reply_count', None)
+        if cached is not None:
+            return cached
+        return obj.replies.count()
 
 
 class OfferAdminSerializer(serializers.ModelSerializer):
@@ -196,8 +417,12 @@ class OfferAdminSerializer(serializers.ModelSerializer):
 
 class LoginView(views.APIView):
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'login'
 
     def post(self, request):
+        from apps.common.auth_cookies import SCOPE_ADMIN, set_auth_cookie
+
         ser = LoginSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
         user = authenticate(
@@ -210,9 +435,10 @@ class LoginView(views.APIView):
                 status=status.HTTP_401_UNAUTHORIZED,
             )
         token, _ = Token.objects.get_or_create(user=user)
-        return Response(
+        resp = Response(
             {
-                'token': token.key,
+                'ok': True,
+                'auth': 'cookie',
                 'user': {
                     'id': user.id,
                     'username': user.username,
@@ -222,6 +448,20 @@ class LoginView(views.APIView):
                 },
             }
         )
+        set_auth_cookie(resp, SCOPE_ADMIN, token.key)
+        return resp
+
+
+class LogoutView(views.APIView):
+    permission_classes = [IsStaffUser]
+
+    def post(self, request):
+        from apps.common.auth_cookies import SCOPE_ADMIN, clear_auth_cookie
+
+        Token.objects.filter(user=request.user).delete()
+        resp = Response({'detail': 'خروج انجام شد.'})
+        clear_auth_cookie(resp, SCOPE_ADMIN)
+        return resp
 
 
 class MeView(views.APIView):
@@ -255,7 +495,10 @@ class DashboardStatsView(views.APIView):
             .count()
         )
         since = timezone.now() - timedelta(days=7)
-        clicks_7d = OutboundClick.objects.filter(created_at__gte=since).count()
+        clicks_7d = OutboundClick.objects.filter(
+            created_at__gte=since,
+            status__in=OutboundClick.counted_statuses(),
+        ).count()
         return Response(
             {
                 'games': Game.objects.count(),
@@ -271,6 +514,10 @@ class DashboardStatsView(views.APIView):
                     round(100 * launch_in_stock / len(launch_ids), 1) if launch_ids else 0
                 ),
                 'outbound_clicks_7d': clicks_7d,
+                'successful_invites': Profile.objects.filter(referred_by__isnull=False).count(),
+                'review_votes': ReviewVote.objects.count(),
+                'media_durable': _media_durable_flag(),
+                'media_storage': _media_storage_kind(),
                 'last_synced_at': sync.synced_at.isoformat() if sync and sync.synced_at else None,
                 'sync_note': sync.note if sync else '',
             }
@@ -278,53 +525,193 @@ class DashboardStatsView(views.APIView):
 
 
 class OutboundClickSummaryView(views.APIView):
-    """Staff: outbound click totals per store for the last N days."""
+    """Staff: outbound click totals + recent attributed users (all stores)."""
 
     permission_classes = [IsStaffUser]
 
     def get(self, request):
+        from apps.marketplace.click_summary import build_outbound_click_summary
+
         try:
-            days = max(1, min(90, int(request.query_params.get('days') or 7)))
+            days = int(request.query_params.get('days') or 7)
         except (TypeError, ValueError):
             days = 7
-        since = timezone.now() - timedelta(days=days)
-        qs = (
-            OutboundClick.objects.filter(created_at__gte=since)
-            .values('store_id', 'store__name_fa', 'store__name')
-            .annotate(clicks=Count('id'))
-            .order_by('-clicks')
-        )
-        by_store = [
-            {
-                'store_id': row['store_id'],
-                'store_name': row['store__name_fa'] or row['store__name'],
-                'clicks': row['clicks'],
-            }
-            for row in qs
-        ]
-        total = sum(r['clicks'] for r in by_store)
+        try:
+            recent_limit = int(request.query_params.get('limit') or 50)
+        except (TypeError, ValueError):
+            recent_limit = 50
         return Response(
-            {
-                'days': days,
-                'total': total,
-                'by_store': by_store,
-            }
+            build_outbound_click_summary(days=days, limit=recent_limit, store=None)
         )
 
 
 class SyncOffersView(views.APIView):
     """Staff-only: crawl stores and refresh Offer rows.
 
-    Full sync can take several minutes, so it runs in a background thread
-    and returns immediately. Pass game/gameId for a synchronous scoped sync.
+    Full sync runs as a durable SyncJob (progress via GET).
+    Pass game/gameId + async=false for a synchronous scoped sync.
     """
 
     permission_classes = [IsStaffUser]
-    _lock = __import__('threading').Lock()
-    _running = False
+    # If a worker dies mid-crawl, job stays "running" forever without this.
+    STALE_MINUTES = 25
+
+    @classmethod
+    def _reap_stale_jobs(cls) -> int:
+        cutoff = timezone.now() - timedelta(minutes=cls.STALE_MINUTES)
+        stale = SyncJob.objects.filter(
+            kind='offers',
+            status__in=(SyncJob.STATUS_PENDING, SyncJob.STATUS_RUNNING),
+            updated_at__lt=cutoff,
+        )
+        n = 0
+        for job in stale:
+            job.status = SyncJob.STATUS_FAILED
+            job.finished_at = timezone.now()
+            job.error = (
+                f'جاب پس از {cls.STALE_MINUTES} دقیقه بدون پیشرفت متوقف شد '
+                '(احتمالاً ری‌استارت سرور). دوباره «بروزرسانی همه» را بزنید.'
+            )
+            job.current_game = ''
+            job.save(
+                update_fields=[
+                    'status',
+                    'finished_at',
+                    'error',
+                    'current_game',
+                    'updated_at',
+                ]
+            )
+            n += 1
+        return n
+
+    def get(self, request):
+        self._reap_stale_jobs()
+        job_id = request.query_params.get('job') or request.query_params.get('id')
+        if job_id:
+            job = SyncJob.objects.filter(pk=job_id, kind='offers').first()
+            if not job:
+                return Response({'detail': 'Job not found'}, status=status.HTTP_404_NOT_FOUND)
+            return Response(self._job_payload(job))
+
+        job = (
+            SyncJob.objects.filter(kind='offers')
+            .order_by('-created_at')
+            .first()
+        )
+        if not job:
+            meta = SyncMeta.objects.filter(key='offers').first()
+            return Response(
+                {
+                    'status': 'idle',
+                    'detail': 'هنوز همگام‌سازی‌ای ثبت نشده است.',
+                    'last_synced_at': (
+                        meta.synced_at.isoformat() if meta and meta.synced_at else None
+                    ),
+                    'offer_count': meta.offer_count if meta else 0,
+                }
+            )
+        return Response(self._job_payload(job))
+
+    @staticmethod
+    def _job_payload(job: SyncJob) -> dict:
+        prog = (job.params or {}).get('progress') or {}
+        pct = prog.get('progress_pct')
+        eta = prog.get('eta_seconds')
+        phase = prog.get('phase') or 'idle'
+
+        if pct is None:
+            pct = 0
+            if job.status == SyncJob.STATUS_RUNNING:
+                if job.total_games:
+                    pct = round(100 * job.done_games / max(job.total_games, 1), 1)
+                    phase = phase if phase != 'idle' else 'syncing'
+                else:
+                    phase = phase if phase != 'idle' else 'discovering'
+            elif job.status == SyncJob.STATUS_COMPLETED:
+                pct = 100
+                phase = 'completed'
+            elif job.status == SyncJob.STATUS_FAILED:
+                phase = 'failed'
+            elif job.status == SyncJob.STATUS_PENDING:
+                phase = 'pending'
+        elif job.status == SyncJob.STATUS_COMPLETED:
+            pct = 100
+            phase = 'completed'
+            eta = 0
+        elif job.status == SyncJob.STATUS_FAILED:
+            phase = 'failed'
+        elif job.status == SyncJob.STATUS_PENDING and phase == 'idle':
+            phase = 'pending'
+
+        return {
+            'id': job.id,
+            'status': job.status,
+            'phase': phase,
+            'kind': job.kind,
+            'started_at': job.started_at.isoformat() if job.started_at else None,
+            'finished_at': job.finished_at.isoformat() if job.finished_at else None,
+            'total_games': job.total_games,
+            'done_games': job.done_games,
+            'progress_pct': pct,
+            'eta_seconds': eta,
+            'discover_index': prog.get('discover_index'),
+            'discover_total': prog.get('discover_total'),
+            'done_stores': prog.get('done_stores'),
+            'total_stores': prog.get('total_stores'),
+            'current_game': job.current_game,
+            'params': job.params or {},
+            'summary': job.summary or {},
+            'error': job.error or '',
+            'log_tail': (job.log_tail or '')[-4000:],
+        }
+
+    @staticmethod
+    def _persist_progress(job_id: int, payload: dict) -> None:
+        from django.db import close_old_connections
+
+        close_old_connections()
+        j = SyncJob.objects.filter(pk=job_id).first()
+        if not j:
+            return
+        if j.status not in (SyncJob.STATUS_FAILED, SyncJob.STATUS_COMPLETED):
+            j.status = payload.get('status') or j.status
+        if 'total_games' in payload:
+            j.total_games = int(payload.get('total_games') or 0)
+        if 'done_games' in payload:
+            j.done_games = int(payload.get('done_games') or 0)
+        if 'current_game' in payload:
+            j.current_game = str(payload.get('current_game') or '')[:255]
+        if payload.get('summary'):
+            j.summary = payload['summary']
+        params = dict(j.params or {})
+        prev = params.get('progress') or {}
+        params['progress'] = {
+            'phase': payload.get('phase') or prev.get('phase'),
+            'progress_pct': payload.get('progress_pct'),
+            'eta_seconds': payload.get('eta_seconds'),
+            'discover_index': payload.get('discover_index'),
+            'discover_total': payload.get('discover_total'),
+            'done_stores': payload.get('done_stores'),
+            'total_stores': payload.get('total_stores'),
+        }
+        j.params = params
+        j.save(
+            update_fields=[
+                'status',
+                'total_games',
+                'done_games',
+                'current_game',
+                'summary',
+                'params',
+                'updated_at',
+            ]
+        )
 
     def post(self, request):
         import threading
+
+        self._reap_stale_jobs()
 
         game_id = request.data.get('game') or request.data.get('gameId')
         store_id = request.data.get('store') or request.data.get('storeId')
@@ -332,11 +719,64 @@ class SyncOffersView(views.APIView):
         missing_only = bool(
             request.data.get('missingOnly') or request.data.get('missing_only')
         )
+        discover_only = bool(
+            request.data.get('discoverOnly') or request.data.get('discover_only')
+        )
+        # Full/price sync: discovery off by default (separate discoverOnly / cron).
+        discover = bool(request.data.get('discover'))
+        force = bool(request.data.get('force'))
+        skip_fresh = request.data.get('skipFreshHours')
+        if skip_fresh is None:
+            skip_fresh = request.data.get('skip_fresh_hours')
         async_mode = request.data.get('async')
         if async_mode is None:
-            # Crawl hits live stores and often exceeds HTTP/proxy timeouts —
-            # always background unless explicitly forced or dry-run.
             async_mode = not dry_run
+
+        # Physical stores are never crawl targets — partner manages inventory.
+        if store_id:
+            target = Store.objects.filter(pk=store_id).first()
+            if target and target.store_kind == Store.KIND_PHYSICAL:
+                return Response(
+                    {
+                        'detail': (
+                            'فروشگاه حضوری وارد سیستم کراول نمی‌شود. '
+                            'به‌روزرسانی قیمت، موجودی و ظرفیت بازی‌ها بر عهده '
+                            'خود فروشنده و از طریق پنل پارتنر (اکسل) است.'
+                        ),
+                        'store_id': target.id,
+                        'store_kind': target.store_kind,
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        # Admin "sync all" / missing → store queue. Scoped game/store → single run.
+        use_queue = (
+            not discover_only
+            and not game_id
+            and not store_id
+            and not dry_run
+        )
+
+        busy_qs = SyncJob.objects.filter(
+            kind='offers',
+            status__in=(SyncJob.STATUS_PENDING, SyncJob.STATUS_RUNNING),
+        )
+        if busy_qs.exists():
+            busy = busy_qs.order_by('-created_at').first()
+            if force and busy:
+                busy.status = SyncJob.STATUS_FAILED
+                busy.finished_at = timezone.now()
+                busy.error = 'توسط ادمین متوقف و جاب جدید شروع شد.'
+                busy.save(update_fields=['status', 'finished_at', 'error', 'updated_at'])
+            else:
+                return Response(
+                    {
+                        'detail': 'همگام‌سازی قبلی هنوز در حال اجراست. اگر گیر کرده، با force دوباره بزنید.',
+                        'status': 'busy',
+                        'job': self._job_payload(busy) if busy else None,
+                    },
+                    status=status.HTTP_409_CONFLICT,
+                )
 
         if not async_mode:
             logs: list[str] = []
@@ -345,14 +785,28 @@ class SyncOffersView(views.APIView):
                 logs.append(str(msg))
 
             try:
-                summary = run_sync_store_offers(
-                    game_id=game_id or None,
-                    store_id=store_id or None,
-                    dry_run=dry_run,
-                    discover=not missing_only,
-                    missing_only=missing_only,
-                    log=log,
-                )
+                if discover_only:
+                    summary = run_discovery_only(
+                        store_id=store_id or None, log=log
+                    )
+                elif use_queue:
+                    summary = run_queued_store_sync(
+                        missing_only=missing_only,
+                        discover=discover,
+                        skip_fresh_hours=float(skip_fresh or 0),
+                        max_workers=2,
+                        log=log,
+                    )
+                else:
+                    summary = run_sync_store_offers(
+                        game_id=game_id or None,
+                        store_id=store_id or None,
+                        dry_run=dry_run,
+                        discover=discover,
+                        missing_only=missing_only,
+                        skip_fresh_hours=float(skip_fresh or 0),
+                        log=log,
+                    )
             except ValueError as e:
                 return Response({'detail': str(e)}, status=status.HTTP_400_BAD_REQUEST)
             except Exception as e:
@@ -362,46 +816,153 @@ class SyncOffersView(views.APIView):
                 )
             return Response({**summary, 'logs': logs[-80:], 'status': 'completed'})
 
-        with SyncOffersView._lock:
-            if SyncOffersView._running:
-                return Response(
-                    {'detail': 'همگام‌سازی قبلی هنوز در حال اجراست.', 'status': 'busy'},
-                    status=status.HTTP_409_CONFLICT,
-                )
-            SyncOffersView._running = True
+        job = SyncJob.objects.create(
+            kind='offers',
+            status=SyncJob.STATUS_PENDING,
+            params={
+                'game_id': game_id or None,
+                'store_id': store_id or None,
+                'dry_run': dry_run,
+                'missing_only': missing_only,
+                'discover': discover,
+                'discover_only': discover_only,
+                'use_queue': use_queue,
+                'skip_fresh_hours': float(skip_fresh or 0),
+            },
+        )
 
-        def worker():
+        def worker(job_id: int):
             import logging
 
+            from django.db import close_old_connections
+            from django.utils import timezone as dj_tz
+
             logger = logging.getLogger('apps.marketplace.sync')
+            close_old_connections()
+            job_row = SyncJob.objects.filter(pk=job_id).first()
+            if not job_row:
+                return
+            job_row.status = SyncJob.STATUS_RUNNING
+            job_row.started_at = dj_tz.now()
+            job_row.save(update_fields=['status', 'started_at', 'updated_at'])
+
+            def flush_log(chunk: str):
+                logger.info(chunk)
+                print(chunk, flush=True)
+                try:
+                    close_old_connections()
+                    j = SyncJob.objects.filter(pk=job_id).first()
+                    if j:
+                        j.append_log(chunk)
+                        j.save(update_fields=['log_tail', 'updated_at'])
+                except Exception:
+                    pass
+
+            log_batch = LogBatcher(flush_log, min_seconds=12.0, max_lines=20)
 
             def log(msg: str):
-                logger.info(msg)
                 print(msg, flush=True)
+                log_batch(msg)
+
+            on_progress = ProgressThrottler(
+                lambda payload: SyncOffersView._persist_progress(job_id, payload),
+                min_seconds=12.0,
+                min_pct_delta=4.0,
+            )
 
             try:
-                summary = run_sync_store_offers(
-                    game_id=game_id or None,
-                    store_id=store_id or None,
-                    dry_run=dry_run,
-                    discover=not missing_only,
-                    missing_only=missing_only,
-                    log=log,
-                )
+                if discover_only:
+                    summary = run_discovery_only(
+                        store_id=store_id or None,
+                        log=log,
+                        progress=on_progress,
+                    )
+                elif use_queue:
+                    summary = run_queued_store_sync(
+                        missing_only=missing_only,
+                        discover=discover,
+                        skip_fresh_hours=float(skip_fresh or 0),
+                        max_workers=2,
+                        log=log,
+                        progress=on_progress,
+                    )
+                else:
+                    summary = run_sync_store_offers(
+                        game_id=game_id or None,
+                        store_id=store_id or None,
+                        dry_run=dry_run,
+                        discover=discover,
+                        missing_only=missing_only,
+                        skip_fresh_hours=float(skip_fresh or 0),
+                        log=log,
+                        progress=on_progress,
+                    )
+                log_batch.close()
+                close_old_connections()
+                j = SyncJob.objects.filter(pk=job_id).first()
+                if j:
+                    j.status = SyncJob.STATUS_COMPLETED
+                    j.finished_at = dj_tz.now()
+                    j.summary = summary
+                    j.current_game = ''
+                    j.done_games = j.total_games or j.done_games
+                    params = dict(j.params or {})
+                    params['progress'] = {
+                        'phase': 'completed',
+                        'progress_pct': 100,
+                        'eta_seconds': 0,
+                        'done_stores': summary.get('stores_done')
+                        or (params.get('progress') or {}).get('done_stores'),
+                        'total_stores': (params.get('progress') or {}).get(
+                            'total_stores'
+                        ),
+                    }
+                    j.params = params
+                    j.save(
+                        update_fields=[
+                            'status',
+                            'finished_at',
+                            'summary',
+                            'current_game',
+                            'done_games',
+                            'params',
+                            'updated_at',
+                        ]
+                    )
                 print(f'Sync finished: {summary}', flush=True)
             except Exception as e:
+                log_batch.close()
                 print(f'Sync failed: {e}', flush=True)
                 logger.exception('Sync failed')
-            finally:
-                with SyncOffersView._lock:
-                    SyncOffersView._running = False
+                close_old_connections()
+                j = SyncJob.objects.filter(pk=job_id).first()
+                if j:
+                    j.status = SyncJob.STATUS_FAILED
+                    j.finished_at = dj_tz.now()
+                    j.error = str(e)[:2000]
+                    j.save(
+                        update_fields=['status', 'finished_at', 'error', 'updated_at']
+                    )
 
-        threading.Thread(target=worker, daemon=True).start()
+        threading.Thread(target=worker, args=(job.id,), daemon=True).start()
+        detail = (
+            'کشف بازی‌های جدید در پس‌زمینه شروع شد.'
+            if discover_only
+            else (
+                'همگام‌سازی صف فروشگاه‌ها در پس‌زمینه شروع شد.'
+                if use_queue
+                else 'همگام‌سازی در پس‌زمینه شروع شد.'
+            )
+        )
         return Response(
             {
                 'status': 'started',
-                'detail': 'همگام‌سازی در پس‌زمینه شروع شد. چند دقیقه بعد آمار را رفرش کنید.',
+                'detail': detail,
+                'job_id': job.id,
+                'job': self._job_payload(job),
                 'missing_only': missing_only,
+                'use_queue': use_queue,
+                'discover_only': discover_only,
             },
             status=status.HTTP_202_ACCEPTED,
         )
@@ -435,19 +996,689 @@ class StoreAdminViewSet(viewsets.ModelViewSet):
     queryset = Store.objects.all().order_by('name')
     lookup_field = 'id'
 
+    def get_queryset(self):
+        qs = super().get_queryset()
+        kind = (self.request.query_params.get('kind') or '').strip().lower()
+        if kind in ('online', 'physical'):
+            qs = qs.filter(store_kind=kind)
+        active = self.request.query_params.get('isActive') or self.request.query_params.get(
+            'is_active'
+        )
+        if active in ('1', 'true', 'True'):
+            qs = qs.filter(is_active=True)
+        elif active in ('0', 'false', 'False'):
+            qs = qs.filter(is_active=False)
+        return qs
+
+
+class PartnershipAdminSerializer(serializers.ModelSerializer):
+    created_store_id = serializers.SerializerMethodField()
+
+    class Meta:
+        model = PartnershipRequest
+        fields = (
+            'id',
+            'kind',
+            'representative_name',
+            'phone',
+            'store_name',
+            'website',
+            'postal_address',
+            'delivery_days',
+            'consoles',
+            'terms_accepted',
+            'status',
+            'notes',
+            'created_store_id',
+            'created_at',
+            'updated_at',
+        )
+        read_only_fields = ('terms_accepted', 'created_at', 'updated_at', 'created_store_id')
+
+    def get_created_store_id(self, obj):
+        return obj.created_store_id or None
+
+
+class PartnershipAdminViewSet(viewsets.ModelViewSet):
+    """Staff: partnership leads — list/edit + activate → Store."""
+
+    permission_classes = [IsStaffUser]
+    serializer_class = PartnershipAdminSerializer
+    pagination_class = AdminPagination
+    http_method_names = ['get', 'patch', 'put', 'post', 'head', 'options']
+    queryset = PartnershipRequest.objects.select_related('created_store').all()
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        kind = (self.request.query_params.get('kind') or '').strip().lower()
+        status_q = (self.request.query_params.get('status') or '').strip().lower()
+        if kind in ('online', 'physical'):
+            qs = qs.filter(kind=kind)
+        if status_q:
+            qs = qs.filter(status=status_q)
+        q = (self.request.query_params.get('q') or '').strip()
+        if q:
+            qs = qs.filter(
+                Q(store_name__icontains=q)
+                | Q(representative_name__icontains=q)
+                | Q(phone__icontains=q)
+                | Q(website__icontains=q)
+            )
+        return qs
+
+    @action(detail=True, methods=['post'], url_path='activate')
+    def activate(self, request, pk=None):
+        """
+        Activate partnership → ensure Store exists in active list.
+
+        Idempotent: if already activated, re-sync kind/flags and return 200
+        with a clear success message (UI must show status, not a silent 400).
+        Optional body.kind overrides partnership kind before activation
+        (e.g. convert online → physical).
+        """
+        from django.utils.text import slugify as dj_slugify
+
+        req = self.get_object()
+        kind_override = (request.data.get('kind') or '').strip().lower()
+        if kind_override in (
+            PartnershipRequest.KIND_ONLINE,
+            PartnershipRequest.KIND_PHYSICAL,
+        ):
+            req.kind = kind_override
+            req.save(update_fields=['kind', 'updated_at'])
+
+        is_online = req.kind == PartnershipRequest.KIND_ONLINE
+        target_kind = Store.KIND_ONLINE if is_online else Store.KIND_PHYSICAL
+        website = (req.website or '').strip()
+        origin = ''
+        api_base = ''
+        store_api = ''
+        if is_online and website:
+            base = website.rstrip('/')
+            if not base.startswith('http'):
+                base = f'https://{base}'
+            origin = base[:500]
+            api_base = f'{base}/wp-json/wp/v2/product'[:500]
+            store_api = f'{base}/wp-json/wc/store/v1/products'[:500]
+
+        already = bool(
+            req.status == PartnershipRequest.STATUS_ACTIVATED and req.created_store_id
+        )
+        store = req.created_store
+        created_new = False
+
+        if store is None:
+            natural = Store.objects.filter(
+                id__iexact=(req.store_name or '').strip()
+            ).first()
+            if not natural:
+                natural_id = dj_slugify(req.store_name or '', allow_unicode=False)[:48]
+                if natural_id:
+                    natural = Store.objects.filter(id=natural_id).first()
+            if natural:
+                store = natural
+            else:
+                slug = unique_store_slug(req.store_name, website)
+                store = Store.objects.create(
+                    id=slug,
+                    name=req.store_name[:128],
+                    name_fa=req.store_name[:128],
+                    url=website[:500],
+                    store_kind=target_kind,
+                    delivery_days=req.delivery_days,
+                    is_active=True,
+                    crawler_enabled=is_online,
+                    crawler_key=slug if is_online else '',
+                    referral_param='ref',
+                    referral_code='coremega',
+                    origin_url=origin,
+                    api_base_url=api_base,
+                    store_api_url=store_api,
+                )
+                created_new = True
+
+        store.name = (req.store_name or store.name)[:128]
+        store.name_fa = (req.store_name or store.name_fa or store.name)[:128]
+        if website:
+            store.url = website[:500]
+        store.store_kind = target_kind
+        store.is_active = True
+        if req.delivery_days:
+            store.delivery_days = req.delivery_days
+        postal = (req.postal_address or '').strip()
+        if postal:
+            store.address = postal[:2000]
+        if is_online:
+            if created_new:
+                store.crawler_enabled = True
+            if not store.crawler_key:
+                store.crawler_key = store.id
+            if origin and not store.origin_url:
+                store.origin_url = origin
+            if api_base and not store.api_base_url:
+                store.api_base_url = api_base
+            if store_api and not store.store_api_url:
+                store.store_api_url = store_api
+        else:
+            store.crawler_enabled = False
+            store.crawler_key = ''
+            store.api_base_url = ''
+            store.store_api_url = ''
+        store.save()
+
+        req.created_store = store
+        req.status = PartnershipRequest.STATUS_ACTIVATED
+        req.save(update_fields=['created_store', 'status', 'updated_at'])
+
+        kind_label = 'آنلاین' if is_online else 'حضوری'
+        if already and not created_new:
+            msg = (
+                f'فروشگاه «{store.name_fa or store.name}» با موفقیت فعال است و '
+                f'با لیبل {kind_label} در فروشگاه‌های فعال ثبت شد.'
+            )
+        elif is_online:
+            msg = (
+                f'فروشگاه «{store.name_fa or store.name}» با موفقیت فعال شد و '
+                'در فروشگاه‌های فعال (آنلاین) ثبت گردید.'
+            )
+        else:
+            msg = (
+                f'فروشگاه «{store.name_fa or store.name}» با موفقیت فعال شد و '
+                'در فروشگاه‌های فعال با لیبل حضوری ثبت گردید. '
+                'کراول خاموش است؛ موجودی از پنل فروشنده به‌روز می‌شود.'
+            )
+
+        return Response(
+            {
+                'ok': True,
+                'id': req.id,
+                'status': req.status,
+                'already_active': already,
+                'store_id': store.id,
+                'store_kind': store.store_kind,
+                'store': StoreAdminSerializer(store).data,
+                'message': msg,
+                'detail': msg,
+            }
+        )
+
+
+class SponsorAdAdminSerializer(serializers.ModelSerializer):
+    store_name = serializers.CharField(source='store.name', read_only=True)
+    store_name_fa = serializers.CharField(source='store.name_fa', read_only=True)
+    ends_on = serializers.SerializerMethodField()
+
+    class Meta:
+        model = SponsorAd
+        fields = (
+            'id',
+            'store',
+            'store_name',
+            'store_name_fa',
+            'banner',
+            'title',
+            'title_fa',
+            'link_url',
+            'label',
+            'contract_date',
+            'duration_days',
+            'expires_at',
+            'ends_on',
+            'is_active',
+            'sort_order',
+            'created_at',
+            'updated_at',
+        )
+        read_only_fields = (
+            'created_at',
+            'updated_at',
+            'ends_on',
+            'store_name',
+            'store_name_fa',
+        )
+        extra_kwargs = {
+            'title': {'required': False, 'allow_blank': True},
+            'title_fa': {'required': False, 'allow_blank': True},
+            'link_url': {'required': False, 'allow_blank': True},
+            'label': {'required': False, 'allow_blank': True},
+            'banner': {'required': True},
+            'expires_at': {'required': False, 'allow_null': True},
+        }
+
+    def get_ends_on(self, obj):
+        end = obj.ends_on
+        return end.isoformat() if end else None
+
+    def create(self, validated_data):
+        store = validated_data.get('store')
+        if store and not validated_data.get('title'):
+            validated_data['title'] = store.name
+        if store and not validated_data.get('title_fa'):
+            validated_data['title_fa'] = store.name_fa
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        validated_data.pop('id', None)
+        return super().update(instance, validated_data)
+
+
+class SponsorAdAdminViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsStaffUser]
+    serializer_class = SponsorAdAdminSerializer
+    pagination_class = AdminPagination
+    queryset = SponsorAd.objects.select_related('store').all().order_by('sort_order', 'id')
+    lookup_field = 'id'
+
+    @action(detail=True, methods=['post'])
+    def toggle_active(self, request, id=None):
+        ad = self.get_object()
+        ad.is_active = not ad.is_active
+        ad.save(update_fields=['is_active', 'updated_at'])
+        return Response(self.get_serializer(ad).data)
+
+
+class PartnerAdRequestAdminViewSet(viewsets.ViewSet):
+    """Staff review of seller homepage banner requests."""
+
+    permission_classes = [IsStaffUser]
+
+    def list(self, request):
+        status_filter = (request.query_params.get('status') or '').strip()
+        qs = PartnerAdRequest.objects.select_related('store', 'sponsor_ad').all()
+        if status_filter:
+            qs = qs.filter(status=status_filter)
+        page = self.paginate(qs, request)
+        return Response(
+            {
+                'count': qs.count(),
+                'results': [serialize_partner_ad_request(r) for r in page],
+            }
+        )
+
+    def paginate(self, qs, request):
+        try:
+            page = max(1, int(request.query_params.get('page') or 1))
+        except (TypeError, ValueError):
+            page = 1
+        try:
+            page_size = min(100, max(1, int(request.query_params.get('page_size') or 20)))
+        except (TypeError, ValueError):
+            page_size = 20
+        start = (page - 1) * page_size
+        return list(qs[start : start + page_size])
+
+    @action(detail=True, methods=['post'])
+    def approve(self, request, pk=None):
+        req = PartnerAdRequest.objects.select_related('store').filter(pk=pk).first()
+        if not req:
+            return Response({'detail': 'یافت نشد.'}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            approve_partner_ad_request(req, reviewer=request.user)
+        except ValueError as e:
+            return Response({'detail': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        req.refresh_from_db()
+        return Response(serialize_partner_ad_request(req))
+
+    @action(detail=True, methods=['post'])
+    def reject(self, request, pk=None):
+        req = PartnerAdRequest.objects.select_related('store').filter(pk=pk).first()
+        if not req:
+            return Response({'detail': 'یافت نشد.'}, status=status.HTTP_404_NOT_FOUND)
+        note = request.data.get('admin_note') or request.data.get('note') or ''
+        try:
+            reject_partner_ad_request(req, reviewer=request.user, note=note)
+        except ValueError as e:
+            return Response({'detail': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        req.refresh_from_db()
+        return Response(serialize_partner_ad_request(req))
+
+    @action(detail=True, methods=['post'])
+    def remove(self, request, pk=None):
+        req = PartnerAdRequest.objects.select_related('store', 'sponsor_ad').filter(pk=pk).first()
+        if not req:
+            return Response({'detail': 'یافت نشد.'}, status=status.HTTP_404_NOT_FOUND)
+        if req.status not in (
+            PartnerAdRequest.STATUS_APPROVED,
+            PartnerAdRequest.STATUS_EXPIRED,
+        ):
+            return Response(
+                {'detail': 'فقط تبلیغ تاییدشده قابل حذف دستی است.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        remove_partner_ad_request(req, reviewer=request.user)
+        req.refresh_from_db()
+        return Response(serialize_partner_ad_request(req))
+
+
+class SitePageAdminViewSet(viewsets.ModelViewSet):
+    """Staff CRUD for editable public pages (about / transparency)."""
+
+    permission_classes = [IsStaffUser]
+    serializer_class = SitePageSerializer
+    pagination_class = None
+    queryset = SitePage.objects.all().order_by('key')
+    lookup_field = 'key'
+    http_method_names = ['get', 'put', 'patch', 'head', 'options']
+
+    def get_object(self):
+        from apps.common.about_default import ABOUT_BODY_HTML, ABOUT_TITLE
+
+        key = self.kwargs.get('key')
+        obj = SitePage.objects.filter(key=key).first()
+        if obj:
+            return obj
+        if key == 'about':
+            return SitePage.objects.create(
+                key='about',
+                title=ABOUT_TITLE,
+                body_html=ABOUT_BODY_HTML,
+            )
+        return super().get_object()
+
+
+class TrustedSiteAdminViewSet(viewsets.ModelViewSet):
+    """Staff CRUD for trusted news/blog sources."""
+
+    permission_classes = [IsStaffUser]
+    serializer_class = TrustedSiteSerializer
+    pagination_class = AdminPagination
+    queryset = TrustedSite.objects.all().order_by('sort_order', 'id')
+    lookup_field = 'id'
+
+    def create(self, request, *args, **kwargs):
+        ensure_default_trusted_sites()
+        return super().create(request, *args, **kwargs)
+
+
+class TelegramChannelAdminViewSet(viewsets.ModelViewSet):
+    """Staff CRUD for Telegram shop channels crawled into physical stores."""
+
+    permission_classes = [IsStaffUser]
+    serializer_class = TelegramCrawlChannelSerializer
+    pagination_class = AdminPagination
+    queryset = TelegramCrawlChannel.objects.select_related('store').all()
+
+    def get_permissions(self):
+        if getattr(self, 'action', None) in ('sync_one', 'sync_all'):
+            return [IsStaffOrCrawlTrigger()]
+        return super().get_permissions()
+
+    def list(self, request, *args, **kwargs):
+        ensure_default_telegram_channels()
+        return super().list(request, *args, **kwargs)
+
+    def perform_create(self, serializer):
+        channel = serializer.save()
+        ensure_store_for_channel(channel)
+
+    def perform_update(self, serializer):
+        channel = serializer.save()
+        ensure_store_for_channel(channel)
+
+    @action(detail=True, methods=['post'], url_path='sync')
+    def sync_one(self, request, pk=None):
+        channel = self.get_object()
+        result = crawl_channel(channel, max_pages=int(request.data.get('max_pages') or 3))
+        return Response(result)
+
+    @action(detail=False, methods=['post'], url_path='sync-all')
+    def sync_all(self, request):
+        result = crawl_all_channels(
+            max_pages=int(request.data.get('max_pages') or 3),
+            only_enabled=True,
+        )
+        return Response(result)
+
+
+class BlogPostAdminViewSet(viewsets.ModelViewSet):
+    """Staff list/edit published crawl results."""
+
+    permission_classes = [IsStaffUser]
+    serializer_class = BlogPostAdminSerializer
+    pagination_class = AdminPagination
+    queryset = BlogPost.objects.select_related('trusted_site').all()
+    lookup_field = 'slug'
+    http_method_names = ['get', 'patch', 'put', 'delete', 'head', 'options']
+
+
+class CrawlBlogView(views.APIView):
+    """Staff: crawl trusted sites → translate → publish (async by default)."""
+
+    permission_classes = [IsStaffUser]
+    _lock = __import__('threading').Lock()
+    _running = False
+
+    def post(self, request):
+        import threading
+
+        ensure_default_trusted_sites()
+        site_id = request.data.get('site') or request.data.get('siteId')
+        try:
+            per_site = max(1, min(5, int(request.data.get('perSite') or request.data.get('per_site') or 1)))
+        except (TypeError, ValueError):
+            per_site = 1
+        async_mode = request.data.get('async')
+        if async_mode is None:
+            async_mode = True
+
+        if not async_mode:
+            logs: list[str] = []
+
+            def log(msg: str):
+                logs.append(str(msg))
+
+            summary = crawl_trusted_sites(site_id=site_id or None, per_site=per_site, log=log)
+            return Response({**summary, 'logs': logs[-80:], 'status': 'completed'})
+
+        with CrawlBlogView._lock:
+            if CrawlBlogView._running:
+                return Response(
+                    {'detail': 'کراول بلاگ قبلی هنوز در حال اجراست.', 'status': 'busy'},
+                    status=status.HTTP_409_CONFLICT,
+                )
+            CrawlBlogView._running = True
+
+        def worker():
+            try:
+                summary = crawl_trusted_sites(
+                    site_id=site_id or None,
+                    per_site=per_site,
+                    log=lambda m: print(m, flush=True),
+                )
+                print(f'Blog crawl finished: {summary}', flush=True)
+            except Exception as e:
+                print(f'Blog crawl failed: {e}', flush=True)
+            finally:
+                with CrawlBlogView._lock:
+                    CrawlBlogView._running = False
+
+        threading.Thread(target=worker, daemon=True).start()
+        return Response(
+            {
+                'status': 'started',
+                'detail': 'کراول بلاگ در پس‌زمینه شروع شد.',
+                'per_site': per_site,
+            },
+            status=status.HTTP_202_ACCEPTED,
+        )
+
+
+class ReformatBlogView(views.APIView):
+    """Staff: clean titles + ZoomG-style body for existing posts."""
+
+    permission_classes = [IsStaffUser]
+
+    def post(self, request):
+        try:
+            limit = max(1, min(500, int(request.data.get('limit') or 200)))
+        except (TypeError, ValueError):
+            limit = 200
+        retranslate = bool(request.data.get('retranslate'))
+        persist_covers = request.data.get('persistCovers')
+        if persist_covers is None:
+            persist_covers = True
+        else:
+            persist_covers = bool(persist_covers)
+        logs: list[str] = []
+        summary = reformat_existing_posts(
+            limit=limit,
+            retranslate=retranslate,
+            persist_covers=persist_covers,
+            log=lambda m: logs.append(str(m)),
+        )
+        return Response({**summary, 'logs': logs[-100:], 'status': 'completed'})
+
+
+class RepairBlogCoversView(views.APIView):
+    """Staff: replace dead /media blog covers with remote og:image URLs."""
+
+    permission_classes = [IsStaffUser]
+
+    def post(self, request):
+        try:
+            limit = max(1, min(500, int(request.data.get('limit') or 200)))
+        except (TypeError, ValueError):
+            limit = 200
+        logs: list[str] = []
+        summary = repair_blog_covers(
+            limit=limit,
+            log=lambda m: logs.append(str(m)),
+        )
+        return Response({**summary, 'logs': logs[-100:], 'status': 'completed'})
+
+
+class RepairGameCoversView(views.APIView):
+    """Staff: fix empty/dead game covers → /covers static or Steam CDN."""
+
+    permission_classes = [IsStaffUser]
+
+    def post(self, request):
+        try:
+            limit = max(1, min(1000, int(request.data.get('limit') or 500)))
+        except (TypeError, ValueError):
+            limit = 500
+        force = bool(request.data.get('force'))
+        remote = request.data.get('remote')
+        if remote is None:
+            remote = True
+        else:
+            remote = bool(remote)
+        logs: list[str] = []
+        summary = repair_game_covers(
+            limit=limit,
+            force=force,
+            remote=remote,
+            log=lambda m: logs.append(str(m)),
+        )
+        return Response({**summary, 'logs': logs[-120:], 'status': 'completed'})
+
 
 class ReviewAdminViewSet(viewsets.ModelViewSet):
     permission_classes = [IsStaffUser]
     serializer_class = ReviewAdminSerializer
     pagination_class = AdminPagination
-    queryset = StoreReview.objects.select_related('store').all()
+    queryset = (
+        StoreReview.objects.select_related('store', 'game', 'parent', 'user')
+        .annotate(reply_count=Count('replies'))
+        .all()
+    )
 
     def get_queryset(self):
         qs = super().get_queryset()
         store_id = self.request.query_params.get('store')
+        game_id = self.request.query_params.get('game')
+        kind = (self.request.query_params.get('kind') or '').strip().lower()
         if store_id:
             qs = qs.filter(store_id=store_id)
+        if game_id:
+            qs = qs.filter(game_id=game_id)
+        if kind in ('root', 'top', 'comments'):
+            qs = qs.filter(parent__isnull=True)
+        elif kind in ('reply', 'replies'):
+            qs = qs.filter(parent__isnull=False)
+        q = (self.request.query_params.get('q') or '').strip()
+        if q:
+            qs = qs.filter(
+                Q(author__icontains=q)
+                | Q(text__icontains=q)
+                | Q(game_id__icontains=q)
+                | Q(game__title__icontains=q)
+                | Q(user__username__icontains=q)
+            )
         return qs
+
+
+class ReviewVoteAdminSerializer(serializers.ModelSerializer):
+    review_author = serializers.CharField(source='review.author', read_only=True)
+    review_text = serializers.SerializerMethodField()
+    username = serializers.SerializerMethodField()
+    vote_label = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ReviewVote
+        fields = (
+            'id',
+            'review_id',
+            'review_author',
+            'review_text',
+            'vote',
+            'vote_label',
+            'visitor_key',
+            'user_id',
+            'username',
+            'created_at',
+            'updated_at',
+        )
+        read_only_fields = fields
+
+    def get_username(self, obj):
+        return obj.user.username if obj.user_id else ''
+
+    def get_review_text(self, obj):
+        text = (obj.review.text or '') if obj.review_id else ''
+        return text[:120]
+
+    def get_vote_label(self, obj):
+        return 'like' if obj.vote == ReviewVote.VOTE_LIKE else 'dislike'
+
+
+class ReviewVoteAdminViewSet(
+    mixins.DestroyModelMixin, viewsets.ReadOnlyModelViewSet
+):
+    """Staff: inspect / delete review like-dislike votes."""
+
+    permission_classes = [IsStaffUser]
+    serializer_class = ReviewVoteAdminSerializer
+    pagination_class = AdminPagination
+    http_method_names = ['get', 'delete', 'head', 'options']
+    queryset = ReviewVote.objects.select_related('review', 'user').all()
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        review_id = self.request.query_params.get('review')
+        vote = (self.request.query_params.get('vote') or '').strip().lower()
+        if review_id:
+            qs = qs.filter(review_id=review_id)
+        if vote in ('like', '1', '+1'):
+            qs = qs.filter(vote=ReviewVote.VOTE_LIKE)
+        elif vote in ('dislike', '-1'):
+            qs = qs.filter(vote=ReviewVote.VOTE_DISLIKE)
+        return qs.order_by('-created_at')
+
+    def destroy(self, request, *args, **kwargs):
+        vote = self.get_object()
+        review = vote.review
+        with transaction.atomic():
+            if vote.vote == ReviewVote.VOTE_LIKE:
+                StoreReview.objects.filter(pk=review.pk, likes_count__gt=0).update(
+                    likes_count=F('likes_count') - 1
+                )
+            else:
+                StoreReview.objects.filter(pk=review.pk, dislikes_count__gt=0).update(
+                    dislikes_count=F('dislikes_count') - 1
+                )
+            vote.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class OfferAdminViewSet(viewsets.ModelViewSet):
@@ -469,7 +1700,11 @@ class OfferAdminViewSet(viewsets.ModelViewSet):
 
 class UserAdminSerializer(serializers.ModelSerializer):
     phone = serializers.SerializerMethodField()
-    token = serializers.SerializerMethodField()
+    avatar = serializers.SerializerMethodField()
+    referral_code = serializers.SerializerMethodField()
+    referred_by_id = serializers.SerializerMethodField()
+    referred_by_username = serializers.SerializerMethodField()
+    successful_invites = serializers.SerializerMethodField()
     first_name = serializers.CharField(read_only=True)
     last_name = serializers.CharField(read_only=True)
 
@@ -482,27 +1717,61 @@ class UserAdminSerializer(serializers.ModelSerializer):
             'last_name',
             'email',
             'phone',
+            'avatar',
+            'referral_code',
+            'referred_by_id',
+            'referred_by_username',
+            'successful_invites',
             'is_staff',
             'is_active',
             'date_joined',
             'last_login',
-            'token',
         )
         read_only_fields = fields
 
-    def get_phone(self, obj):
+    def _profile(self, obj):
         try:
-            return obj.profile.phone
+            return obj.profile
         except Profile.DoesNotExist:
-            return ''
+            return None
 
-    def get_token(self, obj):
-        token = Token.objects.filter(user=obj).first()
-        return token.key if token else ''
+    def get_phone(self, obj):
+        profile = self._profile(obj)
+        return profile.phone if profile else ''
+
+    def get_avatar(self, obj):
+        profile = self._profile(obj)
+        if not profile:
+            return ''
+        profile.ensure_defaults()
+        return profile.avatar or ''
+
+    def get_referral_code(self, obj):
+        profile = self._profile(obj)
+        if not profile:
+            return ''
+        profile.ensure_defaults()
+        return profile.referral_code or ''
+
+    def get_referred_by_id(self, obj):
+        profile = self._profile(obj)
+        return profile.referred_by_id if profile else None
+
+    def get_referred_by_username(self, obj):
+        profile = self._profile(obj)
+        if not profile or not profile.referred_by_id:
+            return ''
+        return profile.referred_by.username
+
+    def get_successful_invites(self, obj):
+        cached = getattr(obj, 'successful_invites', None)
+        if cached is not None:
+            return cached
+        return Profile.objects.filter(referred_by=obj).count()
 
 
 class UserAdminViewSet(viewsets.ReadOnlyModelViewSet):
-    """Registered end-users with current auth token (staff can refresh token)."""
+    """Registered end-users (staff can mint/refresh token via action only)."""
 
     permission_classes = [IsStaffUser]
     serializer_class = UserAdminSerializer
@@ -510,7 +1779,11 @@ class UserAdminViewSet(viewsets.ReadOnlyModelViewSet):
     http_method_names = ['get', 'post', 'head', 'options']
 
     def get_queryset(self):
-        qs = User.objects.all().order_by('-date_joined')
+        qs = (
+            User.objects.select_related('profile', 'profile__referred_by')
+            .annotate(successful_invites=Count('referrals'))
+            .order_by('-date_joined')
+        )
         include_staff = self.request.query_params.get('includeStaff') in (
             '1',
             'true',
@@ -526,14 +1799,9 @@ class UserAdminViewSet(viewsets.ReadOnlyModelViewSet):
                 | Q(last_name__icontains=q)
                 | Q(email__icontains=q)
                 | Q(profile__phone__icontains=q)
+                | Q(profile__referral_code__icontains=q)
             )
         return qs.distinct()
-
-    def list(self, request, *args, **kwargs):
-        # Ensure every registered user has a token row so admin always shows one
-        for user in self.filter_queryset(self.get_queryset()):
-            Token.objects.get_or_create(user=user)
-        return super().list(request, *args, **kwargs)
 
     @action(detail=True, methods=['post'], url_path='refresh-token')
     def refresh_token(self, request, pk=None):
@@ -588,23 +1856,27 @@ class SyncedGameAdminView(views.APIView):
         if console and console != 'all':
             qs = qs.filter(console=console)
 
+        qs = qs.prefetch_related(
+            Prefetch(
+                'offers',
+                queryset=Offer.objects.filter(in_stock=True).only(
+                    'id', 'game_id', 'capacity_id', 'store_id', 'in_stock'
+                ),
+            )
+        )
+
         paginator = AdminPagination()
         page = paginator.paginate_queryset(qs, request, view=self)
         games = page if page is not None else qs
 
         rows = []
         for g in games:
-            caps = list(
-                Offer.objects.filter(game=g, in_stock=True)
-                .values_list('capacity_id', flat=True)
-                .distinct()
-                .order_by('capacity_id')
+            stock_offers = list(g.offers.all())
+            caps = sorted(
+                {o.capacity_id for o in stock_offers if o.capacity_id is not None}
             )
-            stores = list(
-                Offer.objects.filter(game=g, in_stock=True)
-                .values_list('store_id', flat=True)
-                .distinct()
-                .order_by('store_id')
+            stores = sorted(
+                {o.store_id for o in stock_offers if o.store_id}
             )
             rows.append(
                 {

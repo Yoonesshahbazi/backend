@@ -1,10 +1,24 @@
 from django.urls import path
-from .click_views import OutboundClickCreateView
-from .views import StoreListView, CapacityListView, SyncMetaView
+from .click_views import (
+    OutboundClickCreateView,
+    OutboundConversionView,
+    OutboundGoRedirectView,
+)
+from .partnership_views import PartnershipCreateView
+from .views import (
+    CapacityListView,
+    StoreLikeToggleView,
+    StoreListView,
+    SyncMetaView,
+)
 
 urlpatterns = [
     path('stores/', StoreListView.as_view(), name='stores'),
+    path('stores/<slug:id>/like/', StoreLikeToggleView.as_view(), name='store-like'),
     path('capacities/', CapacityListView.as_view(), name='capacities'),
     path('meta/sync/', SyncMetaView.as_view(), name='sync-meta'),
+    path('partnerships/', PartnershipCreateView.as_view(), name='partnership-create'),
     path('clicks/outbound/', OutboundClickCreateView.as_view(), name='outbound-click'),
+    path('clicks/conversion/', OutboundConversionView.as_view(), name='outbound-conversion'),
+    path('go/<uuid:token>/', OutboundGoRedirectView.as_view(), name='outbound-go'),
 ]

@@ -11,7 +11,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from apps.catalog.models import Game
-from apps.marketplace.models import Store, Capacity, Offer, StoreGame, SyncMeta
+from apps.marketplace.models import Store, Capacity, Offer, StoreGame, SyncMeta, SponsorAd
 from apps.reviews.models import StoreReview
 
 
@@ -54,6 +54,19 @@ STORES = [
         'referral_code': 'coremega',
         'origin_url': 'https://hajigame.ir',
         'api_base_url': 'https://hajigame.ir/wp-json/wp/v2/product',
+    },
+    {
+        'id': 'gameparadise',
+        'name': 'Game Paradise',
+        'name_fa': 'گیم پارادایس',
+        'url': 'https://gameparadise.ir/',
+        'logo': '/stores/gameparadise.png',
+        'crawler_key': 'gameparadise',
+        'crawler_enabled': False,
+        'referral_param': 'ref',
+        'referral_code': 'coremega',
+        'origin_url': 'https://gameparadise.ir',
+        'api_base_url': '',
     },
     {
         'id': 'nakhlmarket',
@@ -269,6 +282,54 @@ GAMES = [
     {'id': 'xb-senua', 'title': "Senua's Saga: Hellblade II", 'title_fa': 'هل‌بلید ۲', 'console': 'xbox', 'platforms': ['xbox'], 'release_year': 2024, 'trending': True, 'featured': False, 'score': None, 'legal_account': True, 'cover': '/covers/xb-senua.jpg', 'banner': '', 'description': 'Senua’s Saga: Hellblade II سفر سنوا را در ایسلند تاریک و اسطوره‌ای ادامه می‌دهد.'},
 ]
 
+SPONSOR_ADS = [
+    {
+        'id': 'sponsor-halagame',
+        'store_id': 'halagame',
+        'banner': '/banners/sponsor-halagame.png',
+        'title': 'HalaGame',
+        'title_fa': 'حالا گیم',
+        'label': 'اسپانسر',
+        'duration_days': 10,
+        'is_active': True,
+        'sort_order': 1,
+    },
+    {
+        'id': 'sponsor-hajigame',
+        'store_id': 'hajigame',
+        'banner': '/banners/sponsor-hajigame.png',
+        'title': 'HajiGame',
+        'title_fa': 'حاجی گیم',
+        'label': 'اسپانسر',
+        'duration_days': 10,
+        'is_active': True,
+        'sort_order': 2,
+    },
+    {
+        'id': 'sponsor-yungcenter',
+        'store_id': 'yungcenter',
+        'banner': '/banners/sponsor-yungcenter.png',
+        'title': 'Yung Center',
+        'title_fa': 'یانگ سنتر',
+        'label': 'اسپانسر',
+        'duration_days': 10,
+        'is_active': True,
+        'sort_order': 3,
+    },
+    {
+        'id': 'sponsor-gameparadise',
+        'store_id': 'gameparadise',
+        'banner': '/banners/sponsor-gameparadise.png',
+        'title': 'Game Paradise',
+        'title_fa': 'گیم پارادایس',
+        'label': 'اسپانسر',
+        'duration_days': 10,
+        'is_active': True,
+        'sort_order': 4,
+    },
+]
+
+
 REVIEWS = [
     {'store_id': 'halagame', 'author': 'مهدی', 'rating': 3, 'date_label': '1404/10/12', 'text': 'این حالا گیم یه زمانی بازی‌هاش خیلی خوش‌قیمت بود ولی الان خیلی رفته بالا.'},
     {'store_id': 'halagame', 'author': 'سارا', 'rating': 5, 'date_label': '1404/09/28', 'text': 'پشتیبانی‌شون سریع جواب داد و ظرفیت رو دقیق توضیح دادن. خرید بدون دردسر بود.'},
@@ -310,7 +371,19 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS(f'Capacities: {Capacity.objects.count()}'))
 
         for row in GAMES:
-            Game.objects.update_or_create(id=row['id'], defaults=row)
+            existing = Game.objects.filter(id=row['id']).first()
+            defaults = dict(row)
+            # Admin-uploaded covers/banners are source of truth — never clobber.
+            if existing:
+                for media_key in ('cover', 'banner'):
+                    cur = (getattr(existing, media_key, '') or '').strip()
+                    if cur and (
+                        cur.startswith('/media/')
+                        or cur.startswith('http://')
+                        or cur.startswith('https://')
+                    ):
+                        defaults.pop(media_key, None)
+            Game.objects.update_or_create(id=row['id'], defaults=defaults)
         self.stdout.write(self.style.SUCCESS(f'Games: {Game.objects.count()}'))
 
         created = 0
@@ -391,4 +464,27 @@ class Command(BaseCommand):
         for row in REVIEWS:
             StoreReview.objects.create(**row, is_published=True)
         self.stdout.write(self.style.SUCCESS(f'Reviews: {StoreReview.objects.count()}'))
+
+        today = timezone.localdate()
+        for row in SPONSOR_ADS:
+            store_id = row['store_id']
+            if not Store.objects.filter(id=store_id).exists():
+                self.stdout.write(self.style.WARNING(f'Skip sponsor ad — missing store {store_id}'))
+                continue
+            SponsorAd.objects.update_or_create(
+                id=row['id'],
+                defaults={
+                    'store_id': store_id,
+                    'banner': row['banner'],
+                    'title': row['title'],
+                    'title_fa': row['title_fa'],
+                    'label': row.get('label') or 'اسپانسر',
+                    'link_url': row.get('link_url') or '',
+                    'contract_date': row.get('contract_date') or today,
+                    'duration_days': row.get('duration_days', 10),
+                    'is_active': row.get('is_active', True),
+                    'sort_order': row.get('sort_order', 0),
+                },
+            )
+        self.stdout.write(self.style.SUCCESS(f'Sponsor ads: {SponsorAd.objects.count()}'))
         self.stdout.write(self.style.SUCCESS('Seed complete.'))

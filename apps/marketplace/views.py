@@ -1,23 +1,123 @@
-from rest_framework import generics, views, response
-from apps.marketplace.models import Store, Capacity, SyncMeta
-from apps.catalog.serializers import StoreSerializer, CapacitySerializer, SyncMetaSerializer
+from django.db import transaction
+from django.db.models import F
+from rest_framework import generics, permissions, status, views
+from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
+
+from apps.catalog.serializers import (
+    CapacitySerializer,
+    StoreSerializer,
+    SyncMetaSerializer,
+)
+from apps.marketplace.models import Capacity, Store, StoreLike, SyncMeta
 
 
 class StoreListView(generics.ListAPIView):
-    queryset = Store.objects.filter(is_active=True)
     serializer_class = StoreSerializer
+    permission_classes = [permissions.AllowAny]
+
+    def get_queryset(self):
+        qs = Store.objects.filter(is_active=True)
+        kind = (
+            self.request.query_params.get('kind')
+            or self.request.query_params.get('store_kind')
+            or ''
+        ).strip().lower()
+        if kind in (Store.KIND_ONLINE, Store.KIND_PHYSICAL):
+            qs = qs.filter(store_kind=kind)
+        return qs
+
+    def get_serializer_context(self):
+        ctx = super().get_serializer_context()
+        visitor = (
+            self.request.query_params.get('visitor_key')
+            or self.request.query_params.get('visitorKey')
+            or ''
+        ).strip()[:64]
+        liked = set()
+        if visitor:
+            liked = set(
+                StoreLike.objects.filter(visitor_key=visitor).values_list(
+                    'store_id', flat=True
+                )
+            )
+        ctx['liked_store_ids'] = liked
+        return ctx
+
+
+class StoreLikeToggleView(views.APIView):
+    """POST /stores/<id>/like/ — toggle like for visitor_key."""
+
+    authentication_classes = []
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'like'
+
+    def post(self, request, id=None):
+        store = Store.objects.filter(pk=id, is_active=True).first()
+        if not store:
+            return Response({'detail': 'فروشگاه یافت نشد.'}, status=status.HTTP_404_NOT_FOUND)
+
+        visitor = (
+            request.data.get('visitor_key')
+            or request.data.get('visitorKey')
+            or ''
+        ).strip()[:64]
+        if len(visitor) < 8:
+            return Response(
+                {'detail': 'visitorKey نامعتبر است.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user = request.user if getattr(request.user, 'is_authenticated', False) else None
+
+        with transaction.atomic():
+            existing = (
+                StoreLike.objects.select_for_update()
+                .filter(store=store, visitor_key=visitor)
+                .first()
+            )
+            if existing:
+                existing.delete()
+                Store.objects.filter(pk=store.pk, likes_count__gt=0).update(
+                    likes_count=F('likes_count') - 1
+                )
+                liked = False
+            else:
+                StoreLike.objects.create(
+                    store=store,
+                    visitor_key=visitor,
+                    user=user if user else None,
+                )
+                Store.objects.filter(pk=store.pk).update(
+                    likes_count=F('likes_count') + 1
+                )
+                liked = True
+
+        store.refresh_from_db(fields=['likes_count'])
+        return Response(
+            {
+                'ok': True,
+                'store_id': store.id,
+                'liked': liked,
+                'likes_count': store.likes_count,
+            }
+        )
 
 
 class CapacityListView(generics.ListAPIView):
+    permission_classes = [permissions.AllowAny]
     queryset = Capacity.objects.all()
     serializer_class = CapacitySerializer
 
 
 class SyncMetaView(views.APIView):
+    permission_classes = [permissions.AllowAny]
+
     def get(self, request):
         meta = SyncMeta.objects.filter(key='offers').first()
         if not meta:
-            return response.Response(
+            return Response(
                 {'synced_at': None, 'offer_count': 0, 'stores': []}
             )
-        return response.Response(SyncMetaSerializer(meta).data)
+        return Response(SyncMetaSerializer(meta).data)

@@ -7,7 +7,9 @@ from typing import Any
 from urllib.parse import quote
 
 from .capacity import parse_capacity
-from .http import fetch_json, fetch_text, sleep
+from .constants import MAX_PRICE, MIN_PRICE
+from .http import fetch_json, fetch_text
+from .throttle import polite_pause
 from .matching import decode_html, strip_tags
 
 STORE_CONFIG = {
@@ -274,9 +276,19 @@ def _as_wp_product(item: dict) -> dict:
     }
 
 
-def search_store(store_id: str, query: str, per_page: int = 20) -> list[dict]:
-    cfg = STORE_CONFIG[store_id]
-    api = cfg['api']
+def search_store(
+    store_id: str,
+    query: str,
+    per_page: int = 20,
+    cfg: dict | None = None,
+) -> list[dict]:
+    if cfg is None:
+        from .store_config import get_store_config
+
+        cfg = get_store_config(store_id)
+    if not cfg:
+        return []
+    api = cfg.get('api') or ''
     store_api = cfg.get('store_api')
 
     if store_api:
@@ -304,13 +316,22 @@ def search_store(store_id: str, query: str, per_page: int = 20) -> list[dict]:
         pass
 
     # Some shops expose a broken/empty WP product route — fall back to HTML search.
-    origin = cfg.get('origin') or re.sub(r'/wp-json/.*$', '', api)
+    origin = cfg.get('origin') or (re.sub(r'/wp-json/.*$', '', api) if api else '')
+    if not origin:
+        return []
     return search_store_html(origin, query)
 
 
-def enrich_via_store_api(store_id: str, product_id: Any) -> list[dict]:
+def enrich_via_store_api(
+    store_id: str,
+    product_id: Any,
+    cfg: dict | None = None,
+) -> list[dict]:
     """Resolve capacity+price from WooCommerce Store API variations."""
-    cfg = STORE_CONFIG.get(store_id) or {}
+    if cfg is None:
+        from .store_config import get_store_config
+
+        cfg = get_store_config(store_id) or {}
     store_api = cfg.get('store_api')
     if not store_api or not product_id or not str(product_id).isdigit():
         return []
@@ -319,7 +340,7 @@ def enrich_via_store_api(store_id: str, product_id: Any) -> list[dict]:
         out: list[dict] = []
         for v in p.get('variations') or []:
             detail = fetch_json(f"{store_api}/{v['id']}")
-            sleep(120)
+            polite_pause(0.55)
             if not detail.get('is_in_stock'):
                 continue
             attr_val = ' '.join(
@@ -330,21 +351,21 @@ def enrich_via_store_api(store_id: str, product_id: Any) -> list[dict]:
             cap = parse_capacity(attr_val)
             price = int(detail.get('prices', {}).get('price') or 0)
             # Store API often returns minor units (rials) — normalize to toman
-            if price >= 1_000_000 and price % 10 == 0 and price > 12_000_000:
+            if price >= 1_000_000 and price % 10 == 0 and price > MAX_PRICE:
                 price = price // 10
             if not cap or not price:
                 continue
-            if price < 80_000 or price > 12_000_000:
+            if price < MIN_PRICE or price > MAX_PRICE:
                 continue
             out.append({'capacity': cap, 'price': price, 'in_stock': True})
         # Simple product (no variations)
         if not out and p.get('is_in_stock') and not (p.get('variations') or []):
             price = int(p.get('prices', {}).get('price') or 0)
-            if price >= 1_000_000 and price % 10 == 0 and price > 12_000_000:
+            if price >= 1_000_000 and price % 10 == 0 and price > MAX_PRICE:
                 price = price // 10
             title = p.get('name') or ''
             cap = parse_capacity(title) or 3
-            if 80_000 <= price <= 12_000_000:
+            if MIN_PRICE <= price <= MAX_PRICE:
                 out.append({'capacity': cap, 'price': price, 'in_stock': True})
         return out
     except Exception:
@@ -394,7 +415,7 @@ def collect_capacity_offers(
             continue
         cap = parse_capacity(attrs)
         price = int(v.get('display_price') or v.get('price') or 0)
-        if not cap or not price or price < 80_000 or price > 12_000_000 or not in_stock:
+        if not cap or not price or price < 80_000 or price > 25_000_000 or not in_stock:
             continue
         offers.append(
             {

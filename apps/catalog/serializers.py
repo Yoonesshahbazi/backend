@@ -1,10 +1,26 @@
+from django.db.models import Q
 from rest_framework import serializers
 from apps.catalog.models import Game
-from apps.marketplace.models import Store, Capacity, Offer, SyncMeta
+from apps.marketplace.models import Store, Capacity, Offer, SyncMeta, SponsorAd
 from apps.reviews.models import StoreReview
+from apps.common.media_service import public_media_url
+
+
+class AbsoluteMediaField(serializers.CharField):
+    """CharField that expands /media/... to an absolute/CDN URL."""
+
+    def to_representation(self, value):
+        raw = super().to_representation(value)
+        request = self.context.get('request')
+        return public_media_url(raw or '', request=request)
 
 
 class StoreSerializer(serializers.ModelSerializer):
+    logo = AbsoluteMediaField(required=False, allow_blank=True)
+    entry_url = serializers.SerializerMethodField()
+    delivery_label = serializers.SerializerMethodField()
+    liked = serializers.SerializerMethodField()
+
     class Meta:
         model = Store
         fields = (
@@ -12,10 +28,31 @@ class StoreSerializer(serializers.ModelSerializer):
             'name',
             'name_fa',
             'url',
+            'telegram_url',
+            'instagram_url',
+            'entry_url',
             'logo',
             'referral_param',
             'referral_code',
+            'store_kind',
+            'delivery_days',
+            'delivery_label',
+            'address',
+            'likes_count',
+            'liked',
         )
+
+    def get_entry_url(self, obj):
+        return obj.entry_url
+
+    def get_delivery_label(self, obj):
+        return getattr(obj, 'delivery_label', '') or ''
+
+    def get_liked(self, obj):
+        liked_ids = self.context.get('liked_store_ids')
+        if liked_ids is None:
+            return False
+        return obj.id in liked_ids
 
 
 class CapacitySerializer(serializers.ModelSerializer):
@@ -58,6 +95,8 @@ class GameListSerializer(serializers.ModelSerializer):
     best_offer = serializers.SerializerMethodField()
     available_capacities = serializers.SerializerMethodField()
     offer_count = serializers.SerializerMethodField()
+    cover = AbsoluteMediaField(required=False, allow_blank=True)
+    banner = AbsoluteMediaField(required=False, allow_blank=True)
 
     class Meta:
         model = Game
@@ -70,6 +109,9 @@ class GameListSerializer(serializers.ModelSerializer):
             'release_year',
             'trending',
             'featured',
+            'popular',
+            'good_value',
+            'newest',
             'score',
             'legal_account',
             'cover',
@@ -80,30 +122,46 @@ class GameListSerializer(serializers.ModelSerializer):
             'offer_count',
         )
 
-    def _stock_offers(self, obj):
-        return obj.offers.filter(in_stock=True)
+    def _stock_offers_list(self, obj):
+        """In-stock offers, preferring prefetched cache to avoid N+1."""
+        kind = self.context.get('store_kind')
+        cache = getattr(obj, '_prefetched_objects_cache', None)
+        if cache is not None and 'offers' in cache:
+            offers = list(obj.offers.all())
+            if kind:
+                offers = [
+                    o
+                    for o in offers
+                    if getattr(getattr(o, 'store', None), 'store_kind', None) == kind
+                ]
+            return [o for o in offers if o.in_stock]
+        qs = obj.offers.filter(in_stock=True).select_related('store', 'capacity')
+        if kind:
+            qs = qs.filter(store__store_kind=kind)
+        return list(qs)
 
     def get_available_capacities(self, obj):
-        return list(
-            self._stock_offers(obj)
-            .values_list('capacity_id', flat=True)
-            .distinct()
-            .order_by('-capacity_id')
-        )
+        caps = {
+            o.capacity_id
+            for o in self._stock_offers_list(obj)
+            if o.capacity_id is not None
+        }
+        return sorted(caps, reverse=True)
 
     def get_offer_count(self, obj):
-        return self._stock_offers(obj).count()
+        return len(self._stock_offers_list(obj))
 
     def get_best_offer(self, obj):
         capacity = self.context.get('capacity')
-        qs = self._stock_offers(obj)
+        offers = self._stock_offers_list(obj)
+        pool = offers
         if capacity:
-            qs = qs.filter(capacity_id=capacity)
-        offer = qs.select_related('store', 'capacity').order_by('price').first()
-        if not offer and not capacity:
-            offer = self._stock_offers(obj).select_related('store', 'capacity').order_by('price').first()
-        if not offer:
+            pool = [o for o in offers if o.capacity_id == capacity]
+        if not pool and not capacity:
+            pool = offers
+        if not pool:
             return None
+        offer = min(pool, key=lambda o: o.price)
         return {
             'price': offer.price,
             'store_id': offer.store_id,
@@ -127,11 +185,33 @@ class CapacityAvailabilitySerializer(serializers.Serializer):
 
 class StoreReviewSerializer(serializers.ModelSerializer):
     store_id = serializers.CharField(read_only=True)
+    store_name = serializers.SerializerMethodField()
+    game_id = serializers.CharField(read_only=True, allow_null=True)
+    parent_id = serializers.IntegerField(read_only=True, allow_null=True)
     date = serializers.CharField(source='date_label')
+    likes_count = serializers.IntegerField(read_only=True)
+    dislikes_count = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = StoreReview
-        fields = ('id', 'store_id', 'author', 'rating', 'text', 'date')
+        fields = (
+            'id',
+            'store_id',
+            'store_name',
+            'game_id',
+            'parent_id',
+            'author',
+            'text',
+            'date',
+            'likes_count',
+            'dislikes_count',
+            'created_at',
+        )
+
+    def get_store_name(self, obj):
+        if not obj.store_id:
+            return ''
+        return obj.store.name_fa or obj.store.name or obj.store_id
 
 
 class GameDetailSerializer(GameListSerializer):
@@ -159,10 +239,11 @@ class GameDetailSerializer(GameListSerializer):
 
     def get_capacities(self, obj):
         available = set(self.get_available_capacities(obj))
+        stock = self._stock_offers_list(obj)
         result = []
         for cap in Capacity.objects.all():
-            qs = obj.offers.filter(in_stock=True, capacity=cap)
-            best = qs.order_by('price').first()
+            cap_offers = [o for o in stock if o.capacity_id == cap.id]
+            best = min(cap_offers, key=lambda o: o.price) if cap_offers else None
             result.append(
                 {
                     'id': cap.id,
@@ -170,7 +251,7 @@ class GameDetailSerializer(GameListSerializer):
                     'short': cap.short,
                     'description': cap.description,
                     'available': cap.id in available,
-                    'offer_count': qs.count(),
+                    'offer_count': len(cap_offers),
                     'best_price': best.price if best else None,
                 }
             )
@@ -180,15 +261,33 @@ class GameDetailSerializer(GameListSerializer):
         selected = self.get_selected_capacity(obj)
         if not selected:
             return []
-        qs = (
-            obj.offers.filter(in_stock=True, capacity_id=selected)
-            .select_related('store', 'capacity')
-            .order_by('price')
+        qs = sorted(
+            [o for o in self._stock_offers_list(obj) if o.capacity_id == selected],
+            key=lambda o: o.price,
         )
         return OfferSerializer(qs, many=True).data
 
     def get_reviews(self, obj):
-        reviews = StoreReview.objects.filter(is_published=True).select_related('store')
+        # Comments for this game (top-level + replies), newest first.
+        # Legacy rows without game_id: include if store has any offer on this game.
+        store_ids = list({o.store_id for o in self._stock_offers_list(obj)})
+        # Also include OOS stores of same kind that ever listed this game
+        kind = self.context.get('store_kind')
+        if kind:
+            store_ids = list(
+                set(store_ids)
+                | set(
+                    obj.offers.filter(store__store_kind=kind).values_list(
+                        'store_id', flat=True
+                    ).distinct()
+                )
+            )
+        reviews = (
+            StoreReview.objects.filter(is_published=True)
+            .filter(Q(game_id=obj.id) | Q(game__isnull=True, store_id__in=store_ids))
+            .select_related('store')
+            .order_by('-created_at')
+        )
         return StoreReviewSerializer(reviews, many=True).data
 
     def get_synced_at(self, obj):
@@ -202,12 +301,42 @@ class GameDetailSerializer(GameListSerializer):
 
 
 class BannerSerializer(serializers.Serializer):
-    game_id = serializers.CharField()
+    id = serializers.CharField()
+    kind = serializers.CharField()
     title = serializers.CharField()
     title_fa = serializers.CharField()
-    banner = serializers.CharField()
-    platform = serializers.CharField()
-    score = serializers.IntegerField(allow_null=True)
+    banner = AbsoluteMediaField()
+    label = serializers.CharField(required=False, allow_blank=True, default='')
+    link_url = serializers.CharField(required=False, allow_blank=True, default='')
+    store_id = serializers.CharField(required=False, allow_null=True, default=None)
+    game_id = serializers.CharField(required=False, allow_null=True, default=None)
+    platform = serializers.CharField(required=False, allow_blank=True, default='')
+    score = serializers.IntegerField(required=False, allow_null=True, default=None)
+
+
+class SponsorAdPublicSerializer(serializers.ModelSerializer):
+    kind = serializers.SerializerMethodField()
+    link_url = serializers.SerializerMethodField()
+    banner = AbsoluteMediaField()
+
+    class Meta:
+        model = SponsorAd
+        fields = (
+            'id',
+            'kind',
+            'title',
+            'title_fa',
+            'banner',
+            'label',
+            'link_url',
+            'store_id',
+        )
+
+    def get_kind(self, obj):
+        return 'sponsor'
+
+    def get_link_url(self, obj):
+        return obj.effective_link
 
 
 class SyncMetaSerializer(serializers.ModelSerializer):

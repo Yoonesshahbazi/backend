@@ -34,7 +34,7 @@ TITLE_ALIASES = {
         'Call of Duty',
     ],
     'ps-ea-family-bundle': ['EA Sports FC 25', 'EA Sports FC'],
-    'ps-ea-fc-27': ['EA Sports FC 25', 'EA Sports FC 26'],
+    'ps-ea-fc-27': ['EA Sports FC 27', 'EA FC 27', 'FC 27'],
     'ps-f1-24-champions-edition': ['F1 24'],
     'ps-lords-of-the-fallen-standard-edition': ['Lords of the Fallen'],
     'ps-mafia-trilogy': ['Mafia Trilogy', 'Mafia Definitive Edition'],

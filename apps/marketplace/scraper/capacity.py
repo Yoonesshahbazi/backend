@@ -22,7 +22,10 @@ def parse_capacity(raw: str = '') -> int | None:
         return 3
 
     # Full / offline-only → capacity 1
-    if re.search(r'\bفول\b|full\s*access|فقط\s*آفلاین', s) and not re.search(
+    if re.search(
+        r'\bفول\b|full\s*access|فقط\s*آفلاین|ظرفیت\s*کامل|ظرفیت-کامل|\bکامل\b',
+        s,
+    ) and not re.search(
         r'ظرفیت\s*[23۲۳]|capacity[-_ ]?[23]|دوم|سوم|second|third', s
     ):
         return 1

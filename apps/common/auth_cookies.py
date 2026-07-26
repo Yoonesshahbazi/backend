@@ -1,0 +1,102 @@
+"""httpOnly auth cookies for SPA clients (user / admin / partner)."""
+from __future__ import annotations
+
+from urllib.parse import urlparse
+
+from django.conf import settings
+
+COOKIE_USER = 'cm_auth_user'
+COOKIE_ADMIN = 'cm_auth_admin'
+COOKIE_PARTNER = 'cm_auth_partner'
+
+SCOPE_USER = 'user'
+SCOPE_ADMIN = 'admin'
+SCOPE_PARTNER = 'partner'
+
+_COOKIE_BY_SCOPE = {
+    SCOPE_USER: COOKIE_USER,
+    SCOPE_ADMIN: COOKIE_ADMIN,
+    SCOPE_PARTNER: COOKIE_PARTNER,
+}
+
+
+def scope_for_path(path: str) -> str:
+    p = path or ''
+    if '/api/v1/manage/' in p or p.startswith('/manage/'):
+        return SCOPE_ADMIN
+    if '/api/v1/partner/' in p or p.startswith('/partner/'):
+        return SCOPE_PARTNER
+    return SCOPE_USER
+
+
+def cookie_name_for_scope(scope: str) -> str:
+    return _COOKIE_BY_SCOPE.get(scope, COOKIE_USER)
+
+
+def cookie_name_for_path(path: str) -> str:
+    return cookie_name_for_scope(scope_for_path(path))
+
+
+def _cookie_flags() -> dict:
+    # First-party via Vercel /api proxy → SameSite=Lax (no third-party cookie).
+    return {
+        'httponly': True,
+        'secure': not settings.DEBUG,
+        'samesite': 'Lax',
+        'path': '/',
+        'max_age': 60 * 60 * 24 * 14,
+    }
+
+
+def set_auth_cookie(response, scope: str, token: str):
+    name = cookie_name_for_scope(scope)
+    response.set_cookie(name, token, **_cookie_flags())
+    return response
+
+
+def clear_auth_cookie(response, scope: str):
+    name = cookie_name_for_scope(scope)
+    flags = _cookie_flags()
+    response.delete_cookie(
+        name,
+        path=flags.get('path', '/'),
+        samesite=flags.get('samesite'),
+    )
+    # delete_cookie on some Django versions ignores samesite/secure — set empty too
+    response.set_cookie(
+        name,
+        '',
+        max_age=0,
+        httponly=True,
+        secure=flags['secure'],
+        samesite=flags['samesite'],
+        path=flags['path'],
+    )
+    return response
+
+
+def allowed_origins() -> set[str]:
+    origins = set(getattr(settings, 'CORS_ALLOWED_ORIGINS', []) or [])
+    for o in getattr(settings, 'CSRF_TRUSTED_ORIGINS', []) or []:
+        origins.add(o.rstrip('/'))
+    return {o.rstrip('/') for o in origins if o}
+
+
+def request_origin_allowed(request) -> bool:
+    """CSRF guard for cookie-based auth on cross-site SPAs."""
+    origin = (request.META.get('HTTP_ORIGIN') or '').rstrip('/')
+    if origin and origin in allowed_origins():
+        return True
+    referer = request.META.get('HTTP_REFERER') or ''
+    if referer:
+        try:
+            parsed = urlparse(referer)
+            ref_origin = f'{parsed.scheme}://{parsed.netloc}'.rstrip('/')
+            if ref_origin in allowed_origins():
+                return True
+        except Exception:
+            pass
+    # Non-browser clients / same-origin without Origin header
+    if not origin and not referer:
+        return bool(settings.DEBUG)
+    return False

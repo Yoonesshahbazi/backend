@@ -1,8 +1,10 @@
-from rest_framework import views, response, status
+from rest_framework import permissions, views, response, status
 from .services import optimize_cart
 
 
 class CartOptimizeView(views.APIView):
+    permission_classes = [permissions.AllowAny]
+
     def post(self, request):
         items = request.data.get('items') or request.data.get('cartItems') or []
         if not isinstance(items, list):
