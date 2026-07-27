@@ -331,7 +331,7 @@ def sanitize_game_covers(*, log=None) -> dict:
     emit('inheriting covers from sibling editions…')
     inherited = inherit_missing_covers(log=emit)
     emit('materializing hotlinked covers into compressed /media…')
-    materialized = materialize_hotlinked_covers(limit=40, log=emit)
+    materialized = materialize_hotlinked_covers(limit=80, log=emit)
     return {**cleared, **inherited, **materialized}
 
 
