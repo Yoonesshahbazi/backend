@@ -73,7 +73,10 @@ class CommonConfig(AppConfig):
                     if not won:
                         return
                     from apps.catalog.models import Game
-                    from apps.catalog.services_covers import repair_game_covers
+                    from apps.catalog.services_covers import (
+                        repair_game_covers,
+                        sanitize_game_covers,
+                    )
                     from apps.common.media_service import is_durable_media
                     from apps.common.models import BlogPost
                     from apps.common.services_blog import repair_blog_covers
@@ -85,6 +88,12 @@ class CommonConfig(AppConfig):
                     )
                     durable = is_durable_media()
                     empty_covers = Game.objects.filter(cover='').exists()
+                    has_promo = (
+                        Game.objects.filter(cover__icontains='telesco.pe').exists()
+                        or Game.objects.filter(
+                            cover__icontains='/media/covers/tg-'
+                        ).exists()
+                    )
                     stale_ephemeral = False
                     if not durable:
                         stale_ephemeral = (
@@ -96,15 +105,23 @@ class CommonConfig(AppConfig):
                     due = (
                         repair_on
                         or empty_covers
+                        or has_promo
                         or stale_ephemeral
                         or not meta.synced_at
                         or meta.synced_at < timezone.now() - timedelta(hours=12)
                     )
                     if not due:
                         return
+                    if has_promo or empty_covers:
+                        san = sanitize_game_covers()
+                        print(f'cover sanitize: {san}', flush=True)
                     blog = repair_blog_covers(limit=200, preserve_media=durable)
+                    # Prefer static/inherit; cap remote Steam lookups to keep cron cheap.
                     games = repair_game_covers(
-                        limit=400, remote=True, empty_only=durable
+                        limit=400,
+                        remote=True,
+                        remote_limit=15,
+                        empty_only=durable,
                     )
                     meta.synced_at = timezone.now()
                     meta.note = f'blog={blog}; games={games}; durable={durable}'

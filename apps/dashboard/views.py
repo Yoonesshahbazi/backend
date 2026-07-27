@@ -1552,11 +1552,13 @@ class RepairBlogCoversView(views.APIView):
 
 
 class RepairGameCoversView(views.APIView):
-    """Staff: fix empty/dead game covers → /covers static or Steam CDN."""
+    """Staff: fix empty/dead game covers → inherit / static / optional Steam CDN."""
 
     permission_classes = [IsStaffUser]
 
     def post(self, request):
+        from apps.catalog.services_covers import sanitize_game_covers
+
         try:
             limit = max(1, min(1000, int(request.data.get('limit') or 500)))
         except (TypeError, ValueError):
@@ -1567,14 +1569,34 @@ class RepairGameCoversView(views.APIView):
             remote = True
         else:
             remote = bool(remote)
+        try:
+            remote_limit = max(
+                0, min(200, int(request.data.get('remoteLimit') or request.data.get('remote_limit') or 25))
+            )
+        except (TypeError, ValueError):
+            remote_limit = 25
+        sanitize = bool(
+            request.data.get('sanitize')
+            or request.data.get('clearPromo')
+            or request.data.get('clear_promo')
+        )
         logs: list[str] = []
+        sanitize_summary = None
+        if sanitize:
+            sanitize_summary = sanitize_game_covers(
+                log=lambda m: logs.append(str(m)),
+            )
         summary = repair_game_covers(
             limit=limit,
             force=force,
             remote=remote,
+            remote_limit=remote_limit,
             log=lambda m: logs.append(str(m)),
         )
-        return Response({**summary, 'logs': logs[-120:], 'status': 'completed'})
+        payload = {**summary, 'logs': logs[-120:], 'status': 'completed'}
+        if sanitize_summary is not None:
+            payload['sanitize'] = sanitize_summary
+        return Response(payload)
 
 
 class ReviewAdminViewSet(viewsets.ModelViewSet):

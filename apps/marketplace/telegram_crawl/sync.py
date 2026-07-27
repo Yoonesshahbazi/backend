@@ -139,19 +139,11 @@ def find_or_create_game(parsed: ParsedGamePost) -> tuple[Game, bool]:
     return game, True
 
 
-def _should_set_cover(game: Game) -> bool:
-    cover = (game.cover or '').strip()
-    if not cover:
-        return True
-    # Allow overwrite for covers that came from telegram/telesco CDN
-    if 'telesco.pe' in cover or '/media/covers/tg-' in cover:
-        return True
-    return False
-
-
 @transaction.atomic
 def upsert_parsed_post(store: Store, parsed: ParsedGamePost) -> dict:
     """Upsert game/offers for one parsed post. Returns change stats."""
+    from apps.catalog.services_covers import ensure_game_cover_cheap
+
     game, game_created = find_or_create_game(parsed)
     stats = {
         'touched': False,
@@ -164,11 +156,9 @@ def upsert_parsed_post(store: Store, parsed: ParsedGamePost) -> dict:
         'price_changes': [],  # [{capacity, old_price, new_price}]
     }
 
-    if parsed.photo_url and _should_set_cover(game):
-        cover = persist_remote_image(parsed.photo_url, folder='covers')
-        if cover and cover != (game.cover or ''):
-            game.cover = cover[:500]
-            game.save(update_fields=['cover', 'updated_at'])
+    # Do not use Telegram shop promo photos as catalog covers.
+    # Fill cheaply from local static files or sibling editions only.
+    ensure_game_cover_cheap(game)
 
     # Merge platforms
     plats = list(game.platforms or [])

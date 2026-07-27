@@ -2,20 +2,46 @@
 
 Admin uploads under durable /media (Railway Volume or S3) are source of truth
 and must never be rewritten to static /covers or Steam.
+
+Telegram shop promo images (telesco / media/covers/tg-*) must never be used
+as catalog covers — clear them and fill via inheritance or cheap sources.
 """
 from __future__ import annotations
 
 import logging
+import re
 import time
 from pathlib import Path
+from typing import Optional
 
 from django.conf import settings
 from django.db import close_old_connections
+from django.db.models import Q
 
 from apps.catalog.models import Game
 from apps.common.media_service import is_durable_media, is_ephemeral_media_url
 
 logger = logging.getLogger(__name__)
+
+# Strip edition noise so Ultimate Plus can inherit from base FC 27, etc.
+_EDITION_SUFFIX_RE = re.compile(
+    r'\s*[-:]?\s*('
+    r'standard edition|digital deluxe(?: edition)?|deluxe edition|'
+    r'champions edition|cross[- ]gen bundle|family bundle|'
+    r'complete edition|ultimate(?: plus)?(?: edition)?|gold edition|'
+    r'game of the year(?: edition)?|goty|plus edition'
+    r')\s*$',
+    re.I,
+)
+_SLUG_EDITION_RE = re.compile(
+    r'-(?:'
+    r'standard(?:-edition)?|digital-deluxe(?:-edition)?|deluxe(?:-edition)?|'
+    r'champions(?:-edition)?|cross-gen-bundle|family-bundle|'
+    r'complete(?:-edition)?|ultimate(?:-plus)?(?:-edition)?|gold(?:-edition)?|'
+    r'goty|plus(?:-edition)?'
+    r')$',
+    re.I,
+)
 
 
 def _front_covers_dir() -> Path:
@@ -34,10 +60,44 @@ def local_static_cover(game_id: str, covers_dir: Path | None = None) -> str:
     return ''
 
 
+def is_store_promo_cover(cover: str) -> bool:
+    """True for Telegram shop / telesco promo images (not official art)."""
+    c = (cover or '').strip().lower()
+    if not c:
+        return False
+    if 'telesco.pe' in c:
+        return True
+    if '/media/covers/tg-' in c:
+        return True
+    # Absolute URL pointing at our media tg covers
+    try:
+        from urllib.parse import urlparse
+
+        path = (urlparse(c).path or '').lower()
+        if path.startswith('/media/covers/tg-'):
+            return True
+    except Exception:
+        pass
+    return False
+
+
+def is_good_catalog_cover(cover: str) -> bool:
+    """Cover suitable to show / inherit (not empty, not shop promo)."""
+    c = (cover or '').strip()
+    if not c:
+        return False
+    if is_store_promo_cover(c):
+        return False
+    return True
+
+
 def is_admin_media_cover(cover: str) -> bool:
     """True for API-uploaded media paths (admin source of truth)."""
     c = (cover or '').strip()
     if not c:
+        return False
+    # Telegram promo dumps under /media/covers/tg-* are NOT admin art.
+    if is_store_promo_cover(c):
         return False
     if c.startswith('/media/'):
         return True
@@ -53,6 +113,9 @@ def needs_cover_repair(cover: str, *, empty_only: bool = False) -> bool:
     c = (cover or '').strip()
     if not c:
         return True
+    # Always replace shop promo images, even in empty_only mode.
+    if is_store_promo_cover(c):
+        return True
     if empty_only:
         return False
     # Never rewrite a durable admin upload that still exists on disk/S3.
@@ -61,6 +124,176 @@ def needs_cover_repair(cover: str, *, empty_only: bool = False) -> bool:
     if is_ephemeral_media_url(c):
         return True
     return False
+
+
+def cover_match_key(game: Game) -> str:
+    """Normalized title key without edition suffixes."""
+    from apps.marketplace.scraper.matching import normalize
+
+    raw = (game.title or game.title_fa or '').strip()
+    cleaned = _EDITION_SUFFIX_RE.sub('', raw).strip(' -:')
+    cleaned = re.sub(r'\s+20\d{2}\s*$', '', cleaned).strip()
+    return normalize(cleaned) or normalize(raw) or ''
+
+
+def slug_base_key(game_id: str) -> str:
+    """Strip edition suffixes from game id (keeps ps-/xb- prefix)."""
+    base = (game_id or '').strip()
+    prev = None
+    while prev != base:
+        prev = base
+        base = _SLUG_EDITION_RE.sub('', base)
+    return base
+
+
+def build_cover_donor_index() -> tuple[dict[str, str], dict[str, str]]:
+    """Map console:titleKey / console:slugBase → good cover URL."""
+    by_key: dict[str, str] = {}
+    by_slug: dict[str, str] = {}
+    qs = Game.objects.exclude(cover='').only(
+        'id', 'title', 'title_fa', 'console', 'cover'
+    )
+    for g in qs.iterator():
+        if not is_good_catalog_cover(g.cover):
+            continue
+        cover = g.cover.strip()
+        console = g.console or 'playstation'
+        key = cover_match_key(g)
+        if key:
+            by_key.setdefault(f'{console}:{key}', cover)
+        slug = slug_base_key(g.id)
+        if slug:
+            by_slug.setdefault(f'{console}:{slug}', cover)
+    return by_key, by_slug
+
+
+def lookup_inheritable_cover(
+    game: Game,
+    *,
+    by_key: Optional[dict[str, str]] = None,
+    by_slug: Optional[dict[str, str]] = None,
+) -> str:
+    """Find a sibling edition's good cover. Builds index if not provided."""
+    if by_key is None or by_slug is None:
+        by_key, by_slug = build_cover_donor_index()
+    console = game.console or 'playstation'
+    slug = slug_base_key(game.id)
+    if slug:
+        hit = by_slug.get(f'{console}:{slug}')
+        if hit and is_good_catalog_cover(hit):
+            return hit
+    key = cover_match_key(game)
+    if key:
+        hit = by_key.get(f'{console}:{key}')
+        if hit and is_good_catalog_cover(hit):
+            return hit
+    return ''
+
+
+def ensure_game_cover_cheap(
+    game: Game,
+    *,
+    by_key: Optional[dict[str, str]] = None,
+    by_slug: Optional[dict[str, str]] = None,
+    covers_dir: Path | None = None,
+) -> bool:
+    """Fill cover without remote Steam/PS calls. Returns True if cover is good."""
+    if is_good_catalog_cover(game.cover):
+        return True
+
+    changed = False
+    if is_store_promo_cover(game.cover):
+        game.cover = ''
+        changed = True
+
+    static = local_static_cover(game.id, covers_dir)
+    if static:
+        game.cover = static
+        close_old_connections()
+        game.save(update_fields=['cover', 'updated_at'])
+        return True
+
+    inherited = lookup_inheritable_cover(game, by_key=by_key, by_slug=by_slug)
+    if inherited:
+        game.cover = inherited[:500]
+        close_old_connections()
+        game.save(update_fields=['cover', 'updated_at'])
+        return True
+
+    if changed:
+        close_old_connections()
+        game.save(update_fields=['cover', 'updated_at'])
+    return False
+
+
+def clear_store_promo_covers(*, log=None) -> dict:
+    """Blank out Telegram/telesco promo covers so inheritance can run."""
+    emit = log or (lambda msg: logger.info(msg))
+    cleared = 0
+    qs = Game.objects.exclude(cover='').only('id', 'cover')
+    for game in qs.iterator():
+        if not is_store_promo_cover(game.cover):
+            continue
+        game.cover = ''
+        close_old_connections()
+        game.save(update_fields=['cover', 'updated_at'])
+        cleared += 1
+        emit(f'  cleared promo cover: {game.id}')
+    return {'cleared': cleared}
+
+
+def inherit_missing_covers(*, limit: int = 2000, log=None) -> dict:
+    """Fill empty covers from sibling editions / static files only."""
+    emit = log or (lambda msg: logger.info(msg))
+    by_key, by_slug = build_cover_donor_index()
+    covers_dir = _front_covers_dir()
+    filled = 0
+    checked = 0
+    still_empty = 0
+    qs = Game.objects.filter(Q(cover='') | Q(cover__isnull=True)).order_by('title')
+    # Also include promo covers that somehow remain
+    promo_ids = []
+    for g in Game.objects.exclude(cover='').only('id', 'cover').iterator():
+        if is_store_promo_cover(g.cover):
+            promo_ids.append(g.id)
+    if promo_ids:
+        qs = Game.objects.filter(Q(cover='') | Q(id__in=promo_ids)).order_by('title')
+
+    for game in qs.iterator():
+        if checked >= limit:
+            break
+        checked += 1
+        ok = ensure_game_cover_cheap(
+            game, by_key=by_key, by_slug=by_slug, covers_dir=covers_dir
+        )
+        if ok:
+            filled += 1
+            emit(f'  ✓ inherit/static {game.id}')
+            # Newly filled covers can donate to later siblings in same run
+            console = game.console or 'playstation'
+            key = cover_match_key(game)
+            if key:
+                by_key.setdefault(f'{console}:{key}', game.cover)
+            slug = slug_base_key(game.id)
+            if slug:
+                by_slug.setdefault(f'{console}:{slug}', game.cover)
+        else:
+            still_empty += 1
+    return {
+        'checked': checked,
+        'filled': filled,
+        'still_empty': still_empty,
+    }
+
+
+def sanitize_game_covers(*, log=None) -> dict:
+    """Clear shop promo covers, then inherit/static fill. No remote APIs."""
+    emit = log or (lambda msg: logger.info(msg))
+    emit('clearing store promo covers…')
+    cleared = clear_store_promo_covers(log=emit)
+    emit('inheriting covers from sibling editions…')
+    inherited = inherit_missing_covers(log=emit)
+    return {**cleared, **inherited}
 
 
 def resolve_remote_cover_url(game: Game) -> str:
@@ -103,31 +336,44 @@ def repair_game_covers(
     limit: int = 500,
     force: bool = False,
     remote: bool = True,
+    remote_limit: int = 25,
     empty_only: bool = False,
     log=None,
 ) -> dict:
-    """Fill empty / truly-dead covers. Never overwrite durable admin /media uploads."""
+    """Fill empty / promo / dead covers.
+
+    Order: keep admin media → local static → inherit sibling → optional remote.
+    Remote Steam calls are capped by remote_limit to avoid heavy scrapes.
+    """
     emit = log or (lambda msg: logger.info(msg))
     covers_dir = _front_covers_dir()
     # When media storage is durable, default to empty-only unless force=True.
+    # Promo covers still qualify via needs_cover_repair.
     if is_durable_media() and not force:
         empty_only = True
 
+    by_key, by_slug = build_cover_donor_index()
     qs = Game.objects.all().order_by('title')
     fixed_static = 0
+    fixed_inherited = 0
     fixed_remote = 0
+    cleared_promo = 0
     skipped = 0
     failed = 0
     checked = 0
     preserved_media = 0
+    remote_used = 0
 
     for game in qs.iterator():
         if checked >= limit:
             break
         checked += 1
 
-        if is_admin_media_cover(game.cover) and not is_ephemeral_media_url(game.cover):
-            # Admin upload still reachable — leave it alone.
+        if (
+            is_admin_media_cover(game.cover)
+            and not is_ephemeral_media_url(game.cover)
+            and not force
+        ):
             preserved_media += 1
             skipped += 1
             continue
@@ -135,6 +381,10 @@ def repair_game_covers(
         if not force and not needs_cover_repair(game.cover, empty_only=empty_only):
             skipped += 1
             continue
+
+        if is_store_promo_cover(game.cover):
+            game.cover = ''
+            cleared_promo += 1
 
         static = local_static_cover(game.id, covers_dir)
         if static:
@@ -145,7 +395,21 @@ def repair_game_covers(
             emit(f'  ✓ {game.id} → {static}')
             continue
 
-        if not remote:
+        inherited = lookup_inheritable_cover(
+            game, by_key=by_key, by_slug=by_slug
+        )
+        if inherited:
+            game.cover = inherited[:500]
+            close_old_connections()
+            game.save(update_fields=['cover', 'updated_at'])
+            fixed_inherited += 1
+            emit(f'  ✓ {game.id} → inherit')
+            continue
+
+        if not remote or remote_used >= max(0, int(remote_limit)):
+            if not game.cover:
+                close_old_connections()
+                game.save(update_fields=['cover', 'updated_at'])
             failed += 1
             continue
 
@@ -154,13 +418,24 @@ def repair_game_covers(
         except Exception as exc:
             emit(f'  ! {game.id}: {exc}')
             url = ''
+        remote_used += 1
         if url:
             game.cover = url[:500]
             close_old_connections()
             game.save(update_fields=['cover', 'updated_at'])
             fixed_remote += 1
             emit(f'  ✓ {game.id} → remote')
+            console = game.console or 'playstation'
+            key = cover_match_key(game)
+            if key:
+                by_key.setdefault(f'{console}:{key}', game.cover)
+            slug = slug_base_key(game.id)
+            if slug:
+                by_slug.setdefault(f'{console}:{slug}', game.cover)
         else:
+            if not (game.cover or '').strip():
+                close_old_connections()
+                game.save(update_fields=['cover', 'updated_at'])
             failed += 1
             emit(f'  ! {game.id}: no cover source')
         time.sleep(0.35)
@@ -168,10 +443,13 @@ def repair_game_covers(
     return {
         'checked': checked,
         'fixed_static': fixed_static,
+        'fixed_inherited': fixed_inherited,
         'fixed_remote': fixed_remote,
+        'cleared_promo': cleared_promo,
         'skipped': skipped,
         'failed': failed,
         'preserved_media': preserved_media,
+        'remote_used': remote_used,
         'empty_only': empty_only,
         'durable_media': is_durable_media(),
         'covers_dir': str(covers_dir),

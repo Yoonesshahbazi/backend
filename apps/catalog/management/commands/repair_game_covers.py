@@ -15,7 +15,13 @@ class Command(BaseCommand):
         parser.add_argument(
             '--no-remote',
             action='store_true',
-            help='Only remap to local /covers files; do not query Steam/Wikipedia',
+            help='Only remap to local /covers or inherit siblings; no Steam/Wikipedia',
+        )
+        parser.add_argument(
+            '--remote-limit',
+            type=int,
+            default=25,
+            help='Max Steam/Wikipedia lookups per run (default 25)',
         )
 
     def handle(self, *args, **options):
@@ -23,6 +29,7 @@ class Command(BaseCommand):
             limit=max(1, int(options['limit'] or 500)),
             force=bool(options['force']),
             remote=not bool(options['no_remote']),
+            remote_limit=max(0, int(options['remote_limit'] or 0)),
             log=lambda m: self.stdout.write(str(m)),
         )
         self.stdout.write(self.style.SUCCESS(str(summary)))
