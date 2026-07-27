@@ -181,6 +181,11 @@ class GameAdminSerializer(serializers.ModelSerializer):
 
 class StoreAdminSerializer(serializers.ModelSerializer):
     entry_url = serializers.SerializerMethodField()
+    telegram_channel_id = serializers.SerializerMethodField()
+    telegram_channel_username = serializers.CharField(
+        required=False, allow_blank=True, write_only=False
+    )
+    telegram_channel_enabled = serializers.BooleanField(required=False, default=True)
 
     class Meta:
         model = Store
@@ -210,6 +215,9 @@ class StoreAdminSerializer(serializers.ModelSerializer):
             'last_crawl_status',
             'last_crawl_note',
             'last_crawl_at',
+            'telegram_channel_id',
+            'telegram_channel_username',
+            'telegram_channel_enabled',
         )
         read_only_fields = (
             'last_synced_at',
@@ -218,6 +226,7 @@ class StoreAdminSerializer(serializers.ModelSerializer):
             'last_crawl_at',
             'entry_url',
             'likes_count',
+            'telegram_channel_id',
         )
         extra_kwargs = {
             'url': {'required': False, 'allow_blank': True},
@@ -237,6 +246,63 @@ class StoreAdminSerializer(serializers.ModelSerializer):
 
     def get_entry_url(self, obj):
         return obj.entry_url
+
+    def get_telegram_channel_id(self, obj):
+        ch = getattr(obj, 'telegram_channel', None)
+        return ch.id if ch else None
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        ch = getattr(instance, 'telegram_channel', None)
+        if ch is not None:
+            data['telegram_channel_id'] = ch.id
+            data['telegram_channel_username'] = ch.username or ''
+            data['telegram_channel_enabled'] = bool(ch.enabled)
+        else:
+            data['telegram_channel_id'] = None
+            data['telegram_channel_username'] = ''
+            data['telegram_channel_enabled'] = True
+        return data
+
+    def _sync_telegram_channel(self, store, username, enabled=True):
+        from apps.marketplace.telegram_crawl.sync import (
+            ensure_store_for_channel,
+            normalize_username,
+        )
+
+        user = normalize_username(username or '')
+        if not user:
+            return None
+        title = (store.name_fa or store.name or user)[:160]
+        tg_url = f'https://t.me/{user}'
+        if not (store.telegram_url or '').strip():
+            store.telegram_url = tg_url
+            store.save(update_fields=['telegram_url'])
+        if not (store.url or '').strip():
+            store.url = tg_url
+            store.save(update_fields=['url'])
+
+        channel = getattr(store, 'telegram_channel', None)
+        if channel is None:
+            channel = TelegramCrawlChannel.objects.filter(username=user).first()
+        if channel is None:
+            channel = TelegramCrawlChannel(
+                username=user,
+                title=title,
+                enabled=bool(enabled),
+                store=store,
+            )
+            channel.save()
+        else:
+            channel.username = user
+            channel.title = title
+            channel.enabled = bool(enabled)
+            channel.store = store
+            channel.save(
+                update_fields=['username', 'title', 'enabled', 'store', 'updated_at']
+            )
+        ensure_store_for_channel(channel)
+        return channel
 
     def _normalize_crawl_flags(self, validated_data, instance=None):
         kind = validated_data.get(
@@ -276,14 +342,28 @@ class StoreAdminSerializer(serializers.ModelSerializer):
         return validated_data
 
     def create(self, validated_data):
+        channel_username = validated_data.pop('telegram_channel_username', None)
+        channel_enabled = validated_data.pop('telegram_channel_enabled', True)
         validated_data.setdefault('crawler_enabled', True)
         validated_data = self._normalize_crawl_flags(validated_data)
-        return super().create(validated_data)
+        store = super().create(validated_data)
+        if store.store_kind == Store.KIND_PHYSICAL and channel_username:
+            self._sync_telegram_channel(store, channel_username, channel_enabled)
+        return store
 
     def update(self, instance, validated_data):
         validated_data.pop('id', None)
+        channel_username = validated_data.pop('telegram_channel_username', None)
+        channel_enabled = validated_data.pop(
+            'telegram_channel_enabled',
+            getattr(getattr(instance, 'telegram_channel', None), 'enabled', True),
+        )
         validated_data = self._normalize_crawl_flags(validated_data, instance)
-        return super().update(instance, validated_data)
+        store = super().update(instance, validated_data)
+        if store.store_kind == Store.KIND_PHYSICAL and channel_username is not None:
+            if str(channel_username).strip():
+                self._sync_telegram_channel(store, channel_username, channel_enabled)
+        return store
 
 
 class ReviewAdminSerializer(serializers.ModelSerializer):
@@ -980,12 +1060,19 @@ class GameAdminViewSet(viewsets.ModelViewSet):
         qs = Game.objects.all().order_by('-updated_at', 'title')
         q = self.request.query_params.get('q')
         console = self.request.query_params.get('console')
+        kind = (
+            self.request.query_params.get('store_kind')
+            or self.request.query_params.get('kind')
+            or ''
+        ).strip().lower()
         if q:
             qs = qs.filter(
                 Q(title__icontains=q) | Q(title_fa__icontains=q) | Q(id__icontains=q)
             )
         if console and console != 'all':
             qs = qs.filter(console=console)
+        if kind in ('online', 'physical'):
+            qs = qs.filter(offers__store__store_kind=kind).distinct()
         return qs
 
 
@@ -993,7 +1080,7 @@ class StoreAdminViewSet(viewsets.ModelViewSet):
     permission_classes = [IsStaffUser]
     serializer_class = StoreAdminSerializer
     pagination_class = AdminPagination
-    queryset = Store.objects.all().order_by('name')
+    queryset = Store.objects.select_related('telegram_channel').all().order_by('name')
     lookup_field = 'id'
 
     def get_queryset(self):
