@@ -190,6 +190,13 @@ def lookup_inheritable_cover(
     return ''
 
 
+def _persist_cover_if_needed(game: Game, cover_url: str) -> str:
+    """Compress+store remote covers into /media; keep local paths as-is."""
+    from apps.common.media_service import materialize_cover_url
+
+    return materialize_cover_url(cover_url, game_id=str(game.id or 'cover'))
+
+
 def ensure_game_cover_cheap(
     game: Game,
     *,
@@ -215,15 +222,45 @@ def ensure_game_cover_cheap(
 
     inherited = lookup_inheritable_cover(game, by_key=by_key, by_slug=by_slug)
     if inherited:
-        game.cover = inherited[:500]
+        # Persist remote CDN donors into compressed /media once.
+        game.cover = _persist_cover_if_needed(game, inherited)[:500]
         close_old_connections()
         game.save(update_fields=['cover', 'updated_at'])
-        return True
+        return is_good_catalog_cover(game.cover)
 
     if changed:
         close_old_connections()
         game.save(update_fields=['cover', 'updated_at'])
     return False
+
+
+def materialize_hotlinked_covers(*, limit: int = 80, log=None) -> dict:
+    """One-shot: download+compress existing http(s) cover URLs into /media."""
+    emit = log or (lambda msg: logger.info(msg))
+    done = 0
+    failed = 0
+    checked = 0
+    qs = (
+        Game.objects.filter(cover__startswith='http')
+        .order_by('title')
+        .only('id', 'cover')
+    )
+    for game in qs.iterator():
+        if checked >= limit:
+            break
+        checked += 1
+        if is_store_promo_cover(game.cover):
+            continue
+        new = _persist_cover_if_needed(game, game.cover)
+        if new and new != game.cover and new.startswith('/media/'):
+            game.cover = new[:500]
+            close_old_connections()
+            game.save(update_fields=['cover', 'updated_at'])
+            done += 1
+            emit(f'  ✓ materialize {game.id}')
+        else:
+            failed += 1
+    return {'checked': checked, 'materialized': done, 'failed': failed}
 
 
 def clear_store_promo_covers(*, log=None) -> dict:
@@ -293,7 +330,9 @@ def sanitize_game_covers(*, log=None) -> dict:
     cleared = clear_store_promo_covers(log=emit)
     emit('inheriting covers from sibling editions…')
     inherited = inherit_missing_covers(log=emit)
-    return {**cleared, **inherited}
+    emit('materializing hotlinked covers into compressed /media…')
+    materialized = materialize_hotlinked_covers(limit=40, log=emit)
+    return {**cleared, **inherited, **materialized}
 
 
 def resolve_remote_cover_url(game: Game) -> str:
@@ -399,7 +438,7 @@ def repair_game_covers(
             game, by_key=by_key, by_slug=by_slug
         )
         if inherited:
-            game.cover = inherited[:500]
+            game.cover = _persist_cover_if_needed(game, inherited)[:500]
             close_old_connections()
             game.save(update_fields=['cover', 'updated_at'])
             fixed_inherited += 1
@@ -420,17 +459,17 @@ def repair_game_covers(
             url = ''
         remote_used += 1
         if url:
-            game.cover = url[:500]
+            game.cover = _persist_cover_if_needed(game, url)[:500]
             close_old_connections()
             game.save(update_fields=['cover', 'updated_at'])
             fixed_remote += 1
-            emit(f'  ✓ {game.id} → remote')
+            emit(f'  ✓ {game.id} → remote+compress')
             console = game.console or 'playstation'
             key = cover_match_key(game)
-            if key:
+            if key and is_good_catalog_cover(game.cover):
                 by_key.setdefault(f'{console}:{key}', game.cover)
             slug = slug_base_key(game.id)
-            if slug:
+            if slug and is_good_catalog_cover(game.cover):
                 by_slug.setdefault(f'{console}:{slug}', game.cover)
         else:
             if not (game.cover or '').strip():

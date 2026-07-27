@@ -292,3 +292,99 @@ def save_upload(
         'name': Path(saved).name,
         'bytes': nbytes,
     }
+
+
+def save_remote_image(
+    url: str,
+    *,
+    folder: str = 'covers',
+    stem: str = 'img',
+    request=None,
+    timeout: float = 25.0,
+    referer: str = '',
+) -> dict:
+    """Download a remote image, compress (WebP), and store in durable media.
+
+    Returns same shape as save_upload. On failure returns {'ok': False, 'error': ...}.
+    Does not hotlink CDNs when durable media is available.
+    """
+    import requests
+    from django.core.files.uploadedfile import InMemoryUploadedFile
+
+    src = (url or '').strip()
+    if not src.startswith(('http://', 'https://')):
+        return {'ok': False, 'error': 'not_http_url', 'path': '', 'url': ''}
+
+    folder = (folder or 'covers').strip().lower()
+    if folder not in ALLOWED_FOLDERS:
+        folder = 'covers'
+
+    headers = {
+        'User-Agent': (
+            'Mozilla/5.0 (compatible; CoremegaCoverBot/1.0; +https://coremega.ir)'
+        ),
+        'Accept': 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+    }
+    if referer:
+        headers['Referer'] = referer
+
+    try:
+        resp = requests.get(src, headers=headers, timeout=timeout)
+        resp.raise_for_status()
+    except Exception as exc:
+        logger.info('save_remote_image fetch failed %s: %s', src[:100], exc)
+        return {'ok': False, 'error': str(exc)[:200], 'path': '', 'url': ''}
+
+    ctype = (resp.headers.get('Content-Type') or 'image/jpeg').split(';')[0].strip().lower()
+    if 'image' not in ctype and not src.lower().endswith(
+        ('.jpg', '.jpeg', '.png', '.webp', '.gif')
+    ):
+        return {'ok': False, 'error': 'not_image', 'path': '', 'url': ''}
+
+    ext = ALLOWED_CONTENT.get(ctype, '.jpg')
+    safe = _safe_stem(stem)
+    name = f'{safe}-{uuid.uuid4().hex[:10]}{ext}'
+    bio = io.BytesIO(resp.content)
+    upload = InMemoryUploadedFile(
+        bio,
+        field_name='file',
+        name=name,
+        content_type=ctype if ctype in ALLOWED_CONTENT else 'image/jpeg',
+        size=len(resp.content),
+        charset=None,
+    )
+    try:
+        return save_upload(upload, folder=folder, request=request)
+    except Exception as exc:
+        logger.info('save_remote_image persist failed %s: %s', src[:100], exc)
+        return {'ok': False, 'error': str(exc)[:200], 'path': '', 'url': ''}
+
+
+def materialize_cover_url(url: str, *, game_id: str = '') -> str:
+    """Turn a remote cover URL into durable compressed /media path when possible.
+
+    Leaves local /covers and existing durable /media paths untouched.
+    Falls back to the original URL if download/compress is unavailable.
+    """
+    c = (url or '').strip()
+    if not c:
+        return ''
+    # Already a front static asset or relative media path we can keep.
+    if c.startswith('/covers/'):
+        return c
+    if c.startswith('/media/'):
+        if is_durable_media() and not is_ephemeral_media_url(c):
+            return c
+        # Ephemeral / missing file — try nothing here; caller may replace.
+        return c
+    if not c.startswith(('http://', 'https://')):
+        return c[:500]
+    if not is_durable_media():
+        return c[:500]
+
+    stem = _safe_stem(game_id or 'cover')
+    # Avoid mistaking Steam CDN referrer blocks; empty referer is fine.
+    saved = save_remote_image(c, folder='covers', stem=stem)
+    if saved.get('ok') and (saved.get('path') or '').startswith('/media/'):
+        return str(saved['path'])[:500]
+    return c[:500]
