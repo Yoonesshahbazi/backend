@@ -234,6 +234,44 @@ def ensure_game_cover_cheap(
     return False
 
 
+def ensure_game_cover_remote(
+    game: Game,
+    *,
+    budget_seconds: float = 60.0,
+) -> bool:
+    """PS Store (PlayStation) / Steam (Xbox) cover fetch within a hard budget."""
+    if is_good_catalog_cover(game.cover):
+        return True
+    from apps.catalog.services_cover_fetch import resolve_cover_url_for_game
+
+    url = resolve_cover_url_for_game(game, budget_seconds=budget_seconds)
+    if not url:
+        return False
+    game.cover = _persist_cover_if_needed(game, url)[:500]
+    close_old_connections()
+    game.save(update_fields=['cover', 'updated_at'])
+    return is_good_catalog_cover(game.cover)
+
+
+def ensure_game_cover(
+    game: Game,
+    *,
+    allow_remote: bool = False,
+    budget_seconds: float = 60.0,
+    by_key: Optional[dict[str, str]] = None,
+    by_slug: Optional[dict[str, str]] = None,
+    covers_dir: Path | None = None,
+) -> bool:
+    """Cheap fill first; optionally console-aware remote fetch (max budget_seconds)."""
+    if ensure_game_cover_cheap(
+        game, by_key=by_key, by_slug=by_slug, covers_dir=covers_dir
+    ):
+        return True
+    if not allow_remote:
+        return False
+    return ensure_game_cover_remote(game, budget_seconds=budget_seconds)
+
+
 def materialize_hotlinked_covers(*, limit: int = 80, log=None) -> dict:
     """Download+compress http(s) covers; clear dead hotlinks so they can be re-fetched."""
     from apps.common.media_service import is_durable_media, save_remote_image

@@ -209,6 +209,12 @@ def discover_new_games(
                     description='',
                 )
                 try:
+                    from apps.catalog.services_covers import ensure_game_cover
+
+                    ensure_game_cover(game, allow_remote=True, budget_seconds=60.0)
+                except Exception:
+                    pass
+                try:
                     from apps.catalog.services_descriptions import (
                         ensure_game_description,
                     )

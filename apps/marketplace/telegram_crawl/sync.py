@@ -139,98 +139,117 @@ def find_or_create_game(parsed: ParsedGamePost) -> tuple[Game, bool]:
     return game, True
 
 
-@transaction.atomic
 def upsert_parsed_post(store: Store, parsed: ParsedGamePost) -> dict:
     """Upsert game/offers for one parsed post. Returns change stats."""
-    from apps.catalog.services_covers import ensure_game_cover_cheap
-
-    game, game_created = find_or_create_game(parsed)
-    stats = {
-        'touched': False,
-        'game_created': game_created,
-        'game_id': game.id,
-        'game_title': (game.title_fa or game.title or parsed.title)[:120],
-        'offers_upserted': 0,
-        'offers_created': 0,
-        'prices_changed': 0,
-        'price_changes': [],  # [{capacity, old_price, new_price}]
-    }
-
-    # Do not use Telegram shop promo photos as catalog covers.
-    # Fill cheaply from local static files or sibling editions only.
-    ensure_game_cover_cheap(game)
-
-    # Merge platforms
-    plats = list(game.platforms or [])
-    for p in parsed.platforms:
-        if p and p not in plats:
-            plats.append(p)
-    if plats != list(game.platforms or []):
-        game.platforms = plats[:8]
-        game.save(update_fields=['platforms', 'updated_at'])
-
-    store_game, _ = StoreGame.objects.get_or_create(
-        store=store,
-        game=game,
-        defaults={'is_active': True},
+    from apps.catalog.services_covers import (
+        ensure_game_cover,
+        is_good_catalog_cover,
     )
-    if not store_game.is_active:
-        store_game.is_active = True
-        store_game.save(update_fields=['is_active'])
 
-    now = timezone.now()
-    for offer in parsed.offers:
-        if offer.capacity not in (1, 2, 3):
-            continue
-        price = int(offer.price or 0)
-        if offer.in_stock and price < 1:
-            continue
-        if not offer.in_stock:
-            price = max(price, 1)  # PositiveIntegerField requires > 0
+    with transaction.atomic():
+        game, game_created = find_or_create_game(parsed)
+        stats = {
+            'touched': False,
+            'game_created': game_created,
+            'game_id': game.id,
+            'game_title': (game.title_fa or game.title or parsed.title)[:120],
+            'offers_upserted': 0,
+            'offers_created': 0,
+            'prices_changed': 0,
+            'price_changes': [],  # [{capacity, old_price, new_price}]
+            'cover_fetched': False,
+        }
 
-        existing = Offer.objects.filter(
-            store_game=store_game,
-            capacity_id=offer.capacity,
-        ).first()
-        old_price = int(existing.price) if existing else None
-        created = existing is None
-        price_changed = (
-            existing is not None
-            and bool(offer.in_stock)
-            and old_price is not None
-            and old_price != price
+        # Cheap cover only inside the DB transaction (no network).
+        ensure_game_cover(game, allow_remote=False)
+
+        # Merge platforms
+        plats = list(game.platforms or [])
+        for p in parsed.platforms:
+            if p and p not in plats:
+                plats.append(p)
+        if plats != list(game.platforms or []):
+            game.platforms = plats[:8]
+            game.save(update_fields=['platforms', 'updated_at'])
+
+        store_game, _ = StoreGame.objects.get_or_create(
+            store=store,
+            game=game,
+            defaults={'is_active': True},
         )
+        if not store_game.is_active:
+            store_game.is_active = True
+            store_game.save(update_fields=['is_active'])
 
-        Offer.objects.update_or_create(
-            store_game=store_game,
-            capacity_id=offer.capacity,
-            defaults={
-                'game_id': game.id,
-                'store_id': store.id,
-                'price': price,
-                'in_stock': bool(offer.in_stock),
-                'product_url': (parsed.post_url or store.telegram_url or '')[:500],
-                'product_title': parsed.title[:512],
-                'synced_at': now,
-            },
-        )
-        stats['offers_upserted'] += 1
-        if created:
-            stats['offers_created'] += 1
-        if price_changed:
-            stats['prices_changed'] += 1
-            stats['price_changes'].append(
-                {
-                    'capacity': offer.capacity,
-                    'old_price': old_price,
-                    'new_price': price,
-                    'store': store.name_fa or store.name or store.id,
-                    'game_title': stats['game_title'],
-                    'game_id': game.id,
-                }
+        now = timezone.now()
+        for offer in parsed.offers:
+            if offer.capacity not in (1, 2, 3):
+                continue
+            price = int(offer.price or 0)
+            if offer.in_stock and price < 1:
+                continue
+            if not offer.in_stock:
+                price = max(price, 1)  # PositiveIntegerField requires > 0
+
+            existing = Offer.objects.filter(
+                store_game=store_game,
+                capacity_id=offer.capacity,
+            ).first()
+            old_price = int(existing.price) if existing else None
+            created = existing is None
+            price_changed = (
+                existing is not None
+                and bool(offer.in_stock)
+                and old_price is not None
+                and old_price != price
             )
 
-    stats['touched'] = stats['offers_upserted'] > 0 or game_created
+            Offer.objects.update_or_create(
+                store_game=store_game,
+                capacity_id=offer.capacity,
+                defaults={
+                    'game_id': game.id,
+                    'store_id': store.id,
+                    'price': price,
+                    'in_stock': bool(offer.in_stock),
+                    'product_url': (parsed.post_url or store.telegram_url or '')[:500],
+                    'product_title': parsed.title[:512],
+                    'synced_at': now,
+                },
+            )
+            stats['offers_upserted'] += 1
+            if created:
+                stats['offers_created'] += 1
+            if price_changed:
+                stats['prices_changed'] += 1
+                stats['price_changes'].append(
+                    {
+                        'capacity': offer.capacity,
+                        'old_price': old_price,
+                        'new_price': price,
+                        'store': store.name_fa or store.name or store.id,
+                        'game_title': stats['game_title'],
+                        'game_id': game.id,
+                    }
+                )
+
+        stats['touched'] = stats['offers_upserted'] > 0 or game_created
+
+    # Network cover fetch after commit — only for newly created games.
+    if game_created and not is_good_catalog_cover(game.cover):
+        try:
+            cover_ok = ensure_game_cover(
+                game,
+                allow_remote=True,
+                budget_seconds=60.0,
+            )
+            stats['cover_fetched'] = bool(
+                cover_ok and is_good_catalog_cover(game.cover)
+            )
+        except Exception:
+            logger.exception('cover fetch failed for new game %s', game.id)
+            stats['cover_fetched'] = False
+
     return stats
 
 
@@ -257,6 +276,7 @@ def crawl_channel(
             'posts': 0,
             'games': 0,
             'games_created': 0,
+            'covers_fetched': 0,
             'prices_changed': 0,
             'offers_created': 0,
             'new_game_titles': [],
@@ -282,6 +302,7 @@ def crawl_channel(
     games_created = 0
     prices_changed = 0
     offers_created = 0
+    covers_fetched = 0
     new_game_titles: list[str] = []
     price_change_samples: list[dict] = []
     seen_new_ids: set[str] = set()
@@ -304,6 +325,8 @@ def crawl_channel(
                     title = (stats.get('game_title') or '').strip()
                     if title and len(new_game_titles) < 12:
                         new_game_titles.append(title)
+            if stats.get('cover_fetched'):
+                covers_fetched += 1
             prices_changed += int(stats.get('prices_changed') or 0)
             offers_created += int(stats.get('offers_created') or 0)
             for change in stats.get('price_changes') or []:
@@ -319,7 +342,8 @@ def crawl_channel(
         channel.last_status = TelegramCrawlChannel.STATUS_OK
         channel.last_note = (
             f'{games_ok} بازی از {scanned} پست'
-            f' | جدید:{games_created} | تغییرقیمت:{prices_changed}'
+            f' | جدید:{games_created} | کاور:{covers_fetched}'
+            f' | تغییرقیمت:{prices_changed}'
         )[:255]
     else:
         channel.last_status = TelegramCrawlChannel.STATUS_EMPTY
@@ -345,6 +369,7 @@ def crawl_channel(
         'posts': scanned,
         'games': games_ok,
         'games_created': games_created,
+        'covers_fetched': covers_fetched,
         'prices_changed': prices_changed,
         'offers_created': offers_created,
         'new_game_titles': new_game_titles,
@@ -382,6 +407,7 @@ def crawl_all_channels(*, max_pages: int = 3, only_enabled: bool = True) -> dict
         'channels': len(results),
         'games': sum(int(r.get('games') or 0) for r in results),
         'games_created': sum(int(r.get('games_created') or 0) for r in results),
+        'covers_fetched': sum(int(r.get('covers_fetched') or 0) for r in results),
         'prices_changed': sum(int(r.get('prices_changed') or 0) for r in results),
         'offers_created': sum(int(r.get('offers_created') or 0) for r in results),
         'new_game_titles': new_titles,
