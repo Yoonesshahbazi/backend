@@ -116,11 +116,11 @@ class CommonConfig(AppConfig):
                         san = sanitize_game_covers()
                         print(f'cover sanitize: {san}', flush=True)
                     blog = repair_blog_covers(limit=200, preserve_media=durable)
-                    # Prefer static/inherit; cap remote Steam lookups to keep cron cheap.
+                    # Prefer static/inherit; keep remote Steam lookups tiny on boot.
                     games = repair_game_covers(
                         limit=400,
                         remote=True,
-                        remote_limit=20,
+                        remote_limit=5,
                         empty_only=durable,
                     )
                     meta.synced_at = timezone.now()

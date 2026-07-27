@@ -976,8 +976,8 @@ class GameAdminViewSet(viewsets.ModelViewSet):
     lookup_field = 'id'
 
     def get_queryset(self):
-        # Same ordering as storefront: in-stock first, then lowest price
-        qs = catalog_ordered()
+        # Keep admin list light — no stock/price annotations (storefront-only).
+        qs = Game.objects.all().order_by('-updated_at', 'title')
         q = self.request.query_params.get('q')
         console = self.request.query_params.get('console')
         if q:

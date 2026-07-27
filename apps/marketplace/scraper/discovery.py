@@ -209,26 +209,25 @@ def discover_new_games(
                     description='',
                 )
                 try:
-                    from apps.catalog.services_covers import ensure_game_cover
+                    from apps.catalog.services_covers import (
+                        enqueue_game_cover_remote,
+                        ensure_game_cover,
+                    )
 
-                    ensure_game_cover(game, allow_remote=True, budget_seconds=60.0)
+                    # Cheap only on the discovery hot path; remote in background.
+                    ensure_game_cover(game, allow_remote=False)
+                    enqueue_game_cover_remote(game.id)
                 except Exception:
                     pass
                 try:
-                    from apps.catalog.services_descriptions import (
-                        ensure_game_description,
-                    )
-
-                    if not ensure_game_description(game):
-                        game.description = (
-                            f'کشف‌شده از فروشگاه‌ها — {product_title[:200]}'
-                        )
-                        game.save(update_fields=['description', 'updated_at'])
-                except Exception:
+                    # Skip slow Steam/PS/Wikipedia story fetch during discovery —
+                    # admin create/update and repair cron can fill later.
                     game.description = (
                         f'کشف‌شده از فروشگاه‌ها — {product_title[:200]}'
                     )
                     game.save(update_fields=['description', 'updated_at'])
+                except Exception:
+                    pass
                 existing.append(game)
                 created.append(game)
                 emit(f'  + new game {gid} ← {product_title[:80]}')

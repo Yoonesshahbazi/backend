@@ -235,20 +235,11 @@ def upsert_parsed_post(store: Store, parsed: ParsedGamePost) -> dict:
 
         stats['touched'] = stats['offers_upserted'] > 0 or game_created
 
-    # Network cover fetch after commit — only for newly created games.
+    # Remote PS/Steam cover in background — never block crawl / gunicorn workers.
     if game_created and not is_good_catalog_cover(game.cover):
-        try:
-            cover_ok = ensure_game_cover(
-                game,
-                allow_remote=True,
-                budget_seconds=60.0,
-            )
-            stats['cover_fetched'] = bool(
-                cover_ok and is_good_catalog_cover(game.cover)
-            )
-        except Exception:
-            logger.exception('cover fetch failed for new game %s', game.id)
-            stats['cover_fetched'] = False
+        from apps.catalog.services_covers import enqueue_game_cover_remote
+
+        stats['cover_fetched'] = bool(enqueue_game_cover_remote(game.id))
 
     return stats
 

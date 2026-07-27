@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 import re
+import threading
 import time
 from pathlib import Path
 from typing import Optional
@@ -22,6 +23,11 @@ from apps.catalog.models import Game
 from apps.common.media_service import is_durable_media, is_ephemeral_media_url
 
 logger = logging.getLogger(__name__)
+
+# Cap concurrent remote cover jobs so crawl/discovery never starves gunicorn.
+_REMOTE_COVER_SEM = threading.Semaphore(1)
+_REMOTE_COVER_LOCK = threading.Lock()
+_REMOTE_COVER_INFLIGHT: set[str] = set()
 
 # Strip edition noise so Ultimate Plus can inherit from base FC 27, etc.
 _EDITION_SUFFIX_RE = re.compile(
@@ -270,6 +276,47 @@ def ensure_game_cover(
     if not allow_remote:
         return False
     return ensure_game_cover_remote(game, budget_seconds=budget_seconds)
+
+
+def enqueue_game_cover_remote(
+    game_id: str,
+    *,
+    budget_seconds: float = 45.0,
+) -> bool:
+    """Fire-and-forget remote cover fetch (does not block the caller).
+
+    Returns True if a background job was scheduled (or already in flight).
+    """
+    gid = (game_id or '').strip()
+    if not gid:
+        return False
+
+    with _REMOTE_COVER_LOCK:
+        if gid in _REMOTE_COVER_INFLIGHT:
+            return True
+        _REMOTE_COVER_INFLIGHT.add(gid)
+
+    def _run(target_id: str = gid, budget: float = budget_seconds) -> None:
+        close_old_connections()
+        try:
+            with _REMOTE_COVER_SEM:
+                game = Game.objects.filter(pk=target_id).only(
+                    'id', 'title', 'title_fa', 'console', 'cover'
+                ).first()
+                if not game or is_good_catalog_cover(game.cover):
+                    return
+                ensure_game_cover_remote(game, budget_seconds=budget)
+        except Exception:
+            logger.exception('background cover fetch failed for %s', target_id)
+        finally:
+            with _REMOTE_COVER_LOCK:
+                _REMOTE_COVER_INFLIGHT.discard(target_id)
+            close_old_connections()
+
+    threading.Thread(
+        target=_run, name=f'cover-fetch-{gid[:24]}', daemon=True
+    ).start()
+    return True
 
 
 def materialize_hotlinked_covers(*, limit: int = 80, log=None) -> dict:
