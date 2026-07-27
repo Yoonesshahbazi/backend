@@ -678,6 +678,12 @@ class PartnershipRequest(models.Model):
     phone = models.CharField(max_length=32)
     store_name = models.CharField(max_length=128)
     website = models.URLField(blank=True, default='')
+    telegram_channel = models.CharField(
+        max_length=128,
+        blank=True,
+        default='',
+        help_text='آیدی/یوزرنیم کانال تلگرام (مثلاً OVERLORDZONE)',
+    )
     postal_address = models.TextField(blank=True, default='')
     delivery_days = models.PositiveSmallIntegerField(
         null=True,

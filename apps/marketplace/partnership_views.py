@@ -9,6 +9,7 @@ from rest_framework import permissions, serializers, status, views
 from rest_framework.response import Response
 
 from apps.marketplace.models import PartnershipRequest, Store
+from apps.marketplace.telegram_crawl.sync import normalize_username
 
 ALLOWED_CONSOLES = set(PartnershipRequest.CONSOLE_CHOICES)
 
@@ -48,6 +49,7 @@ class PartnershipCreateSerializer(serializers.Serializer):
     phone = serializers.CharField(max_length=32)
     store_name = serializers.CharField(max_length=128)
     website = serializers.CharField(required=False, allow_blank=True, max_length=500)
+    telegram_channel = serializers.CharField(required=False, allow_blank=True, max_length=128)
     postal_address = serializers.CharField(required=False, allow_blank=True)
     delivery_days = serializers.IntegerField(min_value=1, max_value=60)
     consoles = serializers.ListField(
@@ -84,10 +86,21 @@ class PartnershipCreateSerializer(serializers.Serializer):
             raise serializers.ValidationError('پذیرش قوانین الزامی است.')
         return value
 
+    def validate_telegram_channel(self, value):
+        user = normalize_username(value or '')
+        if not user:
+            return ''
+        if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]{3,31}', user):
+            raise serializers.ValidationError(
+                'آیدی کانال تلگرام معتبر نیست (مثلاً OVERLORDZONE یا @OVERLORDZONE).'
+            )
+        return user
+
     def validate(self, attrs):
         kind = attrs['kind']
         website = (attrs.get('website') or '').strip()
         address = (attrs.get('postal_address') or '').strip()
+        tg = (attrs.get('telegram_channel') or '').strip()
         if kind == 'online':
             if not website:
                 raise serializers.ValidationError({'website': 'آدرس سایت الزامی است.'})
@@ -103,6 +116,7 @@ class PartnershipCreateSerializer(serializers.Serializer):
                     {'postal_address': 'آدرس پستی برای فروشگاه حضوری الزامی است.'}
                 )
         attrs['postal_address'] = address
+        attrs['telegram_channel'] = tg
         attrs['representative_name'] = attrs['representative_name'].strip()
         attrs['store_name'] = attrs['store_name'].strip()
         attrs['delivery_days'] = int(attrs['delivery_days'])
@@ -122,6 +136,7 @@ class PartnershipCreateView(views.APIView):
             phone=data['phone'],
             store_name=data['store_name'],
             website=data.get('website') or '',
+            telegram_channel=data.get('telegram_channel') or '',
             postal_address=data.get('postal_address') or '',
             delivery_days=data.get('delivery_days'),
             consoles=data['consoles'],

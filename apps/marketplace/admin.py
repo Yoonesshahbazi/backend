@@ -71,7 +71,13 @@ class PartnershipRequestAdmin(admin.ModelAdmin):
         'created_at',
     )
     list_filter = ('kind', 'status')
-    search_fields = ('store_name', 'representative_name', 'phone', 'website')
+    search_fields = (
+        'store_name',
+        'representative_name',
+        'phone',
+        'website',
+        'telegram_channel',
+    )
     raw_id_fields = ('created_store',)
 
 

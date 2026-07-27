@@ -49,6 +49,7 @@ from apps.marketplace.telegram_crawl.sync import (
     crawl_channel,
     ensure_default_telegram_channels,
     ensure_store_for_channel,
+    normalize_username,
 )
 from apps.marketplace.services_sponsor import (
     approve_partner_ad_request,
@@ -1110,6 +1111,7 @@ class PartnershipAdminSerializer(serializers.ModelSerializer):
             'phone',
             'store_name',
             'website',
+            'telegram_channel',
             'postal_address',
             'delivery_days',
             'consoles',
@@ -1150,6 +1152,7 @@ class PartnershipAdminViewSet(viewsets.ModelViewSet):
                 | Q(representative_name__icontains=q)
                 | Q(phone__icontains=q)
                 | Q(website__icontains=q)
+                | Q(telegram_channel__icontains=q)
             )
         return qs
 
@@ -1177,6 +1180,11 @@ class PartnershipAdminViewSet(viewsets.ModelViewSet):
         is_online = req.kind == PartnershipRequest.KIND_ONLINE
         target_kind = Store.KIND_ONLINE if is_online else Store.KIND_PHYSICAL
         website = (req.website or '').strip()
+        tg_user = normalize_username(getattr(req, 'telegram_channel', '') or '')
+        if tg_user and getattr(req, 'telegram_channel', '') != tg_user:
+            req.telegram_channel = tg_user
+            req.save(update_fields=['telegram_channel', 'updated_at'])
+        tg_url = f'https://t.me/{tg_user}' if tg_user else ''
         origin = ''
         api_base = ''
         store_api = ''
@@ -1205,12 +1213,13 @@ class PartnershipAdminViewSet(viewsets.ModelViewSet):
             if natural:
                 store = natural
             else:
-                slug = unique_store_slug(req.store_name, website)
+                slug = unique_store_slug(req.store_name, website or tg_url)
                 store = Store.objects.create(
                     id=slug,
                     name=req.store_name[:128],
                     name_fa=req.store_name[:128],
-                    url=website[:500],
+                    url=(website or tg_url)[:500],
+                    telegram_url=tg_url[:500],
                     store_kind=target_kind,
                     delivery_days=req.delivery_days,
                     is_active=True,
@@ -1228,6 +1237,10 @@ class PartnershipAdminViewSet(viewsets.ModelViewSet):
         store.name_fa = (req.store_name or store.name_fa or store.name)[:128]
         if website:
             store.url = website[:500]
+        elif tg_url and not (store.url or '').strip():
+            store.url = tg_url[:500]
+        if tg_url:
+            store.telegram_url = tg_url[:500]
         store.store_kind = target_kind
         store.is_active = True
         if req.delivery_days:
@@ -1253,6 +1266,9 @@ class PartnershipAdminViewSet(viewsets.ModelViewSet):
             store.store_api_url = ''
         store.save()
 
+        if not is_online and tg_user:
+            StoreAdminSerializer()._sync_telegram_channel(store, tg_user, enabled=True)
+
         req.created_store = store
         req.status = PartnershipRequest.STATUS_ACTIVATED
         req.save(update_fields=['created_store', 'status', 'updated_at'])
@@ -1267,6 +1283,11 @@ class PartnershipAdminViewSet(viewsets.ModelViewSet):
             msg = (
                 f'فروشگاه «{store.name_fa or store.name}» با موفقیت فعال شد و '
                 'در فروشگاه‌های فعال (آنلاین) ثبت گردید.'
+            )
+        elif tg_user:
+            msg = (
+                f'فروشگاه «{store.name_fa or store.name}» با موفقیت فعال شد و '
+                f'کانال تلگرام @{tg_user} برای کراول حضوری ثبت گردید.'
             )
         else:
             msg = (
