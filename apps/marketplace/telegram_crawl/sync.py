@@ -105,12 +105,12 @@ def _make_game_id(title: str, console: str) -> str:
     return f'{prefix}-{base}'[:80]
 
 
-def find_or_create_game(parsed: ParsedGamePost) -> Game:
+def find_or_create_game(parsed: ParsedGamePost) -> tuple[Game, bool]:
     key = normalize(parsed.title)
     console = parsed.console if parsed.console in ('playstation', 'xbox') else 'playstation'
     for g in Game.objects.filter(console=console)[:1000]:
         if normalize(g.title) == key or normalize(g.title_fa or '') == key:
-            return g
+            return g, False
 
     gid = _make_game_id(parsed.title, console)
     original = gid
@@ -136,7 +136,7 @@ def find_or_create_game(parsed: ParsedGamePost) -> Game:
         if hasattr(Game, flag):
             create_kwargs[flag] = False
     game = Game.objects.create(**create_kwargs)
-    return game
+    return game, True
 
 
 def _should_set_cover(game: Game) -> bool:
@@ -150,8 +150,19 @@ def _should_set_cover(game: Game) -> bool:
 
 
 @transaction.atomic
-def upsert_parsed_post(store: Store, parsed: ParsedGamePost) -> bool:
-    game = find_or_create_game(parsed)
+def upsert_parsed_post(store: Store, parsed: ParsedGamePost) -> dict:
+    """Upsert game/offers for one parsed post. Returns change stats."""
+    game, game_created = find_or_create_game(parsed)
+    stats = {
+        'touched': False,
+        'game_created': game_created,
+        'game_id': game.id,
+        'game_title': (game.title_fa or game.title or parsed.title)[:120],
+        'offers_upserted': 0,
+        'offers_created': 0,
+        'prices_changed': 0,
+        'price_changes': [],  # [{capacity, old_price, new_price}]
+    }
 
     if parsed.photo_url and _should_set_cover(game):
         cover = persist_remote_image(parsed.photo_url, folder='covers')
@@ -178,7 +189,6 @@ def upsert_parsed_post(store: Store, parsed: ParsedGamePost) -> bool:
         store_game.save(update_fields=['is_active'])
 
     now = timezone.now()
-    upserted = 0
     for offer in parsed.offers:
         if offer.capacity not in (1, 2, 3):
             continue
@@ -187,6 +197,20 @@ def upsert_parsed_post(store: Store, parsed: ParsedGamePost) -> bool:
             continue
         if not offer.in_stock:
             price = max(price, 1)  # PositiveIntegerField requires > 0
+
+        existing = Offer.objects.filter(
+            store_game=store_game,
+            capacity_id=offer.capacity,
+        ).first()
+        old_price = int(existing.price) if existing else None
+        created = existing is None
+        price_changed = (
+            existing is not None
+            and bool(offer.in_stock)
+            and old_price is not None
+            and old_price != price
+        )
+
         Offer.objects.update_or_create(
             store_game=store_game,
             capacity_id=offer.capacity,
@@ -200,8 +224,24 @@ def upsert_parsed_post(store: Store, parsed: ParsedGamePost) -> bool:
                 'synced_at': now,
             },
         )
-        upserted += 1
-    return upserted > 0
+        stats['offers_upserted'] += 1
+        if created:
+            stats['offers_created'] += 1
+        if price_changed:
+            stats['prices_changed'] += 1
+            stats['price_changes'].append(
+                {
+                    'capacity': offer.capacity,
+                    'old_price': old_price,
+                    'new_price': price,
+                    'store': store.name_fa or store.name or store.id,
+                    'game_title': stats['game_title'],
+                    'game_id': game.id,
+                }
+            )
+
+    stats['touched'] = stats['offers_upserted'] > 0 or game_created
+    return stats
 
 
 def crawl_channel(
@@ -226,6 +266,11 @@ def crawl_channel(
             'error': str(exc),
             'posts': 0,
             'games': 0,
+            'games_created': 0,
+            'prices_changed': 0,
+            'offers_created': 0,
+            'new_game_titles': [],
+            'price_change_samples': [],
         }
 
     if page.title and page.title != channel.title:
@@ -244,14 +289,36 @@ def crawl_channel(
 
     games_ok = 0
     scanned = 0
+    games_created = 0
+    prices_changed = 0
+    offers_created = 0
+    new_game_titles: list[str] = []
+    price_change_samples: list[dict] = []
+    seen_new_ids: set[str] = set()
+
     for post in page.posts:
         scanned += 1
         parsed = parse_game_post(post)
         if not parsed:
             continue
         try:
-            if upsert_parsed_post(store, parsed):
-                games_ok += 1
+            stats = upsert_parsed_post(store, parsed)
+            if not stats.get('touched'):
+                continue
+            games_ok += 1
+            if stats.get('game_created'):
+                games_created += 1
+                gid = str(stats.get('game_id') or '')
+                if gid and gid not in seen_new_ids:
+                    seen_new_ids.add(gid)
+                    title = (stats.get('game_title') or '').strip()
+                    if title and len(new_game_titles) < 12:
+                        new_game_titles.append(title)
+            prices_changed += int(stats.get('prices_changed') or 0)
+            offers_created += int(stats.get('offers_created') or 0)
+            for change in stats.get('price_changes') or []:
+                if len(price_change_samples) < 12:
+                    price_change_samples.append(change)
         except Exception:  # noqa: BLE001
             logger.exception(
                 'upsert failed @%s msg=%s', channel.username, post.message_id
@@ -260,7 +327,10 @@ def crawl_channel(
     channel.last_crawled_at = timezone.now()
     if games_ok:
         channel.last_status = TelegramCrawlChannel.STATUS_OK
-        channel.last_note = f'{games_ok} بازی از {scanned} پست'
+        channel.last_note = (
+            f'{games_ok} بازی از {scanned} پست'
+            f' | جدید:{games_created} | تغییرقیمت:{prices_changed}'
+        )[:255]
     else:
         channel.last_status = TelegramCrawlChannel.STATUS_EMPTY
         channel.last_note = f'هیچ پست بازی معتبری در {scanned} پست نبود'
@@ -284,6 +354,11 @@ def crawl_channel(
         'ok': True,
         'posts': scanned,
         'games': games_ok,
+        'games_created': games_created,
+        'prices_changed': prices_changed,
+        'offers_created': offers_created,
+        'new_game_titles': new_game_titles,
+        'price_change_samples': price_change_samples,
         'status': channel.last_status,
         'note': channel.last_note,
     }
@@ -297,9 +372,30 @@ def crawl_all_channels(*, max_pages: int = 3, only_enabled: bool = True) -> dict
     results = []
     for ch in qs:
         results.append(crawl_channel(ch, max_pages=max_pages))
+
+    new_titles: list[str] = []
+    seen_titles: set[str] = set()
+    price_samples: list[dict] = []
+    for row in results:
+        for title in row.get('new_game_titles') or []:
+            key = str(title).strip().lower()
+            if not key or key in seen_titles:
+                continue
+            seen_titles.add(key)
+            if len(new_titles) < 20:
+                new_titles.append(title)
+        for change in row.get('price_change_samples') or []:
+            if len(price_samples) < 20:
+                price_samples.append(change)
+
     return {
         'channels': len(results),
         'games': sum(int(r.get('games') or 0) for r in results),
+        'games_created': sum(int(r.get('games_created') or 0) for r in results),
+        'prices_changed': sum(int(r.get('prices_changed') or 0) for r in results),
+        'offers_created': sum(int(r.get('offers_created') or 0) for r in results),
+        'new_game_titles': new_titles,
+        'price_change_samples': price_samples,
         'results': results,
     }
 

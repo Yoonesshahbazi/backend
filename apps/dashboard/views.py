@@ -1418,27 +1418,31 @@ class TelegramChannelAdminViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['post'], url_path='sync')
     def sync_one(self, request, pk=None):
         channel = self.get_object()
-        result = crawl_channel(channel, max_pages=int(request.data.get('max_pages') or 3))
+        result = crawl_channel(channel, max_pages=int(
+            request.data.get('max_pages') or request.data.get('maxPages') or 3
+        ))
         return Response(result)
 
     @action(detail=False, methods=['post'], url_path='sync-all')
     def sync_all(self, request):
         result = crawl_all_channels(
-            max_pages=int(request.data.get('max_pages') or 3),
+            max_pages=int(
+                request.data.get('max_pages') or request.data.get('maxPages') or 3
+            ),
             only_enabled=True,
         )
         return Response(result)
 
 
 class BlogPostAdminViewSet(viewsets.ModelViewSet):
-    """Staff list/edit published crawl results."""
+    """Staff list/edit/create blog posts (crawl results + originals)."""
 
     permission_classes = [IsStaffUser]
     serializer_class = BlogPostAdminSerializer
     pagination_class = AdminPagination
     queryset = BlogPost.objects.select_related('trusted_site').all()
     lookup_field = 'slug'
-    http_method_names = ['get', 'patch', 'put', 'delete', 'head', 'options']
+    http_method_names = ['get', 'post', 'patch', 'put', 'delete', 'head', 'options']
 
 
 class CrawlBlogView(views.APIView):
