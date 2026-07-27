@@ -3,6 +3,8 @@
 Supports:
 1) Game Paradise style: title + Z2/Z3 lines with prices / ❌ and PS5/PS4 cues
 2) Explicit Price lines: Price P 5 : 1200 T / Price X …
+3) PSN Stars: Z1 5:700T / Z2 4:800T
+4) Overlord Zone: ظرفیت 1/2/3 + dotted toman (149.000) + gen 4/5
 """
 
 from __future__ import annotations
@@ -15,6 +17,17 @@ from apps.marketplace.telegram_crawl.fetch import TgPost
 
 # Capacity markers
 Z_RE = re.compile(r'(?:#\s*)?Z\s*([123۱۲۳])', re.I)
+
+# Overlord Zone: ظرفیت 1 / ظرفیت 2 : / ظرفیت\n3
+CAPACITY_WORD_RE = re.compile(r'ظرفیت')
+CAPACITY_LINE_RE = re.compile(
+    r'^ظرفیت\s*([123۱۲۳])?\s*:?\s*$',
+)
+CAPACITY_NEXT_RE = re.compile(r'^([123۱۲۳])\s*:?\s*$')
+# Price fragments: 149.000 / 300 / .000 / 1.750.000
+OVERLORD_PRICE_FRAG_RE = re.compile(r'^[.\d٬,]{1,20}$')
+OVERLORD_GEN_RE = re.compile(r'^[45۴۵]$')
+OVERLORD_EMOJI_ONLY_RE = re.compile(r'^[🔸🔹🔺🔻●○▪️◾️]+$')
 
 # Format: Price P 5 : 1200 T   /   Price X : 900
 PRICE_LINE_RE = re.compile(
@@ -116,6 +129,23 @@ def _detect_platform_from_segment(segment: str, html_segment: str = '') -> str:
     return ''
 
 
+def _is_capacity_or_price_meta_line(ln: str) -> bool:
+    """Lines that are offer meta, not part of a game title."""
+    if Z_RE.search(ln) or PRICE_LINE_RE.search(ln) or PSN_LINE_RE.search(ln):
+        return True
+    if CAPACITY_WORD_RE.search(ln):
+        return True
+    if CAPACITY_NEXT_RE.match(ln):
+        return True
+    if OVERLORD_GEN_RE.match(_norm_digits(ln)):
+        return True
+    if OVERLORD_EMOJI_ONLY_RE.match(ln):
+        return True
+    if OVERLORD_PRICE_FRAG_RE.match(ln) and re.search(r'\d', ln):
+        return True
+    return False
+
+
 def _extract_title(text: str, html: str = '') -> str:
     lines = [ln.strip() for ln in (text or '').splitlines() if ln.strip()]
     # Game Paradise: title sits between ⚡ lines
@@ -126,12 +156,24 @@ def _extract_title(text: str, html: str = '') -> str:
                 if not re.match(r'^(تریلر|تصاویر|▶️|🎮)', cand):
                     return cand
 
+    # Overlord Zone: title after ◾️
+    for i, ln in enumerate(lines):
+        if ln in ('◾️', '▪️', '◾') and i + 1 < len(lines):
+            cand = lines[i + 1].strip()
+            if (
+                cand
+                and not _is_capacity_or_price_meta_line(cand)
+                and len(cand) <= 120
+                and re.search(r'[A-Za-z]', cand)
+            ):
+                return cand
+
     # Prefer a real <b> title from HTML (skip single-emoji <b> wrappers)
     if html:
         for m in re.finditer(r'<b>(.*?)</b>', html, re.I | re.S):
             title = re.sub(r'<[^>]+>', '', m.group(1))
             title = re.sub(r'\s+', ' ', title).strip()
-            if 2 <= len(title) <= 120 and not Z_RE.search(title):
+            if 2 <= len(title) <= 120 and not Z_RE.search(title) and not CAPACITY_WORD_RE.search(title):
                 if re.search(r'[A-Za-z\u0600-\u06FF0-9]', title):
                     # Prefer Latin/game titles over Persian marketing slogans
                     if re.search(r'[A-Za-z]', title):
@@ -139,13 +181,14 @@ def _extract_title(text: str, html: str = '') -> str:
 
     skip_prefix = re.compile(
         r'^(تخفیف|فروش ویژه|گیم پردایس|گامالوپ|پشتیبانی|قوانین|آدرس|جهت ارتباط|دارای|قابله|خریداری|'
-        r'تحویل|✅|🛡|❗️|🔸|🤔|🛍️|⚡|▶️|🎮|🚩|➡️|🔤|🔺|🟥|⭕️|🔵|✈️|🌀|😀|💠|⬜️)',
+        r'تحویل|اکانت.?قانونی|ریجن|سبک|حالت|امتیاز|حجم|نسخه|نرخ|اطلاعیه|ارتباط|'
+        r'✅|🛡|❗️|🔸|🔹|🔺|🔻|🤔|🛍️|⚡|▶️|🎮|🚩|➡️|🔤|🟥|⭕️|🔵|✈️|🌀|😀|💠|⬜️|🌐|🌟|🎲|⚔️|🧶|📦|💬|📱|🔥|⚽️|🔗|📢|⚠️|📈)',
         re.I,
     )
     # Collect Latin title fragments (PSN Stars sometimes splits UFC / ® / 5 Deluxe…)
     latin_parts: list[str] = []
     for ln in lines:
-        if Z_RE.search(ln) or PRICE_LINE_RE.search(ln) or PSN_LINE_RE.search(ln):
+        if _is_capacity_or_price_meta_line(ln):
             if latin_parts:
                 break
             continue
@@ -153,15 +196,17 @@ def _extract_title(text: str, html: str = '') -> str:
             continue
         if ln.startswith('#') or ln.startswith('http') or ln.startswith('www.'):
             continue
+        if re.match(r'^__\(', ln) or re.match(r'^━+$', ln):
+            continue
         if ln in ('تریلر', 'تصاویر', '®', '™'):
             if ln in ('®', '™') and latin_parts:
                 continue
             continue
         if len(ln) < 1 or len(ln) > 120:
             continue
-        clean = re.sub(r'^[\W_⚡🔥🎮🛍️✅▶️🚩➡️🔤💠]+', '', ln)
-        clean = re.sub(r'[\W_⚡🔥🎮🛍️✅▶️🚩➡️🔤💠]+$', '', clean).strip()
-        if not clean or Z_RE.search(clean):
+        clean = re.sub(r'^[\W_⚡🔥🎮🛍️✅▶️🚩➡️🔤💠◾️▪️]+', '', ln)
+        clean = re.sub(r'[\W_⚡🔥🎮🛍️✅▶️🚩➡️🔤💠◾️▪️]+$', '', clean).strip()
+        if not clean or Z_RE.search(clean) or CAPACITY_WORD_RE.search(clean):
             continue
         if re.search(r'[A-Za-z]', clean):
             latin_parts.append(clean)
@@ -176,7 +221,7 @@ def _extract_title(text: str, html: str = '') -> str:
         return title[:120]
 
     for ln in lines:
-        if Z_RE.search(ln) or PRICE_LINE_RE.search(ln):
+        if _is_capacity_or_price_meta_line(ln) or PRICE_LINE_RE.search(ln):
             continue
         if skip_prefix.search(ln):
             continue
@@ -382,6 +427,120 @@ def _parse_gp_format(text: str, html: str = '') -> list[CapOffer]:
     return offers
 
 
+def _parse_overlord_format(text: str) -> list[CapOffer]:
+    """Overlord Zone: ظرفیت N + dotted toman + PS gen 4/5 on following lines.
+
+    Examples:
+      ظرفیت 1
+      🔸
+      149.000
+      🔸
+      4
+
+      ظرفیت 2 :
+      🔸
+      530
+      .000
+      🔸
+      4
+
+      ظرفیت
+      3
+      🔺
+      249.000
+      🔺
+      5
+    """
+    if not CAPACITY_WORD_RE.search(text or ''):
+        return []
+
+    lines = [ln.strip() for ln in (text or '').splitlines() if ln.strip()]
+    offers: list[CapOffer] = []
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        cm = CAPACITY_LINE_RE.match(line)
+        if not cm:
+            i += 1
+            continue
+
+        cap_raw = cm.group(1)
+        j = i + 1
+        if not cap_raw and j < len(lines) and CAPACITY_NEXT_RE.match(lines[j]):
+            cap_raw = CAPACITY_NEXT_RE.match(lines[j]).group(1)
+            j += 1
+        if not cap_raw:
+            i += 1
+            continue
+        cap = _z_to_cap(cap_raw)
+        if cap not in (1, 2, 3):
+            i += 1
+            continue
+
+        price_frags: list[str] = []
+        platform = ''
+        while j < len(lines):
+            nxt = lines[j]
+            if CAPACITY_LINE_RE.match(nxt) or CAPACITY_WORD_RE.match(nxt):
+                break
+            if nxt.startswith('💬') or nxt.startswith('@') or 'پشتیبانی' in nxt:
+                break
+            if re.match(r'^━+$', nxt):
+                break
+            if OVERLORD_EMOJI_ONLY_RE.match(nxt):
+                j += 1
+                continue
+            norm = _norm_digits(nxt)
+            if OVERLORD_GEN_RE.match(norm):
+                platform = 'ps5' if norm == '5' else 'ps4'
+                j += 1
+                break
+            if OOS_RE.search(nxt) and not re.search(r'\d', nxt):
+                offers.append(
+                    CapOffer(capacity=cap, price=None, in_stock=False, platform=platform or 'ps5')
+                )
+                price_frags = []
+                platform = ''
+                j += 1
+                break
+            if OVERLORD_PRICE_FRAG_RE.match(nxt) and re.search(r'\d|\.', nxt):
+                # Includes split forms: "1" + ".750.000", "300" + ".000"
+                price_frags.append(nxt)
+                j += 1
+                continue
+            # Unknown content after starting price block → stop this offer
+            if price_frags or platform:
+                break
+            j += 1
+            if j - i > 12:
+                break
+
+        if price_frags:
+            joined = ''.join(price_frags)
+            # "300" + ".000" → "300.000"; "1" + ".750.000" → "1.750.000"
+            price = parse_price_thousands(joined)
+            if price is None:
+                offers.append(
+                    CapOffer(
+                        capacity=cap,
+                        price=None,
+                        in_stock=False,
+                        platform=platform or 'ps5',
+                    )
+                )
+            else:
+                offers.append(
+                    CapOffer(
+                        capacity=cap,
+                        price=price,
+                        in_stock=True,
+                        platform=platform or 'ps5',
+                    )
+                )
+        i = max(j, i + 1)
+    return offers
+
+
 def _collapse_offers(offers: list[CapOffer]) -> tuple[str, list[str], list[CapOffer]]:
     """Prefer PS5 > PS4 > xbox per capacity; merge platforms list."""
     if not offers:
@@ -427,11 +586,12 @@ def is_game_account_post(text: str) -> bool:
     has_z = bool(Z_RE.search(text))
     has_price_line = bool(PRICE_LINE_RE.search(text))
     has_psn = bool(PSN_LINE_RE.search(text))
+    has_capacity = bool(CAPACITY_WORD_RE.search(text))
     has_num = bool(NUM_RE.search(_norm_digits(text)))
     has_oos = bool(OOS_RE.search(text))
-    if not has_z and not has_price_line and not has_psn:
+    if not has_z and not has_price_line and not has_psn and not has_capacity:
         return False
-    return has_price_line or has_psn or has_num or has_oos
+    return has_price_line or has_psn or has_num or has_oos or has_capacity
 
 
 def parse_game_post(post: TgPost) -> Optional[ParsedGamePost]:
@@ -448,6 +608,8 @@ def parse_game_post(post: TgPost) -> Optional[ParsedGamePost]:
         offers = _parse_price_format(text)
     if not offers:
         offers = _parse_gp_format(text, post.html)
+    if not offers:
+        offers = _parse_overlord_format(text)
     if not offers:
         return None
 
