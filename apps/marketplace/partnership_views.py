@@ -92,7 +92,7 @@ class PartnershipCreateSerializer(serializers.Serializer):
             return ''
         if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]{3,31}', user):
             raise serializers.ValidationError(
-                'آیدی کانال تلگرام معتبر نیست (مثلاً OVERLORDZONE یا @OVERLORDZONE).'
+                'آیدی کانال تلگرام معتبر نیست (مثلاً @coremega_game).'
             )
         return user
 
@@ -114,6 +114,10 @@ class PartnershipCreateSerializer(serializers.Serializer):
             if not address:
                 raise serializers.ValidationError(
                     {'postal_address': 'آدرس پستی برای فروشگاه حضوری الزامی است.'}
+                )
+            if not tg:
+                raise serializers.ValidationError(
+                    {'telegram_channel': 'آیدی کانال تلگرام برای فروشگاه حضوری الزامی است.'}
                 )
         attrs['postal_address'] = address
         attrs['telegram_channel'] = tg
