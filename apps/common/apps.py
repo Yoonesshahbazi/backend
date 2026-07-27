@@ -124,10 +124,19 @@ class CommonConfig(AppConfig):
                         empty_only=durable,
                     )
                     meta.synced_at = timezone.now()
-                    meta.note = f'blog={blog}; games={games}; durable={durable}'
+                    note = (
+                        f'blog_fixed={blog.get("fixed")}; '
+                        f'g_static={games.get("fixed_static")}; '
+                        f'g_inherit={games.get("fixed_inherited")}; '
+                        f'g_remote={games.get("fixed_remote")}; '
+                        f'cleared={games.get("cleared_promo")}; '
+                        f'durable={durable}'
+                    )
+                    meta.note = note[:255]
                     meta.offer_count = (
                         int(blog.get('fixed') or 0)
                         + int(games.get('fixed_static') or 0)
+                        + int(games.get('fixed_inherited') or 0)
                         + int(games.get('fixed_remote') or 0)
                     )
                     meta.save(update_fields=['synced_at', 'note', 'offer_count'])
