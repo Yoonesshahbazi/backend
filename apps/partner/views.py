@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 
 from django.contrib.auth import authenticate, get_user_model
 from rest_framework import permissions, status, views
@@ -19,6 +20,7 @@ from apps.marketplace.models import (
     StorePartnerAccess,
 )
 from apps.marketplace.services_sponsor import serialize_partner_ad_request
+from apps.marketplace.telegram_crawl.sync import normalize_username
 from apps.partner.excel import parse_catalog_workbook
 from apps.partner.permissions import IsStorePartner
 from apps.partner.services import (
@@ -34,6 +36,30 @@ PARTNER_BANNER_MAX_BYTES = int(
     os.environ.get('PARTNER_BANNER_MAX_BYTES', str(8 * 1024 * 1024))
 )
 DURATION_CHOICES = {c[0] for c in PartnerAdRequest.DURATION_CHOICES}
+
+
+def normalize_banner_link(raw: str) -> str:
+    """Required destination behind a partner banner: website or Telegram channel."""
+    s = (raw or '').strip()
+    if not s:
+        raise ValueError('لینک پشت بنر الزامی است (سایت یا کانال تلگرام).')
+
+    low = s.lower()
+    if s.startswith('@') or 't.me/' in low or 'telegram.me/' in low:
+        user = normalize_username(s)
+        if not user or not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]{3,31}', user):
+            raise ValueError('آیدی کانال تلگرام معتبر نیست (مثلاً @coremega_game).')
+        return f'https://t.me/{user}'
+
+    if not re.match(r'^https?://', s, re.I):
+        s = f'https://{s}'
+    host = re.sub(r'^https?://', '', s, flags=re.I).split('/')[0].split(':')[0]
+    if '.' not in host:
+        raise ValueError(
+            'لینک پشت بنر معتبر نیست. آدرس سایت (مثل https://coremega.ir) '
+            'یا کانال تلگرام (مثل https://t.me/coremega_game یا @coremega_game) وارد کنید.'
+        )
+    return s[:500]
 
 
 class PartnerLoginView(views.APIView):
@@ -312,7 +338,7 @@ class PartnerAdRequestListCreateView(views.APIView):
 
         title = (request.data.get('title') or '').strip()
         banner = (request.data.get('banner') or '').strip()
-        link_url = (request.data.get('link_url') or request.data.get('linkUrl') or '').strip()
+        link_raw = (request.data.get('link_url') or request.data.get('linkUrl') or '').strip()
         duration = (request.data.get('duration') or PartnerAdRequest.DURATION_1D).strip()
 
         if not title:
@@ -325,11 +351,10 @@ class PartnerAdRequestListCreateView(views.APIView):
                 {'detail': 'تصویر بنر الزامی است.'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        if not link_url:
-            return Response(
-                {'detail': 'لینک پشت بنر الزامی است.'},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+        try:
+            link_url = normalize_banner_link(link_raw)
+        except ValueError as e:
+            return Response({'detail': str(e)}, status=status.HTTP_400_BAD_REQUEST)
         if duration not in DURATION_CHOICES:
             return Response(
                 {'detail': 'مدت اعتبار انتشار نامعتبر است.'},
