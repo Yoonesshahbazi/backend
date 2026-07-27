@@ -335,39 +335,11 @@ def sanitize_game_covers(*, log=None) -> dict:
     return {**cleared, **inherited, **materialized}
 
 
-def resolve_remote_cover_url(game: Game) -> str:
-    """Best-effort Steam/Wikipedia CDN URL (no local download)."""
-    from apps.catalog.management.commands.fetch_game_covers import (
-        search_titles_for,
-        steam_cover_url,
-        wikipedia_cover_urls,
-        http_get,
-    )
+def resolve_remote_cover_url(game: Game, *, budget_seconds: float = 60.0) -> str:
+    """Console-aware cover URL (PS Store / Steam) within a hard per-game budget."""
+    from apps.catalog.services_cover_fetch import resolve_cover_url_for_game
 
-    for query in search_titles_for(game):
-        steam = steam_cover_url(query) or []
-        if isinstance(steam, str):
-            steam = [steam]
-        for url in steam:
-            try:
-                data = http_get(url, timeout=20)
-                if len(data) >= 2000:
-                    return url
-            except Exception:
-                continue
-            time.sleep(0.15)
-        for url in wikipedia_cover_urls(query):
-            try:
-                data = http_get(url, timeout=20)
-                if len(data) >= 1500:
-                    return url
-            except Exception:
-                continue
-            time.sleep(0.15)
-        if steam or wikipedia_cover_urls(query):
-            if steam:
-                return steam[0]
-    return ''
+    return resolve_cover_url_for_game(game, budget_seconds=budget_seconds)
 
 
 def repair_game_covers(
@@ -453,7 +425,7 @@ def repair_game_covers(
             continue
 
         try:
-            url = resolve_remote_cover_url(game)
+            url = resolve_remote_cover_url(game, budget_seconds=60.0)
         except Exception as exc:
             emit(f'  ! {game.id}: {exc}')
             url = ''
@@ -463,7 +435,8 @@ def repair_game_covers(
             close_old_connections()
             game.save(update_fields=['cover', 'updated_at'])
             fixed_remote += 1
-            emit(f'  ✓ {game.id} → remote+compress')
+            src = 'ps' if (game.console or '') == 'playstation' else 'steam'
+            emit(f'  ✓ {game.id} → {src}+compress')
             console = game.console or 'playstation'
             key = cover_match_key(game)
             if key and is_good_catalog_cover(game.cover):
@@ -476,8 +449,8 @@ def repair_game_covers(
                 close_old_connections()
                 game.save(update_fields=['cover', 'updated_at'])
             failed += 1
-            emit(f'  ! {game.id}: no cover source')
-        time.sleep(0.35)
+            emit(f'  ! {game.id}: no cover within 60s — skip')
+        time.sleep(0.15)
 
     return {
         'checked': checked,

@@ -86,20 +86,28 @@ def http_get_json(url: str):
 
 
 def steam_cover_url(title: str) -> str | None:
+    """Return ordered Steam cover candidates (tiny_image / appdetails / CDN).
+
+    Kept for backward compatibility with older callers; new code should use
+    apps.catalog.services_cover_fetch.resolve_steam_cover.
+    """
     q = urllib.parse.quote(title)
+    items = []
+    tiny = ''
     try:
-        items = http_get_json(f'https://steamcommunity.com/actions/SearchApps/{q}')
+        data = http_get_json(
+            'https://store.steampowered.com/api/storesearch/'
+            f'?term={q}&l=english&cc=US'
+        )
+        items = list(data.get('items') or [])
     except Exception:
         items = []
     if not items:
         try:
-            data = http_get_json(
-                'https://store.steampowered.com/api/storesearch/'
-                f'?term={q}&l=english&cc=US'
-            )
+            raw = http_get_json(f'https://steamcommunity.com/actions/SearchApps/{q}')
             items = [
-                {'appid': str(i['id']), 'name': i.get('name', '')}
-                for i in (data.get('items') or [])
+                {'id': it.get('appid') or it.get('id'), 'name': it.get('name') or ''}
+                for it in (raw or [])
             ]
         except Exception:
             items = []
@@ -120,7 +128,6 @@ def steam_cover_url(title: str) -> str | None:
             score += 8
         overlap = len(set(title_n.split()) & set(name_n.split()))
         score += overlap
-        # prefer base game over soundtrack/DLC keywords
         if re.search(r'soundtrack|ost|dlc|trailer|demo|toolkit|bundle', name_n):
             score -= 6
         if score > best_score:
@@ -131,13 +138,37 @@ def steam_cover_url(title: str) -> str | None:
     appid = best.get('appid') or best.get('id')
     if not appid:
         return None
-    # Prefer portrait library art; callers may fall back to capsule.
-    return [
-        f'https://cdn.cloudflare.steamstatic.com/steam/apps/{appid}/library_600x900.jpg',
-        f'https://cdn.cloudflare.steamstatic.com/steam/apps/{appid}/library_600x900_2x.jpg',
-        f'https://cdn.cloudflare.steamstatic.com/steam/apps/{appid}/header.jpg',
-        f'https://cdn.cloudflare.steamstatic.com/steam/apps/{appid}/capsule_616x353.jpg',
-    ]
+    tiny = (best.get('tiny_image') or '').strip()
+    urls = []
+    if tiny:
+        urls.append(tiny)
+    try:
+        details = http_get_json(
+            f'https://store.steampowered.com/api/appdetails?appids={appid}&l=english'
+        )
+        info = ((details or {}).get(str(appid)) or {}).get('data') or {}
+        for key in ('header_image', 'capsule_imagev5', 'capsule_image'):
+            u = (info.get(key) or '').strip()
+            if u:
+                urls.append(u)
+    except Exception:
+        pass
+    urls.extend(
+        [
+            f'https://cdn.cloudflare.steamstatic.com/steam/apps/{appid}/library_600x900.jpg',
+            f'https://cdn.cloudflare.steamstatic.com/steam/apps/{appid}/library_600x900_2x.jpg',
+            f'https://cdn.cloudflare.steamstatic.com/steam/apps/{appid}/header.jpg',
+            f'https://cdn.cloudflare.steamstatic.com/steam/apps/{appid}/capsule_616x353.jpg',
+        ]
+    )
+    # dedupe
+    out = []
+    seen = set()
+    for u in urls:
+        if u and u not in seen:
+            seen.add(u)
+            out.append(u)
+    return out or None
 
 
 def wikipedia_cover_urls(title: str) -> list[str]:

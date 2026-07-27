@@ -120,7 +120,7 @@ class CommonConfig(AppConfig):
                     games = repair_game_covers(
                         limit=400,
                         remote=True,
-                        remote_limit=15,
+                        remote_limit=20,
                         empty_only=durable,
                     )
                     meta.synced_at = timezone.now()
