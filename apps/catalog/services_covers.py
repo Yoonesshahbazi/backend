@@ -235,11 +235,23 @@ def ensure_game_cover_cheap(
 
 
 def materialize_hotlinked_covers(*, limit: int = 80, log=None) -> dict:
-    """One-shot: download+compress existing http(s) cover URLs into /media."""
+    """Download+compress http(s) covers; clear dead hotlinks so they can be re-fetched."""
+    from apps.common.media_service import is_durable_media, save_remote_image
+
     emit = log or (lambda msg: logger.info(msg))
     done = 0
+    cleared_dead = 0
     failed = 0
     checked = 0
+    if not is_durable_media():
+        return {
+            'checked': 0,
+            'materialized': 0,
+            'cleared_dead': 0,
+            'failed': 0,
+            'skipped': 'not_durable',
+        }
+
     qs = (
         Game.objects.filter(cover__startswith='http')
         .order_by('title')
@@ -250,17 +262,35 @@ def materialize_hotlinked_covers(*, limit: int = 80, log=None) -> dict:
             break
         checked += 1
         if is_store_promo_cover(game.cover):
+            game.cover = ''
+            close_old_connections()
+            game.save(update_fields=['cover', 'updated_at'])
+            cleared_dead += 1
             continue
-        new = _persist_cover_if_needed(game, game.cover)
-        if new and new != game.cover and new.startswith('/media/'):
-            game.cover = new[:500]
+        saved = save_remote_image(
+            game.cover, folder='covers', stem=str(game.id or 'cover')
+        )
+        path = (saved.get('path') or '').strip()
+        if saved.get('ok') and path.startswith('/media/'):
+            game.cover = path[:500]
             close_old_connections()
             game.save(update_fields=['cover', 'updated_at'])
             done += 1
             emit(f'  ✓ materialize {game.id}')
         else:
+            # Dead CDN / 404 — blank so console-aware resolver can refill.
+            game.cover = ''
+            close_old_connections()
+            game.save(update_fields=['cover', 'updated_at'])
+            cleared_dead += 1
             failed += 1
-    return {'checked': checked, 'materialized': done, 'failed': failed}
+            emit(f'  ! dead hotlink cleared {game.id}')
+    return {
+        'checked': checked,
+        'materialized': done,
+        'cleared_dead': cleared_dead,
+        'failed': failed,
+    }
 
 
 def clear_store_promo_covers(*, log=None) -> dict:
