@@ -1399,9 +1399,19 @@ class TelegramChannelAdminViewSet(viewsets.ModelViewSet):
     queryset = TelegramCrawlChannel.objects.select_related('store').all()
 
     def get_permissions(self):
-        if getattr(self, 'action', None) in ('sync_one', 'sync_all'):
+        # Bot uses CRAWL_TRIGGER_TOKEN for list + sync (no staff session).
+        if getattr(self, 'action', None) in ('sync_one', 'sync_all', 'list', 'retrieve'):
             return [IsStaffOrCrawlTrigger()]
         return super().get_permissions()
+
+    def get_queryset(self):
+        qs = super().get_queryset().order_by('sort_order', 'username')
+        enabled = self.request.query_params.get('enabled')
+        if enabled in ('1', 'true', 'True'):
+            qs = qs.filter(enabled=True)
+        elif enabled in ('0', 'false', 'False'):
+            qs = qs.filter(enabled=False)
+        return qs
 
     def list(self, request, *args, **kwargs):
         ensure_default_telegram_channels()
