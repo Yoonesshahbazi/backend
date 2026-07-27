@@ -15,7 +15,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from apps.accounts.models import Profile
 from apps.catalog.launch_games import LAUNCH_GAME_IDS
 from apps.catalog.models import Game
-from apps.catalog.ordering import catalog_ordered, annotate_catalog_sort
+from apps.catalog.ordering import annotate_catalog_sort
 from apps.common.models import BlogPost, SitePage, TrustedSite
 from apps.common.pagination import AdminPagination
 from apps.common.permissions import IsStaffUser
