@@ -67,10 +67,13 @@ def ensure_store_for_channel(channel: TelegramCrawlChannel) -> Store:
         if not (store.url or '').strip():
             store.url = tg_url
             fields.append('url')
-        if title and store.name_fa != title:
+        # Preserve admin-set EN/FA names; only fill blanks.
+        if title and not (store.name or '').strip():
             store.name = title
+            fields.append('name')
+        if title and not (store.name_fa or '').strip():
             store.name_fa = title
-            fields.extend(['name', 'name_fa'])
+            fields.append('name_fa')
         if fields:
             store.save(update_fields=list(dict.fromkeys(fields)))
 
