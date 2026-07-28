@@ -48,6 +48,21 @@ class MatchingHelperTests(SimpleTestCase):
         self.assertFalse(
             is_legal_account_title('اکانت قانونی بازی X نسخه فیزیکی')
         )
+        self.assertFalse(
+            is_legal_account_title('آرت بوک بازی لست آف آس The Last of Us Part II')
+        )
+
+    def test_lost_and_ghost_not_rejected_as_ost(self):
+        self.assertTrue(
+            is_legal_account_title(
+                "خرید اکانت قانونی Tom Clancy's Ghost Recon Breakpoint ظرفیت 2"
+            )
+        )
+        self.assertTrue(
+            is_legal_account_title(
+                'اکانت قانونی Prince of Persia The Lost Crown ظرفیت 2'
+            )
+        )
 
     def test_capacity_signal(self):
         self.assertTrue(has_capacity_signal('اکانت قانونی FC 25 ظرفیت 2'))

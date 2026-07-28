@@ -43,7 +43,7 @@ REJECT_TITLE = re.compile(
     r'بلوری|blu-?ray|bluray|'
     r'گیفت\s*کارت|gift\s*card|کد\s*بازی|cd\s*key|steam\s*key|'
     r'کیس\s*بازی|game\s*case|آرت\s*بوک|art\s*book|'
-    r'ساوندترک|soundtrack|ost\b',
+    r'ساوندترک|soundtrack|\bost\b',
     re.I,
 )
 
