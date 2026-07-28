@@ -197,10 +197,14 @@ def discover_new_games(
                     suffix += 1
 
                 platforms = ['xbox'] if console == 'xbox' else ['ps5']
+                from apps.catalog.services_titles import resolve_title_fa
+
                 game = Game.objects.create(
                     id=gid,
                     title=game_title,
-                    title_fa=game_title,
+                    title_fa=resolve_title_fa(
+                        game_title, game_title, translate=True
+                    )[:255],
                     console=console,
                     platforms=platforms,
                     trending=False,

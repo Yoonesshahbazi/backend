@@ -1,4 +1,4 @@
-from django.db.models import Q
+from django.db.models import Max, Q
 from rest_framework import serializers
 from apps.catalog.models import Game
 from apps.marketplace.models import Store, Capacity, Offer, SyncMeta, SponsorAd
@@ -121,6 +121,18 @@ class GameListSerializer(serializers.ModelSerializer):
             'available_capacities',
             'offer_count',
         )
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        from apps.catalog.services_titles import has_persian_script, resolve_title_fa
+
+        fa = (data.get('title_fa') or '').strip()
+        if not has_persian_script(fa):
+            # Cheap (no network): known map + English fallback for API consumers.
+            data['title_fa'] = resolve_title_fa(
+                instance.title, fa, translate=False
+            ) or instance.title
+        return data
 
     def _stock_offers_list(self, obj):
         """In-stock offers, preferring prefetched cache to avoid N+1."""
@@ -291,6 +303,15 @@ class GameDetailSerializer(GameListSerializer):
         return StoreReviewSerializer(reviews, many=True).data
 
     def get_synced_at(self, obj):
+        # Prefer freshest offer sync for this game; fall back to catalog-wide meta.
+        offer_sync = (
+            Offer.objects.filter(game_id=obj.id)
+            .exclude(synced_at__isnull=True)
+            .aggregate(latest=Max('synced_at'))
+            .get('latest')
+        )
+        if offer_sync:
+            return offer_sync.isoformat()
         meta = SyncMeta.objects.filter(key='offers').first()
         return meta.synced_at.isoformat() if meta and meta.synced_at else None
 

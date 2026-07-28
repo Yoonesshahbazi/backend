@@ -108,10 +108,13 @@ def find_or_create_game(title: str, console: str) -> Game:
         gid = f'{original[:70]}-{n}'
         n += 1
     platforms = ['xbox'] if console == 'xbox' else ['ps5']
+    from apps.catalog.services_titles import resolve_title_fa
+
+    title_en = title[:255]
     game = Game.objects.create(
         id=gid,
-        title=title[:255],
-        title_fa=title[:255],
+        title=title_en,
+        title_fa=resolve_title_fa(title_en, title_en, translate=True)[:255],
         console=console,
         platforms=platforms,
         trending=False,
@@ -157,11 +160,16 @@ def create_partner_game_with_offers(store: Store, data: dict) -> dict:
     sync_store_name_from_partnership(store, partnership)
 
     title = (data.get('title') or '').strip()
-    title_fa = (data.get('title_fa') or data.get('titleFa') or title).strip()
+    title_fa = (data.get('title_fa') or data.get('titleFa') or '').strip()
     if not title:
         raise ValueError('عنوان انگلیسی بازی الزامی است.')
-    if not title_fa:
-        title_fa = title
+    from apps.catalog.services_titles import has_persian_script, resolve_title_fa
+
+    title_fa = resolve_title_fa(title, title_fa or title, translate=True)
+    if not has_persian_script(title_fa):
+        raise ValueError(
+            'عنوان فارسی الزامی است و باید شامل حروف فارسی باشد.'
+        )
 
     console = (data.get('console') or 'playstation').strip().lower()
     if console not in ('playstation', 'xbox'):
@@ -254,7 +262,10 @@ def create_partner_game_with_offers(store: Store, data: dict) -> dict:
     else:
         # refresh metadata when partner supplies values (do not wipe curated copy)
         updates = []
-        if title_fa and not (game.title_fa or '').strip():
+        if title_fa and not has_persian_script(game.title_fa or ''):
+            game.title_fa = title_fa[:255]
+            updates.append('title_fa')
+        elif title_fa and not (game.title_fa or '').strip():
             game.title_fa = title_fa[:255]
             updates.append('title_fa')
         if cover and not (game.cover or '').strip():

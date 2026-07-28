@@ -150,6 +150,39 @@ class GameAdminSerializer(serializers.ModelSerializer):
             'platforms': {'required': False},
         }
 
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        from apps.catalog.services_titles import has_persian_script, resolve_title_fa
+
+        title = (attrs.get('title') or getattr(self.instance, 'title', '') or '').strip()
+        title_fa = (attrs.get('title_fa') if 'title_fa' in attrs else None)
+        if title_fa is None and self.instance is not None:
+            title_fa = self.instance.title_fa
+        title_fa = (title_fa or '').strip()
+
+        if not title_fa or not has_persian_script(title_fa):
+            resolved = resolve_title_fa(title, title_fa, translate=True)
+            if has_persian_script(resolved):
+                attrs['title_fa'] = resolved
+            elif not title_fa:
+                raise serializers.ValidationError(
+                    {
+                        'title_fa': (
+                            'عنوان فارسی الزامی است و باید حداقل یک حرف فارسی داشته باشد.'
+                        )
+                    }
+                )
+            else:
+                raise serializers.ValidationError(
+                    {
+                        'title_fa': (
+                            'عنوان فارسی باید شامل حروف فارسی باشد '
+                            '(فقط کپی عنوان انگلیسی کافی نیست).'
+                        )
+                    }
+                )
+        return attrs
+
     def create(self, validated_data):
         if not validated_data.get('id'):
             raise serializers.ValidationError({'id': 'شناسه بازی الزامی است.'})
@@ -163,6 +196,12 @@ class GameAdminSerializer(serializers.ModelSerializer):
                 game.refresh_from_db(fields=['description'])
             except Exception:
                 pass
+        try:
+            from apps.catalog.services_titles import ensure_game_title_fa
+
+            ensure_game_title_fa(game, save=True)
+        except Exception:
+            pass
         return game
 
     def update(self, instance, validated_data):
@@ -177,6 +216,12 @@ class GameAdminSerializer(serializers.ModelSerializer):
                 game.refresh_from_db(fields=['description'])
             except Exception:
                 pass
+        try:
+            from apps.catalog.services_titles import ensure_game_title_fa
+
+            ensure_game_title_fa(game, save=True)
+        except Exception:
+            pass
         return game
 
 

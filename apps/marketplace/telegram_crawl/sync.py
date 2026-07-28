@@ -113,6 +113,12 @@ def find_or_create_game(parsed: ParsedGamePost) -> tuple[Game, bool]:
     console = parsed.console if parsed.console in ('playstation', 'xbox') else 'playstation'
     for g in Game.objects.filter(console=console)[:1000]:
         if normalize(g.title) == key or normalize(g.title_fa or '') == key:
+            try:
+                from apps.catalog.services_titles import ensure_game_title_fa
+
+                ensure_game_title_fa(g, save=True)
+            except Exception:
+                pass
             return g, False
 
     gid = _make_game_id(parsed.title, console)
@@ -123,10 +129,13 @@ def find_or_create_game(parsed: ParsedGamePost) -> tuple[Game, bool]:
         n += 1
 
     platforms = parsed.platforms or (['xbox'] if console == 'xbox' else ['ps5'])
+    from apps.catalog.services_titles import resolve_title_fa
+
+    title_en = parsed.title[:255]
     create_kwargs = {
         'id': gid,
-        'title': parsed.title[:255],
-        'title_fa': parsed.title[:255],
+        'title': title_en,
+        'title_fa': resolve_title_fa(title_en, title_en, translate=True)[:255],
         'console': console,
         'platforms': platforms[:8],
         'trending': False,
