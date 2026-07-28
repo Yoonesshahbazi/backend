@@ -61,8 +61,12 @@ class BlogHomeTeaserView(views.APIView):
     authentication_classes = []
 
     def get(self, request):
+        # Homepage teaser stays crawl news — SEO pillars live under /blog guides.
+        from apps.common.seo_blog_posts import ORIGINAL_SOURCE_PREFIX
+
         qs = (
             BlogPost.objects.filter(is_published=True)
+            .exclude(source_url__startswith=ORIGINAL_SOURCE_PREFIX)
             .select_related('trusted_site')
             .order_by('-published_at', '-crawled_at')[:4]
         )
