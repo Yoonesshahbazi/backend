@@ -29,6 +29,13 @@ class TitleFaHelpersTests(SimpleTestCase):
         out = resolve_title_fa('Astro Bot', 'Astro Bot', translate=False)
         self.assertEqual(out, 'آسترو بات')
 
+    def test_phonetic_fallback_without_translate(self):
+        from apps.catalog.services_titles import phonetic_title_fa
+
+        out = resolve_title_fa('Zeldax', '', translate=False)
+        self.assertTrue(has_persian_script(out))
+        self.assertEqual(out, phonetic_title_fa('Zeldax'))
+
     @patch('apps.common.services_blog.translate_to_fa', return_value='عنوان فارسی تست')
     def test_resolve_translates_when_needed(self, _mock):
         out = resolve_title_fa('Some Obscure Game XYZ', '', translate=True)

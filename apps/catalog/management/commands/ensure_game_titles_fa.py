@@ -18,11 +18,17 @@ class Command(BaseCommand):
             action='store_true',
             help='Re-resolve even when title_fa already has Persian letters',
         )
+        parser.add_argument(
+            '--no-translate',
+            action='store_true',
+            help='Skip Google translate; use known map + phonetic fallback only',
+        )
 
     def handle(self, *args, **options):
         stats = backfill_missing_title_fa(
             limit=options['limit'],
             force=options['force'],
+            translate=not options['no_translate'],
         )
         self.stdout.write(
             self.style.SUCCESS(

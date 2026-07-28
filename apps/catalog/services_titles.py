@@ -86,6 +86,87 @@ def known_title_fa(title: str) -> str:
     return ''
 
 
+_DIGIT_FA = str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸۹')
+
+# Rough English→Persian letter map for gaming-title phonetics (last resort).
+_LATIN_PHONETIC = (
+    ('sch', 'ش'),
+    ('tch', 'چ'),
+    ('ch', 'چ'),
+    ('sh', 'ش'),
+    ('th', 'ث'),
+    ('ph', 'ف'),
+    ('kh', 'خ'),
+    ('zh', 'ژ'),
+    ('gh', 'ق'),
+    ('qu', 'کو'),
+    ('ck', 'ک'),
+    ('q', 'ک'),
+    ('x', 'کس'),
+    ('w', 'و'),
+    ('y', 'ی'),
+    ('a', 'ا'),
+    ('b', 'ب'),
+    ('c', 'ک'),
+    ('d', 'د'),
+    ('e', 'ه'),
+    ('f', 'ف'),
+    ('g', 'گ'),
+    ('h', 'ه'),
+    ('i', 'ی'),
+    ('j', 'ج'),
+    ('k', 'ک'),
+    ('l', 'ل'),
+    ('m', 'م'),
+    ('n', 'ن'),
+    ('o', 'و'),
+    ('p', 'پ'),
+    ('r', 'ر'),
+    ('s', 'س'),
+    ('t', 'ت'),
+    ('u', 'و'),
+    ('v', 'و'),
+    ('z', 'ز'),
+)
+
+
+def phonetic_title_fa(title: str) -> str:
+    """
+    Latin → Persian phonetic spelling so the UI always has Persian script.
+
+    Prefer machine translate / known map; this is only a last-resort filler.
+    """
+    raw = (title or '').strip()
+    if not raw:
+        return ''
+    if has_persian_script(raw):
+        return raw[:255]
+    out: list[str] = []
+    i = 0
+    lower = raw.lower()
+    while i < len(lower):
+        ch = lower[i]
+        if ch.isdigit():
+            out.append(ch.translate(_DIGIT_FA))
+            i += 1
+            continue
+        if not ch.isalpha():
+            out.append(raw[i])  # keep original punctuation/spacing
+            i += 1
+            continue
+        matched = False
+        for eng, fa in _LATIN_PHONETIC:
+            if lower.startswith(eng, i):
+                out.append(fa)
+                i += len(eng)
+                matched = True
+                break
+        if not matched:
+            out.append(ch)
+            i += 1
+    return ''.join(out)[:255]
+
+
 def resolve_title_fa(
     title: str,
     title_fa: str | None = None,
@@ -96,8 +177,8 @@ def resolve_title_fa(
     Return a Persian display title.
 
     Prefer an existing ``title_fa`` that already contains Persian letters;
-    otherwise use the known map, then machine translate, then fall back to
-    English ``title`` (never return empty if title exists).
+    otherwise use the known map, then machine translate, then phonetic
+    fallback (never return Latin-only when a source title exists).
     """
     candidate = (title_fa or '').strip()
     if has_persian_script(candidate):
@@ -115,16 +196,20 @@ def resolve_title_fa(
             out = (translate_to_fa(en, max_chars=255) or '').strip()
             if has_persian_script(out):
                 return out[:255]
-            if out:
-                return out[:255]
         except Exception as exc:
             logger.warning('title_fa translate failed for %r: %s', en[:80], exc)
 
-    # Last resort: keep whatever we have (may be Latin-only).
+    phonetic = phonetic_title_fa(en or candidate)
+    if has_persian_script(phonetic):
+        return phonetic[:255]
+
+    # Absolute last resort (should be rare).
     return (candidate or en)[:255]
 
 
-def ensure_game_title_fa(game, *, force: bool = False, save: bool = True) -> bool:
+def ensure_game_title_fa(
+    game, *, force: bool = False, save: bool = True, translate: bool = True
+) -> bool:
     """
     Fill ``game.title_fa`` when missing / Latin-only.
 
@@ -137,10 +222,9 @@ def ensure_game_title_fa(game, *, force: bool = False, save: bool = True) -> boo
     resolved = resolve_title_fa(
         getattr(game, 'title', '') or '',
         current,
-        translate=True,
+        translate=translate,
     )
     if not resolved or resolved == current:
-        # Still Latin-only after resolve — mark unchanged unless empty→title.
         if not current and resolved:
             game.title_fa = resolved[:255]
             if save:
@@ -154,8 +238,12 @@ def ensure_game_title_fa(game, *, force: bool = False, save: bool = True) -> boo
     return True
 
 
-def backfill_missing_title_fa(*, limit: int = 0, force: bool = False) -> dict:
+def backfill_missing_title_fa(
+    *, limit: int = 0, force: bool = False, translate: bool = True
+) -> dict:
     """Ensure all games have a Persian ``title_fa``. Returns stats."""
+    import time
+
     from apps.catalog.models import Game
 
     qs = Game.objects.all().order_by('id')
@@ -167,8 +255,16 @@ def backfill_missing_title_fa(*, limit: int = 0, force: bool = False) -> dict:
     still_latin = 0
     for game in qs.iterator(chunk_size=100):
         scanned += 1
-        if ensure_game_title_fa(game, force=force, save=True):
+        if not force and has_persian_script(game.title_fa):
+            continue
+        needs_network = translate and not known_title_fa(game.title or '')
+        changed = ensure_game_title_fa(
+            game, force=force, save=True, translate=translate
+        )
+        if changed:
             updated += 1
+            if needs_network:
+                time.sleep(0.35)
         if not has_persian_script(game.title_fa):
             still_latin += 1
     return {
