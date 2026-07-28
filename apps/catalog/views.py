@@ -169,16 +169,20 @@ class GameSearchView(generics.ListAPIView):
         return ctx
 
     def get_queryset(self):
+        from apps.catalog.search import search_games_queryset
+
         q = (self.request.query_params.get('q') or '').strip()
         store_kind = _parse_store_kind(self.request)
-        qs = _games_for_kind(store_kind)
+        console = (self.request.query_params.get('console') or 'all').strip()
+        base = Game.objects.all()
+        if store_kind:
+            base = base.filter(offers__store__store_kind=store_kind).distinct()
+        if console and console != 'all':
+            base = base.filter(console=console)
         if not q:
-            return qs.none()
-        return qs.filter(
-            Q(title__icontains=q)
-            | Q(title_fa__icontains=q)
-            | Q(id__icontains=q)
-        )
+            return base.none()
+        ranked = search_games_queryset(base, q, store_kind=store_kind)
+        return _prefetch_stock(ranked, store_kind)
 
 
 class GameDetailView(generics.RetrieveAPIView):
