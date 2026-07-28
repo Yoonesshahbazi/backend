@@ -128,10 +128,8 @@ class GameListSerializer(serializers.ModelSerializer):
 
         fa = (data.get('title_fa') or '').strip()
         if not has_persian_script(fa):
-            # Cheap (no network): known map + English fallback for API consumers.
-            data['title_fa'] = resolve_title_fa(
-                instance.title, fa, translate=False
-            ) or instance.title
+            # Dictionary / known map only — empty when uncertain (UI shows EN).
+            data['title_fa'] = resolve_title_fa(instance.title, fa) or ''
         return data
 
     def _stock_offers_list(self, obj):
