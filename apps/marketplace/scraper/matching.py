@@ -28,13 +28,22 @@ STOP_WORDS = {
     'duty',  # franchise stem alone is not enough to match a specific entry
 }
 
-# Non–legal-account / wrong catalog noise
+# Non–legal-account / wrong catalog noise (physical, accessories, collectibles)
 REJECT_TITLE = re.compile(
     r'دیسک|disc|کارتریج|کارت\s*دانلود|download\s*card|'
     r'تابلو|هدست|دسته|کنسول|باندل|پکیج|شاسی|اسکین|برچسب|'
     r'sticker|skin|controller|headset|نینتندو|nintendo|'
     r'پک\s*بازی|اجاره|رنتال|rental|کرایه|'
-    r'ps5\s*pro|ایکس\s*باکس\s*وان',
+    r'ps5\s*pro|ایکس\s*باکس\s*وان|'
+    # Collectible / physical editions that are not legal-account SKUs
+    r'steel\s*book|steelbook|استیل\s*بوک|استیلبوک|'
+    r"collector'?s?\s*edition|کالکشنر|نسخه\s*کالکشنر|"
+    r'فیگور|figure|مجسمه|'
+    r'جعبه\s*فیزیکی|نسخه\s*فیزیکی|دیسک\s*فیزیکی|فیزیکی\s*اصل|'
+    r'بلوری|blu-?ray|bluray|'
+    r'گیفت\s*کارت|gift\s*card|کد\s*بازی|cd\s*key|steam\s*key|'
+    r'کیس\s*بازی|game\s*case|آرت\s*بوک|art\s*book|'
+    r'ساوندترک|soundtrack|ost\b',
     re.I,
 )
 
@@ -147,13 +156,32 @@ def is_legal_account_title(title: str = '') -> bool:
     t = decode_html(title)
     if not t:
         return False
+    # Reject physical/misc first — even if the title spam-includes «اکانت قانونی».
     if REJECT_TITLE.search(t):
         return False
     if not LEGAL_ACCOUNT.search(t):
-        if PHYSICAL_ONLY.search(t.strip()):
-            return False
         return False
     return True
+
+
+def has_capacity_signal(title: str = '') -> bool:
+    """True when title/attrs hint at account capacity (1/2/3 / shared / full)."""
+    from .capacity import parse_capacity, parse_capacity_from_title
+
+    t = decode_html(title or '')
+    if not t:
+        return False
+    if parse_capacity_from_title(t) is not None:
+        return True
+    if parse_capacity(t) is not None:
+        return True
+    return bool(
+        re.search(
+            r'ظرفیت|اشتراکی|shared|فول|full\s*access|capacity[-_\s]?[123]',
+            t,
+            re.I,
+        )
+    )
 
 
 def extract_version_fingerprint(title: str) -> dict[str, Any]:
@@ -331,6 +359,13 @@ def score_product(product: dict[str, Any], game) -> dict[str, Any]:
 
     if REJECT_TITLE.search(title):
         score -= 50
+
+    # Prefer SKUs that already declare capacity in the title (capacity last in
+    # page parse, but a capacity cue in search results is a strong signal).
+    if has_capacity_signal(title):
+        score += 10
+    else:
+        score -= 4
 
     if re.search(
         r'trilogy|vice city|miles morales|black flag|special package|پک بازی', n_title

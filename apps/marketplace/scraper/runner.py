@@ -14,7 +14,13 @@ from apps.marketplace.models import Offer
 from .capacity import parse_capacity_from_title
 from .constants import MAX_PRICE, MIN_PRICE
 from .http import fetch_text
-from .matching import build_queries, is_legal_account_title, score_product, strip_tags
+from .matching import (
+    REJECT_TITLE,
+    build_queries,
+    is_legal_account_title,
+    score_product,
+    strip_tags,
+)
 from .store_config import filter_online_store_ids, get_store_config
 from .stores import (
     collect_capacity_offers,
@@ -28,9 +34,13 @@ from .throttle import polite_pause
 
 logger = logging.getLogger(__name__)
 
+# Keep in sync with matching.REJECT_TITLE themes (physical / collectible noise).
 JUNK_TITLE = re.compile(
     r'کنسول|باندل|اسکین|برچسب|هدست|دسته|شاسی|ایکس باکس وان|ترابایت \||pro \||'
-    r'دیسک|کارت\s*دانلود|اجاره|نینتندو|پک\s*بازی',
+    r'دیسک|کارت\s*دانلود|اجاره|نینتندو|پک\s*بازی|'
+    r'steel\s*book|steelbook|استیل\s*بوک|استیلبوک|'
+    r'فیگور|جعبه\s*فیزیکی|نسخه\s*فیزیکی|بلوری|blu-?ray|'
+    r'گیفت\s*کارت|gift\s*card|کد\s*بازی|آرت\s*بوک',
     re.I,
 )
 
@@ -48,7 +58,9 @@ def clean_offers(offers: list[dict]) -> list[dict]:
     cleaned = []
     for o in offers:
         title = o.get('product_title') or ''
-        if JUNK_TITLE.search(title):
+        if JUNK_TITLE.search(title) or REJECT_TITLE.search(title):
+            continue
+        if not is_legal_account_title(title):
             continue
         price = int(o.get('price') or 0)
         if price > MAX_PRICE or price < MIN_PRICE:
@@ -133,7 +145,7 @@ def fresh_store_ids_for_game(
 
 def _offers_from_page(
     *,
-    game_id: str,
+    game,
     store_id: str,
     link: str,
     title: str,
@@ -142,15 +154,51 @@ def _offers_from_page(
     cfg: dict,
     emit: Callable[[str], None],
 ) -> list[dict]:
-    if is_out_of_stock_page(html):
-        emit(f'  - {store_id}: out of stock @ {title}')
+    """
+    Parse one product HTML page into capacity offers.
+
+    Order (hard):
+      1) اکانت قانونی (reject steelbook / physical / misc)
+      2) نام بازی (re-score vs catalog game)
+      3) موجودی
+      4) قیمت
+      5) ظرفیت (last — never invent capacity)
+    """
+    live = _title_from_html(html)
+    page_title = (live or title or '').strip()
+    if not page_title:
+        emit(f'  - {store_id}: empty page title @ {link}')
         return []
 
+    # 1) Legal account required on the *live* page title when available.
+    if not is_legal_account_title(page_title):
+        emit(f'  - {store_id}: not legal-account @ {page_title[:80]}')
+        return []
+
+    # 2) Must still match the catalog game (blocks steelbook / wrong edition URLs).
+    meta = score_product({'title': page_title, 'name': page_title}, game)
+    if meta.get('reject_reason'):
+        emit(
+            f'  - {store_id}: version mismatch @ {page_title[:80]} '
+            f'({meta["reject_reason"]})'
+        )
+        return []
+    if not meta.get('legal') or meta['score'] < 12 or (meta.get('coverage') or 0) < 0.5:
+        emit(f'  - {store_id}: weak game match @ {page_title[:80]}')
+        return []
+
+    # 3) Stock
+    if is_out_of_stock_page(html):
+        emit(f'  - {store_id}: out of stock @ {page_title[:80]}')
+        return []
+
+    game_id = game.id
+    # 4–5) Price then capacity from HTML variations
     found = collect_capacity_offers(
         game_id=game_id,
         store_id=store_id,
         link=link,
-        title=title,
+        title=page_title,
         html=html,
     )
 
@@ -158,7 +206,9 @@ def _offers_from_page(
         pid = (product or {}).get('id') if product else None
         if not (pid and str(pid).isdigit()):
             pid = product_id_from_html(html)
-        api_offers = enrich_via_store_api(store_id, pid, cfg=cfg)
+        api_offers = enrich_via_store_api(
+            store_id, pid, cfg=cfg, product_title=page_title
+        )
         found = [
             {
                 'game_id': game_id,
@@ -167,16 +217,15 @@ def _offers_from_page(
                 'price': o['price'],
                 'in_stock': True,
                 'product_url': link[:500],
-                'product_title': title[:512],
+                'product_title': page_title[:512],
             }
             for o in api_offers
         ]
 
     if not found:
-        title_cap = parse_capacity_from_title(title)
+        # Simple product: require explicit capacity signal — never default to 3.
+        title_cap = parse_capacity_from_title(page_title)
         price = extract_simple_price(html)
-        if not title_cap and price and is_legal_account_title(title):
-            title_cap = 3
         if title_cap and price:
             found = [
                 {
@@ -186,12 +235,12 @@ def _offers_from_page(
                     'price': price,
                     'in_stock': True,
                     'product_url': link[:500],
-                    'product_title': title[:512],
+                    'product_title': page_title[:512],
                 }
             ]
         else:
             emit(
-                f'  - {store_id}: skip no capacity/price @ {title} '
+                f'  - {store_id}: skip no capacity/price @ {page_title[:80]} '
                 f'(cap={title_cap}, price={price})'
             )
     return found
@@ -222,11 +271,11 @@ def _refresh_from_known_urls(
             continue
         pages_loaded += 1
         polite_pause(1.0)
-        title = known_title or _title_from_html(html) or game.title
-        if not is_legal_account_title(title) and known_title:
-            title = known_title
+        # Prefer live H1; known_title is only a fallback hint (never bypasses legal).
+        live = _title_from_html(html)
+        title = live or known_title or game.title
         found = _offers_from_page(
-            game_id=game.id,
+            game=game,
             store_id=store_id,
             link=link,
             title=title,
@@ -317,7 +366,7 @@ def _scrape_candidates(
             continue
         polite_pause(1.0)
         found = _offers_from_page(
-            game_id=game.id,
+            game=game,
             store_id=store_id,
             link=link,
             title=meta['title'],

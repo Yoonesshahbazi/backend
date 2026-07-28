@@ -6,11 +6,11 @@ import re
 from typing import Any
 from urllib.parse import quote
 
-from .capacity import parse_capacity
+from .capacity import parse_capacity, parse_capacity_from_title
 from .constants import MAX_PRICE, MIN_PRICE
 from .http import fetch_json, fetch_text
 from .throttle import polite_pause
-from .matching import decode_html, strip_tags
+from .matching import REJECT_TITLE, decode_html, is_legal_account_title, strip_tags
 
 STORE_CONFIG = {
     'halagame': {
@@ -326,6 +326,8 @@ def enrich_via_store_api(
     store_id: str,
     product_id: Any,
     cfg: dict | None = None,
+    *,
+    product_title: str = '',
 ) -> list[dict]:
     """Resolve capacity+price from WooCommerce Store API variations."""
     if cfg is None:
@@ -335,8 +337,14 @@ def enrich_via_store_api(
     store_api = cfg.get('store_api')
     if not store_api or not product_id or not str(product_id).isdigit():
         return []
+    # Gate: only legal-account product titles (caller should already enforce).
+    api_title = (product_title or '').strip()
     try:
         p = fetch_json(f'{store_api}/{product_id}')
+        if not api_title:
+            api_title = strip_tags(p.get('name') or '')
+        if api_title and not is_legal_account_title(api_title):
+            return []
         out: list[dict] = []
         for v in p.get('variations') or []:
             detail = fetch_json(f"{store_api}/{v['id']}")
@@ -346,27 +354,31 @@ def enrich_via_store_api(
             attr_val = ' '.join(
                 str(a.get('value', '')) for a in (v.get('attributes') or [])
             )
-            if RENTAL_ATTR.search(attr_val):
+            if RENTAL_ATTR.search(attr_val) or REJECT_TITLE.search(attr_val):
                 continue
-            cap = parse_capacity(attr_val)
+            # Capacity last: only after stock + price are known.
             price = int(detail.get('prices', {}).get('price') or 0)
             # Store API often returns minor units (rials) — normalize to toman
             if price >= 1_000_000 and price % 10 == 0 and price > MAX_PRICE:
                 price = price // 10
-            if not cap or not price:
+            if not price or price < MIN_PRICE or price > MAX_PRICE:
                 continue
-            if price < MIN_PRICE or price > MAX_PRICE:
+            cap = parse_capacity(attr_val)
+            if not cap:
                 continue
             out.append({'capacity': cap, 'price': price, 'in_stock': True})
-        # Simple product (no variations)
+        # Simple product (no variations) — require explicit capacity, never invent 3.
         if not out and p.get('is_in_stock') and not (p.get('variations') or []):
             price = int(p.get('prices', {}).get('price') or 0)
             if price >= 1_000_000 and price % 10 == 0 and price > MAX_PRICE:
                 price = price // 10
-            title = p.get('name') or ''
-            cap = parse_capacity(title) or 3
+            title = api_title or p.get('name') or ''
+            if not is_legal_account_title(title):
+                return []
             if MIN_PRICE <= price <= MAX_PRICE:
-                out.append({'capacity': cap, 'price': price, 'in_stock': True})
+                cap = parse_capacity(title) or parse_capacity_from_title(title)
+                if cap:
+                    out.append({'capacity': cap, 'price': price, 'in_stock': True})
         return out
     except Exception:
         return []
@@ -411,11 +423,14 @@ def collect_capacity_offers(
             or (v.get('is_in_stock') is None and v.get('is_purchasable') is not False)
         )
         attrs = ' '.join(str(x) for x in (v.get('attributes') or {}).values())
-        if RENTAL_ATTR.search(attrs):
+        if RENTAL_ATTR.search(attrs) or REJECT_TITLE.search(attrs):
+            continue
+        # Price before capacity (skip unsellable / unpriced rows first).
+        price = int(v.get('display_price') or v.get('price') or 0)
+        if not price or price < 80_000 or price > 25_000_000 or not in_stock:
             continue
         cap = parse_capacity(attrs)
-        price = int(v.get('display_price') or v.get('price') or 0)
-        if not cap or not price or price < 80_000 or price > 25_000_000 or not in_stock:
+        if not cap:
             continue
         offers.append(
             {
