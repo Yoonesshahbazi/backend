@@ -4,7 +4,9 @@ from apps.common.services_blog import reformat_existing_posts
 
 
 class Command(BaseCommand):
-    help = 'Reformat blog posts: clean source from titles + ZoomG-style body HTML'
+    help = (
+        'Reformat blog posts: Gen Z UX voice + clean source from titles + ZoomG body HTML'
+    )
 
     def add_arguments(self, parser):
         parser.add_argument('--limit', type=int, default=200)

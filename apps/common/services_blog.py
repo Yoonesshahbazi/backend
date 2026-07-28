@@ -78,6 +78,23 @@ def translate_to_fa(text: str, *, max_chars: int = 4500) -> str:
         return chunk
 
 
+def localize_blog_fa(
+    text: str,
+    *,
+    kind: str = 'body',
+    max_chars: int = 4500,
+    already_fa: bool = False,
+) -> str:
+    """Translate (optional) then rewrite into Gen Z UX-writing Persian."""
+    from apps.common.blog_voice import rewrite_fa_genz_ux
+
+    raw = (text or '').strip()
+    if not raw:
+        return ''
+    fa = raw if already_fa else translate_to_fa(raw, max_chars=max_chars)
+    return rewrite_fa_genz_ux(fa, kind=kind)  # type: ignore[arg-type]
+
+
 # Site names that must never remain inside titles (source goes to footer only).
 _SOURCE_NAME_RE = re.compile(
     r'(?:'
@@ -167,7 +184,7 @@ def _escape_html(s: str) -> str:
 
 
 def format_zoomg_article(title_fa: str, body_fa: str) -> tuple[str, str, str]:
-    """Build ZoomG-like lead + HTML body from translated plain text.
+    """Build ZoomG-like lead + HTML body from Gen Z UX-written plain text.
 
     Returns (clean_title, excerpt/lead, body_html).
     """
@@ -384,10 +401,15 @@ def ingest_item(site: TrustedSite, item: dict[str, Any]) -> BlogPost | None:
     if image:
         image = persist_remote_cover(image)
 
-    title_fa = clean_title_of_source(translate_to_fa(title_raw, max_chars=400), site)
+    title_fa = clean_title_of_source(
+        localize_blog_fa(title_raw, kind='title', max_chars=400),
+        site,
+    )
     time.sleep(0.35)
-    # Translate body first, then derive ZoomG lead from it
-    body_plain_fa = translate_to_fa(body_text or summary, max_chars=4500)
+    # Translate + Gen Z UX rewrite, then derive ZoomG lead from it
+    body_plain_fa = localize_blog_fa(
+        body_text or summary, kind='body', max_chars=4500
+    )
     time.sleep(0.25)
     title_fa, excerpt_fa, body_structured = format_zoomg_article(
         title_fa or title_raw, body_plain_fa or summary
@@ -428,17 +450,32 @@ def reformat_existing_posts(
         site = post.trusted_site
         title_src = post.title or post.title_fa
         if retranslate and post.body:
-            plain = translate_to_fa(post.body[:4500], max_chars=4500)
+            plain = localize_blog_fa(post.body[:4500], kind='body', max_chars=4500)
             time.sleep(0.3)
             title_fa = clean_title_of_source(
-                translate_to_fa(clean_title_of_source(title_src, site), max_chars=400),
+                localize_blog_fa(
+                    clean_title_of_source(title_src, site),
+                    kind='title',
+                    max_chars=400,
+                ),
                 site,
             )
             time.sleep(0.2)
         else:
-            # Strip HTML to re-structure
-            plain = _strip_html(post.body_fa) or post.excerpt_fa or post.body or ''
-            title_fa = clean_title_of_source(post.title_fa or title_src, site)
+            # Strip HTML, then re-voice for Gen Z UX writing
+            plain = localize_blog_fa(
+                _strip_html(post.body_fa) or post.excerpt_fa or post.body or '',
+                kind='body',
+                already_fa=True,
+            )
+            title_fa = clean_title_of_source(
+                localize_blog_fa(
+                    post.title_fa or title_src,
+                    kind='title',
+                    already_fa=True,
+                ),
+                site,
+            )
 
         title_fa, excerpt_fa, body_html = format_zoomg_article(title_fa, plain)
         post.title_fa = title_fa[:400]
