@@ -75,8 +75,38 @@ class CoverTitleGateTests(SimpleTestCase):
             collection_mismatch('Mafia Definitive Edition', 'Mafia Trilogy'),
             'edition_collection candidate_is_pack',
         )
+        self.assertEqual(
+            collection_mismatch(
+                'Crash Bandicoot Crash Team Racing',
+                'Crash Bandicoot N. Sane Trilogy',
+            ),
+            'edition_collection candidate_is_pack',
+        )
+
+    def test_rejects_non_game_store_entries(self):
+        self.assertEqual(
+            collection_mismatch('Uncharted 4', 'Uncharted 4 Soundtrack'),
+            'edition_non_game candidate',
+        )
+        self.assertTrue(cover_title_reason('Control', 'Control Demo'))
+
+    def test_cross_gen_bundle_is_an_edition_not_a_pack(self):
+        self.assertIsNone(
+            collection_mismatch(
+                'Call of Duty Modern Warfare III Cross-Gen Bundle',
+                'Call of Duty®: Modern Warfare® III',
+            )
+        )
         self.assertTrue(
-            cover_title_reason('Uncharted 4', 'Uncharted 4 Soundtrack')
+            cover_title_ok(
+                'Call of Duty Modern Warfare III Cross-Gen Bundle',
+                'Call of Duty®: Modern Warfare® III',
+            )
+        )
+
+    def test_full_dlc_edition_keeps_base_game_art(self):
+        self.assertTrue(
+            cover_title_ok('Mortal Kombat 11 Ultimate Full DLC', 'Mortal Kombat 11')
         )
 
     def test_rejects_remaster_art_for_base_game(self):

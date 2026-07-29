@@ -30,23 +30,32 @@ BLANK_STDDEV = 3.0       # near-uniform image = placeholder
 COVER_MAX_EDGE = 900
 COVER_WEBP_QUALITY = 82
 
-# Art that belongs to a different SKU than the catalog game
-_COLLECTION_RE = re.compile(
-    r'\b(trilogy|triple\s*pack|collection|compilation|anthology|'
-    r'bundle|double\s*pack|franchise\s*pack|season\s*pass|'
-    r'expansion|dlc|add\s*-?\s*on|soundtrack|\bost\b|artbook|'
-    r'demo|beta|trial|toolkit|upgrade\s*pack)\b',
+# Multi-game packs — art must not cross between a pack and a single game
+_PACK_RE = re.compile(
+    r'\b(trilogy|collection|compilation|anthology|'
+    r'double\s*pack|triple\s*pack|franchise\s*pack|\d\s*in\s*1)\b',
+    re.I,
+)
+# "Cross-Gen / Family / Deluxe Bundle" is an edition of one game, not a pack
+_SAFE_BUNDLE_RE = re.compile(
+    r'\b(cross\s*-?\s*gen|family|deluxe|digital|standard|ultimate|premium)\s+bundle\b',
+    re.I,
+)
+_BUNDLE_RE = re.compile(r'\bbundle\b', re.I)
+# Store entries that are not the game itself (candidate-side reject)
+_NON_GAME_RE = re.compile(
+    r'\b(soundtrack|\bost\b|art\s*book|artbook|season\s*pass|expansion\s*pass|'
+    r'dlc\s*pack|add\s*-?\s*on|demo|beta|trial|toolkit|upgrade\s*pack)\b',
     re.I,
 )
 # Remaster/remake are different products from the original release
 _REMASTER_RE = re.compile(r'\b(remaster(ed)?|remake|reloaded|resynced|redux)\b', re.I)
-# Edition words that describe the SAME game (safe to differ)
-_SAFE_EDITION_RE = re.compile(
-    r'\b(standard|deluxe|digital\s*deluxe|ultimate(?:\s*plus)?|gold|premium|'
-    r'complete|definitive|champions|legacy|vault|cross\s*-?\s*gen|'
-    r'game\s*of\s*the\s*year|goty|edition|bundle\s*edition)\b',
-    re.I,
-)
+
+
+def _is_pack(title: str) -> bool:
+    if _PACK_RE.search(title):
+        return True
+    return bool(_BUNDLE_RE.search(title)) and not _SAFE_BUNDLE_RE.search(title)
 
 
 @dataclass
@@ -76,11 +85,14 @@ def collection_mismatch(game_title: str, candidate_title: str) -> Optional[str]:
     if not g or not c:
         return None
 
-    g_coll = bool(_COLLECTION_RE.search(g))
-    c_coll = bool(_COLLECTION_RE.search(c))
-    if c_coll and not g_coll:
+    if _NON_GAME_RE.search(c) and not _NON_GAME_RE.search(g):
+        return 'edition_non_game candidate'
+
+    g_pack = _is_pack(g)
+    c_pack = _is_pack(c)
+    if c_pack and not g_pack:
         return 'edition_collection candidate_is_pack'
-    if g_coll and not c_coll:
+    if g_pack and not c_pack:
         return 'edition_collection game_is_pack'
 
     g_rem = bool(_REMASTER_RE.search(g))
