@@ -95,7 +95,8 @@ _NAMED_EDITIONS = [
     (r'god\s*of\s*war|خدای\s*جنگ', 'godofwar'),
     (r'last\s*of\s*us|آخرین\s*بازمانده', 'lastofus'),
     (r'horizon|هورایزن', 'horizon'),
-    (r'fc|fifa|فیفا', 'fc'),
+    # Word-boundary so UFC / RFC do not match as EA FC
+    (r'(?<![a-z])(?:ea\s+sports\s+)?fc(?![a-z])|(?<![a-z])fifa(?![a-z])|فیفا', 'fc'),
     (r'halo|هیلو', 'halo'),
     (r'forza|فورزا', 'forza'),
     (r'gears|گیرز', 'gears'),
@@ -220,11 +221,23 @@ def has_capacity_signal(title: str = '') -> bool:
 
 def extract_console_signals(title: str) -> set[str]:
     """Explicit console tokens in a product/page title (empty = unknown)."""
+    raw = decode_html(title or '').lower()
     n = normalize(title)
     found: set[str] = set()
+    # Cross-gen shorthand before normalize eats '&' (ps4&5, ps4/5, ps4 و 5)
+    if re.search(
+        r'ps4\s*[&/]\s*5|ps4\s*&\s*ps5|ps4\s*/\s*ps5|ps4\s*و\s*(?:ps)?5|'
+        r'ps4\s*and\s*ps5|ps4\s*&\s*5',
+        raw,
+        re.I,
+    ):
+        found.update({'ps4', 'ps5'})
     for pat, key in _CONSOLE_PATTERNS:
         if re.search(pat, n, re.I):
             found.add(key)
+    # After normalize, "ps4&5" becomes "ps4 5"
+    if re.search(r'(?<![a-z])ps4\s+5(?!\d)', n):
+        found.update({'ps4', 'ps5'})
     return found
 
 
@@ -307,7 +320,7 @@ def extract_version_fingerprint(title: str) -> dict[str, Any]:
     sports_years = _sports_2k_years(n_ver)
     numbers.update(sports_years)
 
-    # Number immediately after named edition (Black Ops 2, FC 27, …)
+    # Number immediately after named edition (Black Ops 2, FC 27, Ops7, …)
     edition_nums: dict[str, set[str]] = {}
     for pat, key in _NAMED_EDITIONS:
         for m in re.finditer(
@@ -317,7 +330,18 @@ def extract_version_fingerprint(title: str) -> dict[str, Any]:
             edition_nums.setdefault(key, set())
             tok = m.group(1)
             edition_nums[key].add(_ROMAN.get(tok, tok.lstrip('0') or '0'))
+        # Number immediately BEFORE edition (25 EA Sports FC, 25 FIFA)
+        for m in re.finditer(
+            rf'(?<![a-z0-9])([0-9]{{1,2}}|ii|iii|iv|v|vi|vii|viii)\s+(?:{pat})\b',
+            n_ver,
+        ):
+            edition_nums.setdefault(key, set())
+            tok = m.group(1)
+            edition_nums[key].add(_ROMAN.get(tok, tok.lstrip('0') or '0'))
 
+    # Glued sequel digits missed by free-number scan (ops7 → also in numbers)
+    for key, vals in edition_nums.items():
+        numbers.update(vals)
     # Attach 2Kyy to sports franchises present in the title
     if sports_years:
         for ed in editions:
@@ -380,20 +404,37 @@ def version_mismatch(game_title: str, product_title: str) -> str | None:
             return f'edition:{ed} game={sorted(g_nums)} product={sorted(p_nums)}'
         if g_ed and p_ed and g_ed != p_ed:
             return f'edition_num:{ed} game={sorted(g_ed)} product={sorted(p_ed)}'
-        # Asymmetric sequel: numbered game must not match unnumbered sibling SKU
+        # Asymmetric sequel — allow free numbers on the other side to satisfy
         if g_ed and not p_ed:
-            return f'edition_missing:{ed} game={sorted(g_ed)} product=none'
+            if not p_nums or g_ed.isdisjoint(p_nums):
+                return f'edition_missing:{ed} game={sorted(g_ed)} product=none'
         if p_ed and not g_ed:
-            return f'edition_extra:{ed} game=none product={sorted(p_ed)}'
+            if not g_nums or p_ed.isdisjoint(g_nums):
+                return f'edition_extra:{ed} game=none product={sorted(p_ed)}'
 
-    game_fc = re.search(r'(?:fc|fifa|فیفا)\s*(\d{2})\b', g['normalized'])
-    title_fc = re.search(r'(?:fc|fifa|فیفا)\s*(\d{2})\b', p['normalized'])
-    if game_fc and title_fc and game_fc.group(1) != title_fc.group(1):
-        return f'fc_year game={game_fc.group(1)} product={title_fc.group(1)}'
-    if game_fc and not title_fc and 'fc' in shared:
-        return f'fc_year_missing game={game_fc.group(1)}'
-    if title_fc and not game_fc and 'fc' in shared:
-        return f'fc_year_extra product={title_fc.group(1)}'
+    def _fc_year(normalized: str) -> str | None:
+        m = re.search(
+            r'(?:(?<![a-z])(?:ea\s+sports\s+)?fc(?![a-z])|(?<![a-z])fifa(?![a-z])|فیفا)'
+            r'\s*(\d{2})\b',
+            normalized,
+        )
+        if m:
+            return m.group(1)
+        m = re.search(
+            r'(?<![a-z0-9])(\d{2})\s+'
+            r'(?:(?<![a-z])(?:ea\s+sports\s+)?fc(?![a-z])|(?<![a-z])fifa(?![a-z])|فیفا)',
+            normalized,
+        )
+        return m.group(1) if m else None
+
+    g_fc_y = _fc_year(g['normalized'])
+    p_fc_y = _fc_year(p['normalized'])
+    if g_fc_y and p_fc_y and g_fc_y != p_fc_y:
+        return f'fc_year game={g_fc_y} product={p_fc_y}'
+    if g_fc_y and not p_fc_y and 'fc' in shared:
+        return f'fc_year_missing game={g_fc_y}'
+    if p_fc_y and not g_fc_y and 'fc' in shared:
+        return f'fc_year_extra product={p_fc_y}'
 
     g_sy = set(g.get('sports_years') or [])
     p_sy = set(p.get('sports_years') or [])
@@ -408,14 +449,25 @@ def version_mismatch(game_title: str, product_title: str) -> str | None:
     p_seq = _short_seq(p['numbers'])
     if shared and g_seq and p_seq and g_seq.isdisjoint(p_seq):
         return f'franchise_version game={sorted(g_seq)} product={sorted(p_seq)}'
-    # Shared franchise, game has short sequel digits, product has none
+    # Shared franchise, game has short sequel digits, product has none —
+    # skip when a shared edition already has aligning edition_nums (Ops7 glue).
     if shared and g_seq and not p_seq:
-        # Only when those digits are edition-linked or clearly a sequel (1–20)
-        linked = set()
+        aligned = False
         for ed in shared:
-            linked |= _short_seq(g['edition_nums'].get(ed) or [])
-        if linked or any(n.isdigit() and 1 <= int(n) <= 20 for n in g_seq):
-            return f'franchise_version_missing game={sorted(g_seq)} product=none'
+            g_ed = _short_seq(g['edition_nums'].get(ed) or [])
+            p_ed = _short_seq(p['edition_nums'].get(ed) or [])
+            if g_ed and p_ed and not g_ed.isdisjoint(p_ed):
+                aligned = True
+                break
+            if g_ed and p_seq and not g_ed.isdisjoint(p_seq):
+                aligned = True
+                break
+        if not aligned:
+            linked = set()
+            for ed in shared:
+                linked |= _short_seq(g['edition_nums'].get(ed) or [])
+            if linked or any(n.isdigit() and 1 <= int(n) <= 20 for n in g_seq):
+                return f'franchise_version_missing game={sorted(g_seq)} product=none'
 
     return None
 

@@ -104,6 +104,14 @@ class MatchingHelperTests(SimpleTestCase):
             )
         )
 
+    def test_black_ops_glued_number_accepted(self):
+        self.assertIsNone(
+            version_mismatch(
+                'Call of Duty Black Ops 7',
+                'اکانت قانونی Call Of Duty Black Ops7 برای PS5',
+            )
+        )
+
     def test_black_ops_vs_cold_war(self):
         self.assertTrue(
             version_mismatch(
@@ -121,6 +129,36 @@ class MatchingHelperTests(SimpleTestCase):
             version_mismatch(
                 'Call of Duty Black Ops 7',
                 'اکانت قانونی Call of Duty Black Ops 7 ظرفیت 2',
+            )
+        )
+
+    def test_ufc_not_treated_as_ea_fc(self):
+        # Must not share the FC edition key (UFC ≠ EA FC)
+        self.assertIsNone(
+            version_mismatch(
+                'EA Sports FC 27',
+                'اکانت قانونی EA Sports UFC 5 برای PS5',
+            )
+        )
+        self.assertIsNone(
+            version_mismatch(
+                'EA Sports FC 25',
+                'اکانت قانونی 25 EA SPORTS FC استاندارد ظرفیت 3',
+            )
+        )
+
+    def test_ps4_and_5_not_ps4_only(self):
+        from apps.marketplace.scraper.matching import console_mismatch
+
+        game = SimpleNamespace(
+            id='ps-tlou',
+            title='The Last of Us Part I',
+            console='playstation',
+            platforms=['ps5'],
+        )
+        self.assertIsNone(
+            console_mismatch(
+                game, 'اکانت قانونی The Last Of Us Part 1 Remastered ps4&5'
             )
         )
 
