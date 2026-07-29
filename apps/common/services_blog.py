@@ -50,6 +50,21 @@ def _strip_html(html: str = '') -> str:
     return re.sub(r'\s+', ' ', text).strip()
 
 
+def _article_source_text(html: str = '') -> str:
+    """Preserve source paragraphs/headings for the editorial rewrite model."""
+    text = re.sub(r'(?is)<script[^>]*>.*?</script>', ' ', html or '')
+    text = re.sub(r'(?is)<style[^>]*>.*?</style>', ' ', text)
+    text = re.sub(r'(?is)<h[1-3][^>]*>', '\n\n## ', text)
+    text = re.sub(r'(?is)</h[1-3]>', '\n\n', text)
+    text = re.sub(r'(?is)<(?:p|div|section|article|blockquote)[^>]*>', '\n\n', text)
+    text = re.sub(r'(?is)</(?:p|div|section|article|blockquote)>', '\n\n', text)
+    text = re.sub(r'(?is)<br\s*/?>', '\n', text)
+    text = re.sub(r'(?s)<[^>]+>', ' ', text)
+    text = unescape(text)
+    lines = [re.sub(r'[ \t]+', ' ', line).strip() for line in text.splitlines()]
+    return '\n\n'.join(line for line in lines if line)
+
+
 def _first_image(html: str = '', base: str = '') -> str:
     if not html:
         return ''
@@ -85,12 +100,19 @@ def localize_blog_fa(
     max_chars: int = 4500,
     already_fa: bool = False,
 ) -> str:
-    """Translate (optional) then rewrite into Gen Z UX-writing Persian."""
-    from apps.common.blog_voice import rewrite_fa_genz_ux
+    """Translate/rewrite into Coremega's approved Persian editorial voice."""
+    from apps.common.blog_voice import (
+        is_llm_voice_configured,
+        rewrite_fa_genz_ux,
+    )
 
     raw = (text or '').strip()
     if not raw:
         return ''
+    # A configured editorial model can translate and rewrite from the original
+    # in one pass, avoiding artifacts introduced by machine translation.
+    if not already_fa and is_llm_voice_configured():
+        return rewrite_fa_genz_ux(raw[:max_chars], kind=kind)  # type: ignore[arg-type]
     fa = raw if already_fa else translate_to_fa(raw, max_chars=max_chars)
     return rewrite_fa_genz_ux(fa, kind=kind)  # type: ignore[arg-type]
 
@@ -135,30 +157,48 @@ def clean_title_of_source(title: str = '', site: TrustedSite | None = None) -> s
 
 
 def _split_paragraphs(text: str) -> list[str]:
+    """Split voice-rewritten plain text into short ZoomG paragraphs.
+
+    When the rewriter already used newlines, keep those breaks (short natural
+    paras). Otherwise group sentences lightly — never rebuild newsroom walls.
+    """
     raw = (text or '').strip()
     if not raw:
         return []
-    # Prefer existing newlines; else split on sentence groups
+    # Prefer existing newlines from Gen Z rewrite; keep them short.
     if '\n' in raw:
-        parts = re.split(r'\n+', raw)
-    else:
-        parts = re.split(r'(?<=[.!?؟۔])\s+', raw)
+        parts = [p.strip() for p in re.split(r'\n+', raw) if p.strip()]
+        out: list[str] = []
+        for p in parts:
+            if len(p) > 420:
+                while len(p) > 420:
+                    cut = p.rfind(' ', 0, 420)
+                    if cut < 120:
+                        cut = 420
+                    out.append(p[:cut].strip())
+                    p = p[cut:].strip()
+                if p:
+                    out.append(p)
+            else:
+                out.append(p)
+        return out
+
+    parts = re.split(r'(?<=[.!?؟۔])\s+', raw)
     out = []
     buf = ''
     for p in parts:
         p = p.strip()
         if not p:
             continue
-        if len(buf) + len(p) < 220 and buf:
+        if len(buf) + len(p) < 160 and buf:
             buf = f'{buf} {p}'
-            if len(buf) >= 140:
+            if len(buf) >= 100:
                 out.append(buf)
                 buf = ''
         else:
             if buf:
                 out.append(buf)
             if len(p) > 420:
-                # hard wrap long blobs
                 while len(p) > 420:
                     cut = p.rfind(' ', 0, 420)
                     if cut < 120:
@@ -199,6 +239,11 @@ def format_zoomg_article(title_fa: str, body_fa: str) -> tuple[str, str, str]:
     # Mid-section headings every ~3 paragraphs (listicle / long news feel like ZoomG)
     chunks: list[str] = [f'<p class="blog-lead">{_escape_html(lead)}</p>']
     for i, p in enumerate(rest):
+        if p.startswith('## '):
+            heading = p[3:].strip()
+            if heading:
+                chunks.append(f'<h2 class="blog-h2">{_escape_html(heading)}</h2>')
+            continue
         # Lightweight section break for longer pieces
         if i > 0 and i % 3 == 0 and len(p) < 90 and not p.endswith(('.', '!', '?', '۔', '؟')):
             chunks.append(f'<h2 class="blog-h2">{_escape_html(p)}</h2>')
@@ -396,7 +441,7 @@ def ingest_item(site: TrustedSite, item: dict[str, Any]) -> BlogPost | None:
     title_raw = clean_title_of_source((item.get('title') or '').strip(), site)
     summary = (item.get('summary') or '').strip()
     body_html = item.get('body_html') or ''
-    body_text = _strip_html(body_html)[:4500] or summary
+    body_text = _article_source_text(body_html)[:4500] or summary
     image = (item.get('image') or '').strip()
     if image:
         image = persist_remote_cover(image)
@@ -439,18 +484,34 @@ def reformat_existing_posts(
     persist_covers: bool = True,
     log=None,
 ) -> dict:
-    """Clean titles + rebuild ZoomG body HTML for already-published posts."""
+    """Re-voice crawled posts into Gen Z gaming Persian + ZoomG HTML.
+
+    Original Coremega SEO pillar/campaign posts
+    (`source_url` starting with ``https://coremega.ir/original/``) are never altered.
+    When an English ``body`` exists, prefer translate+rewrite from that source
+    (higher quality than re-voicing already-rewritten FA). ``retranslate=True``
+    forces the English path even for short bodies.
+    """
+    from apps.common.seo_blog_posts import ORIGINAL_SOURCE_PREFIX
+
     emit = log or (lambda msg: logger.info(msg))
+    seo_excluded = BlogPost.objects.filter(
+        source_url__startswith=ORIGINAL_SOURCE_PREFIX
+    ).count()
     qs = list(
-        BlogPost.objects.select_related('trusted_site').order_by('-crawled_at')[:limit]
+        BlogPost.objects.exclude(source_url__startswith=ORIGINAL_SOURCE_PREFIX)
+        .select_related('trusted_site')
+        .order_by('-crawled_at')[:limit]
     )
     updated = 0
     covers = 0
     for post in qs:
         site = post.trusted_site
         title_src = post.title or post.title_fa
-        if retranslate and post.body:
-            plain = localize_blog_fa(post.body[:4500], kind='body', max_chars=4500)
+        body_en = (post.body or '').strip()
+        use_english = bool(body_en) and (retranslate or len(body_en) >= 60)
+        if use_english:
+            plain = localize_blog_fa(body_en[:4500], kind='body', max_chars=4500)
             time.sleep(0.3)
             title_fa = clean_title_of_source(
                 localize_blog_fa(
@@ -462,9 +523,9 @@ def reformat_existing_posts(
             )
             time.sleep(0.2)
         else:
-            # Strip HTML, then re-voice for Gen Z UX writing
+            # Strip HTML, then re-voice existing Persian
             plain = localize_blog_fa(
-                _strip_html(post.body_fa) or post.excerpt_fa or post.body or '',
+                _strip_html(post.body_fa) or post.excerpt_fa or body_en,
                 kind='body',
                 already_fa=True,
             )
@@ -506,7 +567,11 @@ def reformat_existing_posts(
         post.save(update_fields=fields)
         updated += 1
         emit(f'  ✓ reformatted {post.slug}')
-    return {'updated': updated, 'covers_persisted': covers}
+    return {
+        'updated': updated,
+        'covers_persisted': covers,
+        'seo_excluded': seo_excluded,
+    }
 
 
 def _parse_date(value: str | None):

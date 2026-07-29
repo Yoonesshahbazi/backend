@@ -212,16 +212,20 @@ class GameDetailView(generics.RetrieveAPIView):
 
 
 class BannerListView(views.APIView):
-    """Homepage carousel: active sponsor ads (package C), else featured game banners."""
+    """Homepage carousel: campaigns first, then sponsors (or featured games)."""
 
     permission_classes = [permissions.AllowAny]
 
     def get(self, request):
+        from apps.catalog.campaign_banners import HOME_CAMPAIGN_BANNERS
         from apps.marketplace.services_sponsor import live_sponsor_ads_qs
 
+        campaigns = BannerSerializer(HOME_CAMPAIGN_BANNERS, many=True).data
         ads = live_sponsor_ads_qs()
         if ads.exists():
-            return response.Response(SponsorAdPublicSerializer(ads, many=True).data)
+            return response.Response(
+                list(campaigns) + list(SponsorAdPublicSerializer(ads, many=True).data)
+            )
 
         # Banners feed the online storefront
         games = catalog_ordered(
@@ -246,4 +250,6 @@ class BannerListView(views.APIView):
                     'score': g.score,
                 }
             )
-        return response.Response(BannerSerializer(data, many=True).data)
+        return response.Response(
+            list(campaigns) + list(BannerSerializer(data, many=True).data)
+        )

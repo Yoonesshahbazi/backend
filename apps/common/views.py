@@ -37,8 +37,11 @@ class BlogPostListView(generics.ListAPIView):
     authentication_classes = []
 
     def get_queryset(self):
+        from apps.common.seo_blog_posts import SEO_CAMPAIGN_SLUGS
+
         return (
             BlogPost.objects.filter(is_published=True)
+            .exclude(slug__in=SEO_CAMPAIGN_SLUGS)
             .select_related('trusted_site')
             .order_by('-published_at', '-crawled_at')
         )

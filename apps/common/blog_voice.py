@@ -1,4 +1,4 @@
-"""Gen Z / UX-writing voice for crawled blog copy (Persian).
+"""Gen Z gaming voice for crawled blog copy (Persian).
 
 Pipeline: crawl → Google translate → rewrite_fa_genz_ux → ZoomG HTML.
 
@@ -27,16 +27,19 @@ _COLLOQUIAL_REPLACEMENTS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r'خاطرنشان\s+کرد'), 'گفت'),
     (re.compile(r'اظهار\s+داشت'), 'گفت'),
     (re.compile(r'عنوان\s+کرد'), 'گفت'),
+    (re.compile(r'گفتنی\s+است\s+که'), 'نکته اینه که'),
+    (re.compile(r'لازم\s+به\s+یادآوری\s+است\s+که'), 'یادت باشه که'),
     (re.compile(r'در\s+صورتی\s+که'), 'اگه'),
     (re.compile(r'چنانچه'), 'اگه'),
     (re.compile(r'به\s+منظورِ?'), 'برای'),
-    (re.compile(r'علاوه\s+بر\s+این'), 'راستی'),
+    (re.compile(r'علاوه\s+بر\s+این'), 'ضمناً'),
     (re.compile(r'از\s+سوی\s+دیگر'), 'از اون طرف'),
     (re.compile(r'قابل\s+ذکر\s+است\s+که'), 'نکته اینه که'),
     (re.compile(r'شایان\s+ذکر\s+است\s+که'), 'نکته اینه که'),
     (re.compile(r'لازم\s+به\s+ذکر\s+است\s+که'), 'باید بدونید که'),
     (re.compile(r'لازم\s+به\s+توضیح\s+است\s+که'), 'خلاصه اینکه'),
     (re.compile(r'بر\s+اساس\s+گزارش'), 'طبق گزارش'),
+    (re.compile(r'به\s+گزارش'), 'طبق گزارش'),
     (re.compile(r'طبق\s+اعلام'), 'به گفته'),
     (re.compile(r'انتشار\s+یافت'), 'منتشر شد'),
     (re.compile(r'عرضه\s+خواهد\s+شد'), 'می‌آد'),
@@ -44,7 +47,7 @@ _COLLOQUIAL_REPLACEMENTS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r'در\s+دسترس\s+قرار\s+می‌گیرد'), 'می‌تونی گیرش بیاری'),
     (re.compile(r'کاربران'), 'گیمرها'),
     (re.compile(r'مخاطبان'), 'گیمرها'),
-    (re.compile(r'علاقه‌مندان'), 'فن‌ها'),
+    (re.compile(r'علاقه‌مندان'), 'طرفدارها'),
     (re.compile(r'عناوین\s+بازی'), 'بازی‌ها'),
     (re.compile(r'عنوان\s+بازی'), 'بازی'),
     (re.compile(r'پلتفرم‌ها'), 'کنسول‌ها و PC'),
@@ -84,18 +87,62 @@ _COLLOQUIAL_REPLACEMENTS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r'لطفاً?\s*'), ''),
 ]
 
-_VOICE_SYSTEM = """تو نویسندهٔ UX writing بلاگ Coremega هستی.
-پرسونای مخاطب: نسل Z گیمر ایرانی (حدود ۱۶–۲۸ سال) که می‌خواد خبر بازی رو سریع و خودمونی بفهمه.
+_VOICE_SYSTEM = """تو دبیر ارشد فارسی بلاگ گیمینگ Coremega هستی.
+مخاطب: گیمر ایرانی نسل Z (حدود ۱۶–۲۸ سال).
 
-قواعد:
-- فارسی محاوره‌ای، کوتاه، شفاف؛ مستقیم با «تو» حرف بزن
-- لحن رسمی خبرگزاری، کلمات سنگین اداری و ترجمه‌ماشینی رو حذف کن
-- واقعیت‌های خبر (اسم بازی، تاریخ، عدد، پلتفرم، نقل‌قول) رو عوض نکن و دروغ نساز
-- ایموجی نگذار؛ هشتگ نگذار؛ کلیک‌بیت ننویس
-- اسلنگ اجباری و لوس («داغون»، «ترند خیلی خفن!!!») استفاده نکن
-- جمله‌ها کوتاه؛ پاراگراف‌ها کوتاه؛ اول فایده/نکته، بعد جزئیات
-- فقط متن بازنویسی‌شده را برگردان، بدون توضیح اضافه
+متن مبدأ ممکن است انگلیسی یا فارسی باشد. خروجی همیشه فارسی و باید مثل یک
+مقالهٔ واقعی مجلهٔ گیمینگ باشد — نه پاسخ چت‌بات، نه بریف سئو، نه ترجمهٔ
+لفظ‌به‌لفظ، نه کپشن شبکه اجتماعی و نه خبرگزاری خشک.
+
+قواعد سخت:
+- فارسی روان، امروزی، طبیعی و بالغ؛ صمیمی اما حرفه‌ای. مخاطب را فقط جایی
+  مستقیم خطاب کن که طبیعی باشد
+- اسلنگ اجباری/لوس («داغون»، «ترند خیلی خفن!!!»)، کلیک‌بیت، ایموجی و هشتگ ممنوع
+- با لید جذاب و مفید شروع کن؛ بعد پاراگراف‌های کوتاه (هر پاراگراف یک ایده)
+- زمینه بده: چه اتفاقی افتاده، چرا برای گیمر مهم است، بعد جزئیات
+- برای متن بلند فقط تیترهای میانیِ واقعاً مفید بنویس؛ تیتر میانی را در یک خط
+  جدا با «## » شروع کن. HTML یا Markdown دیگری ننویس
+- واقعیت‌ها (اسم بازی، تاریخ، عدد، پلتفرم، نقل‌قول، نام منبع) را دقیق نگه دار؛ هیچ واقعیتی اختراع نکن
+- اگر منبع/نقل‌قول در متن هست حفظش کن؛ منبع را از تیتر ننویس
+- اگر اطلاعات منبع کم است، متن را کوتاه نگه دار و برای پُرکردن مقاله چیزی نساز
+- فقط متن نهایی را برگردان؛ بدون مقدمه، بدون «بازنویسی:»، بدون توضیح اضافه
 """
+
+_KIND_HINTS = {
+    'title': (
+        'این تیتر است. کوتاه، گیرا، طبیعی؛ بدون کلیک‌بیت، بدون علامت زیاد، '
+        'بدون نام سایت منبع.'
+    ),
+    'excerpt': (
+        'این لید/خلاصه است. حداکثر ۲ جملهٔ روان و جذاب که نکتهٔ اصلی و اهمیت '
+        'خبر را بگوید؛ نه خلاصهٔ اداری و نه کلیک‌بیت.'
+    ),
+    'body': (
+        'این بدنهٔ مطلب است. با همان ساختار مورد توافق بنویس: لید جذاب، '
+        'پاراگراف‌های کوتاه، زمینهٔ مفید و تیترهای میانی با «## » فقط وقتی '
+        'به خواندن کمک می‌کنند. دیوار متن نساز.'
+    ),
+}
+
+_LLM_ARTIFACT_PREFIX = re.compile(
+    r'^(?:'
+    r'(?:sure|of course|here(?:\'s| is))[,!]?\s+'
+    r'|(?:the\s+)?(?:rewritten|revised)\s+(?:version|text|article)\s*[:：\-–—]?\s*'
+    r'|(?:بازنویسی(?:\s*شده)?|نسخهٔ?\s*بازنویسی(?:\s*شده)?|متن\s*بازنویسی(?:\s*شده)?|'
+    r'نسخهٔ?\s*جدید|این\s*نسخه)\s*[:：\-–—]?\s*'
+    r')',
+    re.I,
+)
+
+_LLM_ARTIFACT_SUFFIX = re.compile(
+    r'\n*(?:'
+    r'امیدوارم[^\n]*|'
+    r'اگر سوالی[^\n]*|'
+    r'let me know[^\n]*|'
+    r'hope (?:this|that) helps[^\n]*'
+    r')\s*$',
+    re.I,
+)
 
 
 def _apply_colloquial_map(text: str) -> str:
@@ -107,10 +154,45 @@ def _apply_colloquial_map(text: str) -> str:
     return out.strip()
 
 
+def strip_llm_artifacts(text: str) -> str:
+    """Remove chat/prompt wrappers so output reads like article copy."""
+    t = (text or '').strip()
+    if not t:
+        return ''
+    fenced = re.match(r'^```(?:\w+)?\s*\n?(.*?)\n?```(?:\s|$)(.*)$', t, re.S)
+    if fenced:
+        t = (fenced.group(1) or '').strip()
+        trailing = (fenced.group(2) or '').strip()
+        if trailing:
+            t = f'{t}\n{trailing}'.strip()
+    else:
+        t = re.sub(r'^```(?:\w+)?\s*', '', t)
+        t = re.sub(r'\s*```\s*', '\n', t).strip()
+    if '<' in t and '>' in t:
+        t = re.sub(r'(?is)<script[^>]*>.*?</script>', ' ', t)
+        t = re.sub(r'(?is)<style[^>]*>.*?</style>', ' ', t)
+        t = re.sub(r'(?s)<[^>]+>', ' ', t)
+        t = re.sub(r'[ \t]+\n', '\n', t)
+        t = re.sub(r'[ \t]{2,}', ' ', t)
+    # Prefix may sit on the first line only
+    first, _, rest = t.partition('\n')
+    first = _LLM_ARTIFACT_PREFIX.sub('', first).strip()
+    t = f'{first}\n{rest}'.strip() if rest else first
+    t = _LLM_ARTIFACT_SUFFIX.sub('', t).strip()
+    if len(t) >= 2 and (
+        (t[0] == '«' and t[-1] == '»')
+        or (t[0] == '"' and t[-1] == '"')
+        or (t[0] == "'" and t[-1] == "'")
+    ):
+        t = t[1:-1].strip()
+    return t.strip()
+
+
 def _punch_up_title(title: str) -> str:
     t = (title or '').strip()
     if not t:
         return ''
+    t = strip_llm_artifacts(t)
     t = _apply_colloquial_map(t)
     # Drop stiff news prefixes
     t = re.sub(
@@ -159,6 +241,28 @@ def _shorten_sentences(text: str, *, max_sentence: int = 160) -> str:
     return ' '.join(out)
 
 
+def _voice_paragraph(text: str, *, is_lead: bool = False) -> str:
+    p = _apply_colloquial_map(text)
+    p = _shorten_sentences(p)
+    if is_lead:
+        p = re.sub(
+            r'^(?:در\s+این\s+(?:خبر|گزارش|مقاله)[,،]?\s*)',
+            '',
+            p,
+        )
+        p = re.sub(
+            r'^(?:طبق\s+این\s+(?:خبر|گزارش)[,،]?\s*)',
+            '',
+            p,
+        )
+    return p.strip()
+
+
+def is_llm_voice_configured() -> bool:
+    """Whether crawler can use the configured editorial language model."""
+    return bool((os.environ.get('BLOG_VOICE_API_KEY') or '').strip())
+
+
 def _llm_rewrite(text: str, *, kind: Kind) -> str | None:
     api_key = (os.environ.get('BLOG_VOICE_API_KEY') or '').strip()
     if not api_key:
@@ -173,11 +277,7 @@ def _llm_rewrite(text: str, *, kind: Kind) -> str | None:
         or os.environ.get('OPENAI_MODEL')
         or 'gpt-4o-mini'
     )
-    kind_hint = {
-        'title': 'این یک تیتر خبری است؛ کوتاه، گیرا و بدون کلیک‌بیت.',
-        'excerpt': 'این لید/خلاصه است؛ حداکثر ۲ جمله خودمونی.',
-        'body': 'این بدنهٔ خبر است؛ پاراگراف‌های کوتاه نگه دار.',
-    }.get(kind, 'متن خبر را بازنویسی کن.')
+    kind_hint = _KIND_HINTS.get(kind, 'متن خبر را بازنویسی کن.')
     try:
         resp = requests.post(
             f'{base}/chat/completions',
@@ -187,16 +287,20 @@ def _llm_rewrite(text: str, *, kind: Kind) -> str | None:
             },
             json={
                 'model': model,
-                'temperature': 0.45,
+                'temperature': 0.55,
                 'messages': [
                     {'role': 'system', 'content': _VOICE_SYSTEM},
                     {
                         'role': 'user',
-                        'content': f'{kind_hint}\n\n---\n{text[:4500]}',
+                        'content': (
+                            f'{kind_hint}\n\n'
+                            'متن مبدأ (واقعیت‌ها را حفظ کن، لحن را مقاله کن):\n'
+                            f'---\n{text[:4500]}'
+                        ),
                     },
                 ],
             },
-            timeout=45,
+            timeout=60,
         )
         resp.raise_for_status()
         data = resp.json()
@@ -204,34 +308,42 @@ def _llm_rewrite(text: str, *, kind: Kind) -> str | None:
             ((data.get('choices') or [{}])[0].get('message') or {}).get('content')
             or ''
         ).strip()
-        return content or None
+        cleaned = strip_llm_artifacts(content)
+        return cleaned or None
     except Exception as exc:
         logger.warning('blog voice LLM failed: %s', exc)
         return None
 
 
 def rewrite_fa_genz_ux(text: str, *, kind: Kind = 'body') -> str:
-    """Rewrite Persian blog copy for Gen Z UX writing voice.
+    """Rewrite Persian blog copy for Coremega Gen Z gaming voice.
 
     Prefer optional LLM; always fall back to colloquial map + shorter lines.
+    Preserves paragraph breaks so ZoomG HTML stays short and readable.
     """
     raw = (text or '').strip()
     if not raw:
         return ''
 
     llm = _llm_rewrite(raw, kind=kind)
-    if llm:
-        raw = llm
+    raw = strip_llm_artifacts(llm or raw)
 
     if kind == 'title':
         return _punch_up_title(raw)
 
-    out = _apply_colloquial_map(raw)
-    out = _shorten_sentences(out)
-    # Soft opener for bodies: avoid stiff "در این خبر…"
-    out = re.sub(
-        r'^(?:در\s+این\s+(?:خبر|گزارش|مقاله)[,،]?\s*)',
-        '',
-        out,
-    )
-    return out.strip()
+    if kind == 'excerpt':
+        # Keep excerpt as one or two short sentences, not a wall of text.
+        joined = ' '.join(p.strip() for p in re.split(r'\n+', raw) if p.strip())
+        out = _voice_paragraph(joined, is_lead=True)
+        return out.strip()
+
+    paras = [p.strip() for p in re.split(r'\n+', raw) if p.strip()]
+    if not paras:
+        return ''
+
+    voiced: list[str] = []
+    for i, para in enumerate(paras):
+        piece = _voice_paragraph(para, is_lead=(i == 0))
+        if piece:
+            voiced.append(piece)
+    return '\n\n'.join(voiced).strip()

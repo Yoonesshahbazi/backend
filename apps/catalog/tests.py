@@ -17,3 +17,13 @@ class CatalogPublicAccessTests(TestCase):
     def test_banners_allow_any(self):
         res = self.client.get('/api/v1/banners/')
         self.assertEqual(res.status_code, 200)
+
+    def test_banners_lead_with_gta_campaign(self):
+        res = self.client.get('/api/v1/banners/')
+        self.assertEqual(res.status_code, 200)
+        rows = res.json()
+        self.assertGreaterEqual(len(rows), 1)
+        first = rows[0]
+        self.assertEqual(first.get('kind'), 'campaign')
+        self.assertEqual(first.get('label'), 'جی‌تی‌ای')
+        self.assertEqual(first.get('linkUrl') or first.get('link_url'), '/blog/gheymat-account-gta-6')

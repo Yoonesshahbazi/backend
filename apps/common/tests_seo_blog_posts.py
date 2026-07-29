@@ -4,7 +4,9 @@ from django.urls import reverse
 from apps.common.models import BlogPost
 from apps.common.seo_blog_posts import (
     ORIGINAL_SOURCE_PREFIX,
+    SEO_CAMPAIGN_SLUGS,
     SEO_PILLAR_POSTS,
+    SEO_UNPUBLISH_SLUGS,
     ensure_seo_blog_posts,
     is_original_source_url,
 )
@@ -18,9 +20,18 @@ class SeoBlogPostsTests(TestCase):
         self.assertFalse(is_original_source_url('https://zoomg.ir/a'))
 
     def test_ensure_upserts_and_publishes(self):
+        # Pre-create a satellite that must be unpublished on ensure.
+        BlogPost.objects.create(
+            slug=SEO_UNPUBLISH_SLUGS[0],
+            source_url=f'{ORIGINAL_SOURCE_PREFIX}{SEO_UNPUBLISH_SLUGS[0]}',
+            title_fa='قدیمی',
+            excerpt_fa='x',
+            body_fa='y',
+            is_published=True,
+        )
         stats = ensure_seo_blog_posts()
         self.assertEqual(stats['created'], len(SEO_PILLAR_POSTS))
-        self.assertEqual(stats['unpublished'], 0)
+        self.assertGreaterEqual(stats['unpublished'], 1)
         self.assertEqual(
             BlogPost.objects.filter(
                 source_url__startswith=ORIGINAL_SOURCE_PREFIX,
@@ -28,9 +39,34 @@ class SeoBlogPostsTests(TestCase):
             ).count(),
             len(SEO_PILLAR_POSTS),
         )
+        self.assertFalse(
+            BlogPost.objects.get(
+                source_url=f'{ORIGINAL_SOURCE_PREFIX}{SEO_UNPUBLISH_SLUGS[0]}'
+            ).is_published
+        )
         again = ensure_seo_blog_posts()
         self.assertEqual(again['created'], 0)
         self.assertEqual(again['updated'], len(SEO_PILLAR_POSTS))
+
+    def test_blog_list_hides_campaign_keeps_detail(self):
+        ensure_seo_blog_posts()
+        campaign_slug = next(iter(SEO_CAMPAIGN_SLUGS))
+        list_res = self.client.get(reverse('blog-list'))
+        self.assertEqual(list_res.status_code, 200)
+        payload = list_res.json()
+        rows = payload.get('results', payload) if isinstance(payload, dict) else payload
+        self.assertNotIn(campaign_slug, [row['slug'] for row in rows])
+        detail = self.client.get(reverse('blog-detail', kwargs={'slug': campaign_slug}))
+        self.assertEqual(detail.status_code, 200)
+        self.assertEqual(detail.json()['slug'], campaign_slug)
+
+    def test_gta_campaign_reads_like_a_gamer_article(self):
+        ensure_seo_blog_posts()
+        post = BlogPost.objects.get(slug='gheymat-account-gta-6')
+        self.assertIn('اگه می‌خوای بدونی', post.body_fa)
+        self.assertIn('از تریلرها چی فهمیدیم؟', post.body_fa)
+        self.assertNotIn('این مقالهٔ کمپین', post.body_fa)
+        self.assertNotIn('مسیر شفاف', post.body_fa)
 
     def test_home_teaser_excludes_original_pillars(self):
         ensure_seo_blog_posts()

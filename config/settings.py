@@ -36,6 +36,7 @@ CSRF_TRUSTED_ORIGINS = [
             'http://localhost:5174,http://127.0.0.1:5174,'
             'http://localhost:5175,http://127.0.0.1:5175,'
             'https://coremega.ir,https://www.coremega.ir,'
+            'https://admin.coremega.ir,https://partner.coremega.ir,'
             'https://admin-coremega.ir,https://www.admin-coremega.ir,'
             'https://vendure-cormega.ir,https://www.vendure-cormega.ir,'
             'https://coremega-front.vercel.app,https://coremega-admin.vercel.app,'
@@ -205,6 +206,7 @@ CORS_ALLOWED_ORIGINS = [
             'http://localhost:5174,http://127.0.0.1:5174,'
             'http://localhost:5175,http://127.0.0.1:5175,'
             'https://coremega.ir,https://www.coremega.ir,'
+            'https://admin.coremega.ir,https://partner.coremega.ir,'
             'https://admin-coremega.ir,https://www.admin-coremega.ir,'
             'https://vendure-cormega.ir,https://www.vendure-cormega.ir,'
             'https://coremega-front.vercel.app,https://coremega-admin.vercel.app,'
@@ -218,6 +220,8 @@ CORS_ALLOWED_ORIGINS = [
 for _origin in (
     'https://coremega.ir',
     'https://www.coremega.ir',
+    'https://admin.coremega.ir',
+    'https://partner.coremega.ir',
     'https://admin-coremega.ir',
     'https://www.admin-coremega.ir',
     'https://vendure-cormega.ir',
@@ -230,7 +234,7 @@ for _origin in (
         CORS_ALLOWED_ORIGINS.append(_origin)
 
 PARTNER_ORIGIN = os.environ.get(
-    'PARTNER_ORIGIN', 'https://vendure-cormega.ir'
+    'PARTNER_ORIGIN', 'https://partner.coremega.ir'
 ).rstrip('/')
 CORS_ALLOW_CREDENTIALS = True
 

@@ -8,88 +8,74 @@ from apps.common.models import BlogPost
 
 ORIGINAL_SOURCE_PREFIX = 'https://coremega.ir/original/'
 
+# Merged into gheymat-account-gta-6; keep URL redirects on the front, unpublish here.
+SEO_UNPUBLISH_SLUGS: tuple[str, ...] = (
+    'kharid-account-gta-6',
+    'gta-6-zarfiat-account',
+    'gta-6-zaman-enteshar',
+)
+
+# Campaign hub article — published for direct/banner links, hidden from /blog guides grid.
+SEO_CAMPAIGN_SLUGS: frozenset[str] = frozenset({'gheymat-account-gta-6'})
+
 # Transactional keywords around legal-account intent + hot games + guide links.
 SEO_PILLAR_POSTS: list[dict] = [
     {
         'slug': 'gheymat-account-gta-6',
-        'title': 'GTA 6 legal account price guide',
-        'title_fa': 'قیمت اکانت قانونی GTA 6 (جی‌تی‌ای ۶) — قبل از انتشار چه رصد کنیم؟',
+        'title': 'GTA 6 legal account campaign guide',
+        'title_fa': 'GTA 6؛ از تاریخ انتشار تا قیمت اکانت قانونی',
         'excerpt_fa': (
-            'برای سرچ قیمت اکانت قانونی GTA 6 / GTA VI / جی‌تی‌ای ۶: صفحه مقایسه '
-            'Coremega را بوکمارک کنید و نزدیک انتشار ظرفیت و فروشگاه را چک کنید.'
+            'GTA 6 روز ۱۹ نوامبر ۲۰۲۶ منتشر می‌شه. اینجا آخرین خبرهای رسمی، '
+            'نسخه‌های بازی و نکاتی که قبل از خرید اکانت قانونی باید بدونی رو می‌خونی.'
         ),
-        'cover_image': 'https://coremega.ir/covers/ps-gta6.png',
+        'cover_image': 'https://coremega.ir/banners/gta-6.webp',
         'game_ids': ['ps-gta6'],
+        'list_on_blog': False,
         'body_fa': """
-<p class="blog-lead">سرچ «<strong>قیمت اکانت قانونی GTA 6</strong>» یا «قیمت جی‌تی‌ای ۶» نزدیک انتشار آبان‌محور خیلی داغ می‌شود. از الان مسیر شفاف را بشناسید تا وقتی آفرها آمد، عجله باعث خرید مبهم نشود.</p>
-<h2>GTA 6، GTA VI و جی‌تی‌ای ۶</h2>
-<p>هر سه یک بازی‌اند: <strong>Grand Theft Auto VI</strong>. صفحهٔ ستون: <a href="/guides/gta-6">راهنمای جی‌تی‌ای ۶</a>.</p>
-<h2>کجا قیمت را ببینیم؟</h2>
-<p>Coremega فروشنده نیست. در <a href="/game/ps-gta6">صفحه قیمت اکانت Grand Theft Auto VI</a> فروشگاه‌های همگام‌شده را مقایسه کنید؛ با «مشاهده در فروشگاه» خرید را آنجا تمام کنید.</p>
-<h2>قبل از فعال شدن آفرها چه کار کنیم؟</h2>
+<p class="blog-lead">بعد از سال‌ها شایعه، لیک و چند بار جابه‌جایی تاریخ، بالاخره می‌دونیم چه روزی باید منتظر <strong>GTA 6</strong> باشیم. اگه می‌خوای بدونی بازی کی می‌آد، داستانش دربارهٔ چیه و موقع خرید اکانت باید حواست به چی باشه، همه‌چیز همین‌جاست.</p>
+
+<h2>فعلاً چه چیزهایی قطعی شده؟</h2>
 <ul>
-<li>صفحه قیمت را ذخیره کنید</li>
-<li>ظرفیت ۱/۲/۳ را از <a href="/guides/ps-account-capacities">راهنمای ظرفیت</a> یاد بگیرید</li>
-<li>مفهوم <a href="/guides/legal-ps-accounts">اکانت قانونی</a> را مرور کنید</li>
+<li><strong>تاریخ انتشار:</strong> ۱۹ نوامبر ۲۰۲۶؛ یعنی حدود ۲۸ آبان ۱۴۰۵.</li>
+<li><strong>کنسول‌ها:</strong> پلی‌استیشن ۵ و Xbox Series X|S.</li>
+<li><strong>شخصیت‌های اصلی:</strong> لوسیا و جیسون.</li>
+<li><strong>نقشه:</strong> ایالت لئونیدا و نسخه‌ای بزرگ‌تر و زنده‌تر از Vice City.</li>
 </ul>
-<p>چک‌لیست عمومی: <a href="/blog/checklist-kharid-account-ghanooni">قبل از پرداخت</a>.</p>
-""".strip(),
-    },
-    {
-        'slug': 'kharid-account-gta-6',
-        'title': 'Buy GTA 6 legal account guide',
-        'title_fa': 'خرید اکانت قانونی جی‌تی‌ای ۶ (GTA VI) — مسیر شفاف تا فروشگاه',
-        'excerpt_fa': (
-            'راهنمای خرید اکانت قانونی GTA 6: اول ظرفیت و فروشگاه شفاف، بعد مقایسه قیمت '
-            'در Coremega و تکمیل خرید در سایت فروشگاه.'
-        ),
-        'cover_image': 'https://coremega.ir/covers/ps-gta6.png',
-        'game_ids': ['ps-gta6'],
-        'body_fa': """
-<p class="blog-lead">اگر هدف‌تان <strong>خرید اکانت قانونی جی‌تی‌ای ۶</strong> است، ترتیب مهم است: شفافیت مسیر &gt; ارزان‌ترین عدد مبهم.</p>
-<h2>گام ۱ — اکانت قانونی</h2>
-<p>فروشگاه واقعی + ظرفیت مشخص. خلاصه: <a href="/guides/legal-ps-accounts">اکانت قانونی چیست؟</a></p>
-<h2>گام ۲ — ظرفیت</h2>
-<p>برای تجربه منعطف معمولاً ظرفیت ۲ مطرح است؛ اگر فقط آنلاین می‌خواهید ظرفیت ۳ را هم ببینید. <a href="/guides/ps-account-capacities">ظرفیت ۱، ۲ و ۳</a> · مطلب اختصاصی: <a href="/blog/gta-6-zarfiat-account">GTA VI و ظرفیت</a>.</p>
-<h2>گام ۳ — مقایسه و خرید</h2>
-<p>در <a href="/game/ps-gta6">قیمت اکانت GTA 6</a> جدول را ببینید، بعد در فروشگاه پرداخت کنید. جزئیات خوشه: <a href="/guides/gta-6">جی‌تی‌ای ۶ / GTA 6 / GTA VI</a>.</p>
-""".strip(),
-    },
-    {
-        'slug': 'gta-6-zarfiat-account',
-        'title': 'GTA VI account capacity guide',
-        'title_fa': 'GTA VI و ظرفیت ۱/۲/۳ — برای جی‌تی‌ای ۶ کدام را بگیریم؟',
-        'excerpt_fa': (
-            'قبل از خرید اکانت قانونی GTA 6، ظرفیت آفلاین/آنلاین را با سبک بازی‌تان '
-            'هماهنگ کنید؛ بعد قیمت فروشگاه‌ها را مقایسه کنید.'
-        ),
-        'cover_image': 'https://coremega.ir/covers/ps-gta6.png',
-        'game_ids': ['ps-gta6'],
-        'body_fa': """
-<p class="blog-lead">برای <strong>GTA VI</strong> اختلاف قیمت بدون فهم ظرفیت، تصمیم را خراب می‌کند.</p>
-<h2>سه ظرفیت به زبان ساده</h2>
-<p><strong>۱</strong> فقط آفلاین · <strong>۲</strong> آنلاین و آفلاین · <strong>۳</strong> فقط آنلاین. شرح کامل: <a href="/guides/ps-account-capacities">راهنمای ظرفیت‌ها</a>.</p>
-<h2>پیشنهاد عملی نزدیک انتشار</h2>
-<p>اگر آنلاین و استوری برایتان مهم است، اول آفرهای ظرفیت ۲ را در <a href="/game/ps-gta6">صفحه قیمت جی‌تی‌ای ۶</a> ببینید؛ بعد با بودجه ظرفیت ۳ را هم مقایسه کنید.</p>
-<p>هاب موضوعی: <a href="/guides/gta-6">راهنمای GTA 6</a> · خرید: <a href="/blog/kharid-account-gta-6">مسیر خرید اکانت قانونی</a>.</p>
-""".strip(),
-    },
-    {
-        'slug': 'gta-6-zaman-enteshar',
-        'title': 'GTA 6 release window Aban 1405',
-        'title_fa': 'GTA 6 کی می‌آید؟ بازهٔ پاییز ۲۰۲۶ و آبان برای جی‌تی‌ای ۶',
-        'excerpt_fa': (
-            'زمان انتشار مورد انتظار Grand Theft Auto VI / GTA 6 / جی‌تی‌ای ۶ طبق اعلام '
-            'Rockstar: پاییز ۲۰۲۶ — نزدیک آبان ۱۴۰۵. از الان صفحه قیمت را آماده کنید.'
-        ),
-        'cover_image': 'https://coremega.ir/covers/ps-gta6.png',
-        'game_ids': ['ps-gta6'],
-        'body_fa': """
-<p class="blog-lead">سوال پرتکرار: <strong>GTA 6 کی منتشر می‌شود؟</strong> طبق اعلام رسمی Rockstar، پنجرهٔ هدف <strong>پاییز ۲۰۲۶</strong> است که در تقویم شمسی معمولاً با <strong>آبان ۱۴۰۵</strong> هم‌پوشانی دارد. روز و ساعت دقیق را از منبع رسمی چک کنید.</p>
-<h2>چرا از الان صفحه قیمت مهم است؟</h2>
-<p>نزدیک لانچ، سرچ «قیمت اکانت قانونی GTA 6» و «خرید اکانت جی‌تی‌ای ۶» اوج می‌گیرد. صفحهٔ <a href="/game/ps-gta6">مقایسه قیمت</a> و هاب <a href="/guides/gta-6">جی‌تی‌ای ۶</a> را از قبل بوکمارک کنید.</p>
-<h2>Coremega چه کمکی می‌کند؟</h2>
-<p>وقتی آفرها بیاید، ظرفیت و قیمت فروشگاه‌ها را یک‌جا می‌بینید — بدون اینکه خودمان فروشنده باشیم. مسیر خرید: <a href="/blog/kharid-account-gta-6">خرید اکانت قانونی GTA VI</a>.</p>
+<p>راک‌استار این تاریخ رو در <a href="https://www.rockstargames.com/VI" rel="noopener noreferrer" target="_blank">صفحهٔ رسمی GTA VI</a> نوشته و Take-Two هم در گزارش‌های ۲۰۲۶ دوباره تأییدش کرده. پس فعلاً ۱۹ نوامبر معتبرترین تاریخی‌ـه که داریم.</p>
+
+<h2>از تریلرها چی فهمیدیم؟</h2>
+<p>این بار قصه حول لوسیا و جیسون می‌چرخه؛ دو نفری که بعد از خراب‌شدن یک سرقت، وسط یک ماجرای جنایی بزرگ گیر می‌افتن. فضای آفتابی Vice City هنوز سر جاشه، ولی پشت این ظاهر رنگی با دنیایی پر از جرم، شبکه‌های اجتماعی و آدم‌های عجیب طرفیم.</p>
+<p>تریلر دوم بخش بیشتری از رابطهٔ لوسیا و جیسون، شهرها، ساحل‌ها و حیات‌وحش لئونیدا رو نشون داد. هنوز گیم‌پلی کامل و بدون تدوین ندیدیم؛ بنابراین ویدیوهایی که با عنوان «گیم‌پلی نهایی» می‌چرخن، لزوماً رسمی نیستن.</p>
+
+<h2>نسخه استاندارد یا آلتیمیت؟</h2>
+<p>موقع خرید فقط اسم GTA 6 رو نبین. نسخهٔ استاندارد و <strong>Ultimate Edition</strong> محتویات و قیمت یکسانی ندارن. بعضی بسته‌های پیش‌خرید هم آیتم‌های اضافه می‌دن؛ پس قبل از پرداخت، اسم ادیشن داخل آفر فروشگاه رو با نسخه‌ای که واقعاً می‌خوای چک کن.</p>
+
+<h2>قیمت اکانت قانونی GTA 6 چقدره؟</h2>
+<p>هنوز برای گفتن یک قیمت ثابت زوده. قیمت نهایی به ادیشن، ظرفیت و فروشگاهی که ازش می‌خری بستگی داره و نزدیک انتشار مدام تغییر می‌کنه. برای همین بهتره به‌جای اعتماد به یک عدد قدیمی، <a href="/game/ps-gta6">قیمت GTA 6 بین فروشگاه‌ها</a> رو همون روز مقایسه کنی.</p>
+<p>Coremega خودش اکانت نمی‌فروشه؛ قیمت و موجودی فروشگاه‌ها رو کنار هم می‌ذاره تا لازم نباشه چند سایت رو جداگانه بگردی.</p>
+
+<h2>کدوم ظرفیت به درد تو می‌خوره؟</h2>
+<ul>
+<li><strong>ظرفیت ۱:</strong> فقط آفلاین؛ مناسب کسی که بیشتر برای داستان بازی می‌آد.</li>
+<li><strong>ظرفیت ۲:</strong> آنلاین و آفلاین؛ انتخاب کامل‌تر برای کسی که هر دو بخش رو می‌خواد.</li>
+<li><strong>ظرفیت ۳:</strong> فقط آنلاین؛ معمولاً اقتصادی‌تره، ولی بدون اینترنت انتخاب مطمئنی نیست.</li>
+</ul>
+<p>اگه هنوز بین این سه مورد شک داری، <a href="/guides/ps-account-capacities">راهنمای کامل ظرفیت‌ها</a> رو بخون.</p>
+
+<h2>قبل از خرید این چند مورد رو چک کن</h2>
+<ol>
+<li>اسم ادیشن دقیقاً همونی باشه که می‌خوای.</li>
+<li>ظرفیت داخل عنوان و توضیحات آفر مشخص باشه.</li>
+<li>موجودی و شرایط فعال‌سازی فروشگاه رو بخون.</li>
+<li>قیمت چند فروشگاه رو با هم ببین؛ ارزون‌ترین گزینه همیشه بهترین انتخاب نیست.</li>
+<li>اگه توضیحات آفر مبهمه، قبل از پرداخت از فروشگاه سؤال کن.</li>
+</ol>
+
+<h2>تا انتشار چه خبرهایی رو دنبال کنیم؟</h2>
+<p>تریلر بعدی، نمایش گیم‌پلی، جزئیات GTA Online و قیمت رسمی ادیشن‌ها مهم‌ترین خبرهای ماه‌های آینده‌ان. این مطلب با خبرهای رسمی به‌روز می‌شه؛ نه با هر شایعه‌ای که در شبکه‌های اجتماعی می‌چرخه.</p>
+
+<h2>خلاصهٔ ماجرا</h2>
+<p>GTA 6 در <strong>۱۹ نوامبر ۲۰۲۶</strong> برای PS5 و Xbox Series X|S می‌آد. برای خرید عجله نکن؛ اول ادیشن و ظرفیت مناسب خودت رو انتخاب کن، بعد <a href="/game/ps-gta6">قیمت فروشگاه‌ها رو کنار هم ببین</a>.</p>
 """.strip(),
     },
     {
@@ -221,6 +207,7 @@ def ensure_seo_blog_posts(*, log=None) -> dict[str, int]:
     emit = log or (lambda _msg: None)
     created = 0
     updated = 0
+    unpublished = 0
     now = timezone.now()
 
     for item in SEO_PILLAR_POSTS:
@@ -250,9 +237,18 @@ def ensure_seo_blog_posts(*, log=None) -> dict[str, int]:
             updated += 1
             emit(f'  seo blog: updated {item["slug"]}')
 
+    for slug in SEO_UNPUBLISH_SLUGS:
+        source_url = f'{ORIGINAL_SOURCE_PREFIX}{slug}'
+        n = BlogPost.objects.filter(source_url=source_url, is_published=True).update(
+            is_published=False
+        )
+        if n:
+            unpublished += n
+            emit(f'  seo blog: unpublished {slug}')
+
     return {
         'created': created,
         'updated': updated,
-        'unpublished': 0,
+        'unpublished': unpublished,
         'total': len(SEO_PILLAR_POSTS),
     }

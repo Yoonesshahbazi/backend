@@ -33,11 +33,27 @@ class TrustedSiteSerializer(serializers.ModelSerializer):
 
 
 class BlogPostListSerializer(serializers.ModelSerializer):
-    site_name = serializers.CharField(source='trusted_site.name', read_only=True, default='')
-    site_name_fa = serializers.CharField(
-        source='trusted_site.name_fa', read_only=True, default=''
-    )
+    site_name = serializers.SerializerMethodField()
+    site_name_fa = serializers.SerializerMethodField()
     site_id = serializers.CharField(source='trusted_site_id', read_only=True, default='')
+
+    def get_site_name(self, obj):
+        if obj.trusted_site_id:
+            return obj.trusted_site.name or ''
+        from apps.common.seo_blog_posts import is_original_source_url
+
+        if is_original_source_url(obj.source_url):
+            return 'Coremega'
+        return ''
+
+    def get_site_name_fa(self, obj):
+        if obj.trusted_site_id:
+            return obj.trusted_site.name_fa or obj.trusted_site.name or ''
+        from apps.common.seo_blog_posts import is_original_source_url
+
+        if is_original_source_url(obj.source_url):
+            return 'کورمگا'
+        return ''
 
     class Meta:
         model = BlogPost

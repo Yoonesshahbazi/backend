@@ -5,15 +5,24 @@ from apps.common.services_blog import reformat_existing_posts
 
 class Command(BaseCommand):
     help = (
-        'Reformat blog posts: Gen Z UX voice + clean source from titles + ZoomG body HTML'
+        'Reformat crawled blog posts: Gen Z gaming voice + clean titles + ZoomG HTML. '
+        'Skips original Coremega SEO pillar/campaign posts.'
     )
 
     def add_arguments(self, parser):
-        parser.add_argument('--limit', type=int, default=200)
+        parser.add_argument(
+            '--limit',
+            type=int,
+            default=200,
+            help='Max crawled posts to rewrite (SEO originals always skipped)',
+        )
         parser.add_argument(
             '--retranslate',
             action='store_true',
-            help='Re-run translator on original English body (slower)',
+            help=(
+                'Force Google translate from original English body even when short; '
+                'English body is already preferred when length >= 60 chars'
+            ),
         )
         parser.add_argument(
             '--no-persist-covers',

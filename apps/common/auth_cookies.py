@@ -96,6 +96,10 @@ def request_origin_allowed(request) -> bool:
                 return True
         except Exception:
             pass
+    # Same-origin fetch via Vercel /api proxy often omits Origin on GET.
+    sec_fetch_site = (request.META.get('HTTP_SEC_FETCH_SITE') or '').lower()
+    if sec_fetch_site == 'same-origin':
+        return True
     # Non-browser clients / same-origin without Origin header
     if not origin and not referer:
         return bool(settings.DEBUG)
