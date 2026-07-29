@@ -16,6 +16,7 @@ pass games whose art is already correct and only re-fetch the wrong ones.
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
 from typing import Any, Optional
 
 from django.utils import timezone
@@ -37,24 +38,48 @@ from apps.common.media_service import is_durable_media, is_ephemeral_media_url
 logger = logging.getLogger(__name__)
 
 
-def needs_cover_resolve(game: Game, *, force: bool = False) -> bool:
-    """True when we should enqueue a remote cover resolve for this game."""
+AUTO_RETRY_COOLDOWN_HOURS = 12.0
+
+
+def needs_cover_resolve(
+    game: Game,
+    *,
+    force: bool = False,
+    cooldown_hours: float = AUTO_RETRY_COOLDOWN_HOURS,
+) -> bool:
+    """True when the crawl should re-run the cover pipeline for this game.
+
+    Covers flagged wrong or low quality are repaired automatically, with a
+    cooldown so a game with no usable art is not re-fetched every crawl tick.
+    Hand-curated art (static /covers, durable admin uploads) is left alone.
+    """
     if force:
         return True
     cover = (game.cover or '').strip()
-    if is_store_promo_cover(cover):
+    if is_store_promo_cover(cover) or not is_good_catalog_cover(cover):
         return True
-    if not is_good_catalog_cover(cover):
-        return True
-    # Durable admin uploads are source of truth — never overwrite.
     if (
         is_admin_media_cover(cover)
         and is_durable_media()
         and not is_ephemeral_media_url(cover)
+        and not cover.startswith('/media/covers/')
     ):
         return False
-    # Static /covers or already-good media: leave alone unless forced.
-    return False
+
+    state = audit_cover(game)
+    if state['status'] not in ('wrong', 'low_quality'):
+        return False
+
+    asset = getattr(game, 'cover_asset', None)
+    last_try = getattr(asset, 'checked_at', None)
+    if (
+        asset is not None
+        and asset.status == CoverStatus.REJECTED
+        and last_try
+        and timezone.now() - last_try < timedelta(hours=float(cooldown_hours))
+    ):
+        return False
+    return True
 
 
 def after_game_persisted(game_id: str, *, force: bool = False) -> bool:
@@ -66,9 +91,7 @@ def after_game_persisted(game_id: str, *, force: bool = False) -> bool:
     if not gid:
         return False
     game = (
-        Game.objects.filter(pk=gid)
-        .only('id', 'title', 'title_fa', 'console', 'cover')
-        .first()
+        Game.objects.filter(pk=gid).select_related('cover_asset').first()
     )
     if not game:
         logger.debug('cover middleware: game %s not found', gid)

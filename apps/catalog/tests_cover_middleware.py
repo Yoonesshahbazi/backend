@@ -13,7 +13,7 @@ from apps.catalog.cover_middleware import (
     record_cover_asset,
     resolve_and_store_cover,
 )
-from apps.catalog.models import Game
+from apps.catalog.models import CoverStatus, Game
 from apps.catalog.management.commands.fetch_game_covers import (
     search_titles_for,
     strip_trailing_edition,
@@ -156,19 +156,28 @@ class SearchTitlesOrderTests(SimpleTestCase):
             self.assertEqual(strip_trailing_edition(raw), raw)
 
 
-class CoverMiddlewareTests(SimpleTestCase):
+class CoverMiddlewareTests(TestCase):
+    def _game(self, gid, cover, title='Control'):
+        return Game.objects.create(
+            id=gid,
+            title=title,
+            title_fa=title,
+            console='playstation',
+            platforms=['ps5'],
+            cover=cover,
+        )
+
     def test_needs_resolve_empty_and_promo(self):
-        empty = SimpleNamespace(cover='')
-        promo = SimpleNamespace(cover='/media/covers/tg-abc.webp')
-        good_static = SimpleNamespace(cover='/covers/ps-control.jpg')
-        self.assertTrue(needs_cover_resolve(empty))
-        self.assertTrue(needs_cover_resolve(promo))
-        self.assertFalse(needs_cover_resolve(good_static))
+        self.assertTrue(needs_cover_resolve(self._game('ps-a', '')))
+        self.assertTrue(
+            needs_cover_resolve(self._game('ps-b', '/media/covers/tg-abc.webp'))
+        )
+        self.assertFalse(
+            needs_cover_resolve(self._game('ps-c', '/covers/ps-control.jpg'))
+        )
 
     def test_needs_resolve_skips_durable_admin_media(self):
-        admin = SimpleNamespace(
-            cover='/media/covers/ps-control-abc.webp',
-        )
+        admin = self._game('ps-d', '/media/uploads/ps-control-abc.webp')
         with patch(
             'apps.catalog.cover_middleware.is_durable_media', return_value=True
         ), patch(
@@ -177,40 +186,47 @@ class CoverMiddlewareTests(SimpleTestCase):
         ):
             self.assertFalse(needs_cover_resolve(admin))
 
+    def test_needs_resolve_repairs_wrong_cover_automatically(self):
+        game = self._game('ps-e', '/media/covers/x.webp', title='NBA 2K26')
+        record_cover_asset(
+            game,
+            path=game.cover,
+            source='ps_store',
+            source_title='NBA 2K25',
+            source_url='https://image.api.playstation.com/nba2k25.png',
+            width=600,
+            height=900,
+        )
+        game.refresh_from_db()
+        self.assertTrue(needs_cover_resolve(game))
+
+    def test_needs_resolve_backs_off_after_a_failed_repair(self):
+        game = self._game('ps-f', '/media/covers/y.webp', title='NBA 2K26')
+        record_cover_asset(
+            game,
+            path=game.cover,
+            source='ps_store',
+            source_title='NBA 2K25',
+            source_url='https://image.api.playstation.com/nba2k25.png',
+            status=CoverStatus.REJECTED,
+            reason='no_candidate',
+            width=600,
+            height=900,
+        )
+        game.refresh_from_db()
+        self.assertFalse(needs_cover_resolve(game))
+        self.assertTrue(needs_cover_resolve(game, cooldown_hours=0))
+
     @patch('apps.catalog.cover_middleware.enqueue_game_cover_remote')
-    @patch('apps.catalog.cover_middleware.Game.objects')
-    def test_after_game_persisted_enqueues_when_empty(
-        self, mock_objects, mock_enqueue
-    ):
-        game = SimpleNamespace(
-            id='ps-control',
-            title='Control',
-            title_fa='کنترل',
-            console='playstation',
-            cover='',
-        )
-        mock_objects.filter.return_value.only.return_value.first.return_value = (
-            game
-        )
+    def test_after_game_persisted_enqueues_when_empty(self, mock_enqueue):
+        self._game('ps-control', '')
         mock_enqueue.return_value = True
         self.assertTrue(after_game_persisted('ps-control'))
         mock_enqueue.assert_called_once_with('ps-control')
 
     @patch('apps.catalog.cover_middleware.enqueue_game_cover_remote')
-    @patch('apps.catalog.cover_middleware.Game.objects')
-    def test_after_game_persisted_skips_good_static(
-        self, mock_objects, mock_enqueue
-    ):
-        game = SimpleNamespace(
-            id='ps-control',
-            title='Control',
-            title_fa='کنترل',
-            console='playstation',
-            cover='/covers/ps-control.jpg',
-        )
-        mock_objects.filter.return_value.only.return_value.first.return_value = (
-            game
-        )
+    def test_after_game_persisted_skips_good_static(self, mock_enqueue):
+        self._game('ps-control', '/covers/ps-control.jpg')
         self.assertFalse(after_game_persisted('ps-control'))
         mock_enqueue.assert_not_called()
 

@@ -328,15 +328,23 @@ def enqueue_game_cover_remote(
         _REMOTE_COVER_INFLIGHT.add(gid)
 
     def _run(target_id: str = gid, budget: float = budget_seconds) -> None:
+        from apps.catalog.cover_middleware import (
+            needs_cover_resolve,
+            resolve_and_store_cover,
+        )
+
         close_old_connections()
         try:
             with _REMOTE_COVER_SEM:
-                game = Game.objects.filter(pk=target_id).only(
-                    'id', 'title', 'title_fa', 'console', 'cover'
-                ).first()
-                if not game or is_good_catalog_cover(game.cover):
+                game = (
+                    Game.objects.filter(pk=target_id)
+                    .select_related('cover_asset')
+                    .first()
+                )
+                # Re-checked here: the cover may have been fixed while queued.
+                if not game or not needs_cover_resolve(game):
                     return
-                ensure_game_cover_remote(game, budget_seconds=budget)
+                resolve_and_store_cover(game, force=True, budget_seconds=budget)
         except Exception:
             logger.exception('background cover fetch failed for %s', target_id)
         finally:
