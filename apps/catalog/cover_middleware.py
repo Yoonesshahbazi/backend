@@ -181,6 +181,49 @@ def audit_cover(game: Game) -> dict[str, Any]:
     return {'status': 'unverified', 'reason': 'no_provenance', 'cover': cover}
 
 
+def scan_stored_cover_quality(game: Game) -> dict[str, Any]:
+    """Read a stored /media cover and record its real dimensions (no rewrite).
+
+    Gives dimension-less legacy covers a quality verdict without touching art.
+    """
+    from django.core.files.storage import default_storage
+
+    from apps.catalog.image_pipeline import assess_image
+
+    cover = (game.cover or '').strip()
+    if not cover.startswith('/media/'):
+        return {'ok': False, 'reason': 'not_media'}
+    rel = cover[len('/media/'):].lstrip('/')
+    try:
+        with default_storage.open(rel, 'rb') as fh:
+            data = fh.read()
+    except Exception as exc:
+        return {'ok': False, 'reason': str(exc)[:120]}
+
+    assessment = assess_image(data)
+    asset = getattr(game, 'cover_asset', None)
+    record_cover_asset(
+        game,
+        path=cover,
+        source=getattr(asset, 'source', '') or '',
+        source_title=getattr(asset, 'source_title', '') or '',
+        source_url=getattr(asset, 'source_url', '') or '',
+        status=getattr(asset, 'status', CoverStatus.UNVERIFIED),
+        reason=assessment.reason,
+        width=assessment.width,
+        height=assessment.height,
+        nbytes=assessment.bytes,
+        image_format=assessment.image_format,
+    )
+    return {
+        'ok': assessment.ok,
+        'reason': assessment.reason,
+        'width': assessment.width,
+        'height': assessment.height,
+        'bytes': assessment.bytes,
+    }
+
+
 def assess_dimensions(width: int, height: int) -> str:
     """Reason string when stored dimensions fail the cover quality gate."""
     from apps.catalog.image_pipeline import (

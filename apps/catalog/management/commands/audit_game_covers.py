@@ -10,7 +10,11 @@ from collections import Counter
 
 from django.core.management.base import BaseCommand
 
-from apps.catalog.cover_middleware import audit_cover, resolve_and_store_cover
+from apps.catalog.cover_middleware import (
+    audit_cover,
+    resolve_and_store_cover,
+    scan_stored_cover_quality,
+)
 from apps.catalog.models import Game
 
 FIXABLE = {'missing', 'wrong', 'low_quality'}
@@ -45,6 +49,11 @@ class Command(BaseCommand):
             help='Per-game remote budget in seconds',
         )
         parser.add_argument(
+            '--scan-quality',
+            action='store_true',
+            help='Read stored /media covers and record their real dimensions',
+        )
+        parser.add_argument(
             '--clear-unfixable',
             action='store_true',
             help='Blank covers still flagged wrong after a failed repair '
@@ -62,6 +71,12 @@ class Command(BaseCommand):
         touched = 0
 
         for game in qs.iterator():
+            if options.get('scan_quality'):
+                scan = scan_stored_cover_quality(game)
+                if scan.get('reason') and not scan.get('ok'):
+                    self.stdout.write(
+                        f'scan         | {game.id} | {scan["reason"]}'
+                    )
             state = audit_cover(game)
             status = state['status']
             counts[status] += 1
