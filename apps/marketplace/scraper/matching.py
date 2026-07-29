@@ -1,4 +1,12 @@
-"""Title normalization and product↔game matching."""
+"""Title normalization and product↔game matching.
+
+Online crawl hard order (enforced in runner + here):
+  1) اکانت قانونی
+  2) نوع کنسول (PS4 / PS5 / Xbox Series X|S) when explicit in title
+  3) نام بازی
+  4) فرانچایز / نسخه (2Kyy, MW4≠MW, BO7≠Cold War, …)
+  5) موجودی / قیمت / ظرفیت — elsewhere; capacity never invented
+"""
 from __future__ import annotations
 
 import html
@@ -69,7 +77,9 @@ _ROMAN = {
 }
 
 # Named sequels / sub-franchise keys that must align when present on the game
+# Order matters for overlapping patterns: more specific first (cold war before black ops).
 _NAMED_EDITIONS = [
+    (r'cold\s*war|کلد\s*وار', 'coldwar'),
     (r'black\s*ops|بلک\s*اپس|بلکاپس', 'blackops'),
     (r'modern\s*warfare|مدرن\s*وارفر', 'modernwarfare'),
     (r'warzone|وارزون', 'warzone'),
@@ -89,7 +99,31 @@ _NAMED_EDITIONS = [
     (r'halo|هیلو', 'halo'),
     (r'forza|فورزا', 'forza'),
     (r'gears|گیرز', 'gears'),
+    (r'\bnba\b', 'nba'),
+    (r'\bwwe\b', 'wwe'),
+    (r'madden', 'madden'),
+    (r'top\s*spin|topspin', 'topspin'),
 ]
+
+# Sports / annual titles that use 2Kyy (NBA 2K26, WWE 2K25, …)
+_SPORTS_2K_EDITIONS = frozenset({'nba', 'wwe', 'madden', 'topspin'})
+
+# Console generation signals (explicit in product HTML title)
+_CONSOLE_PATTERNS: list[tuple[str, str]] = [
+    (r'playstation\s*5|پلی[\s\-]*استیشن\s*(?:5|۵)|(?<![a-z])ps5(?![a-z])|پی\s*اس\s*۵', 'ps5'),
+    (r'playstation\s*4|پلی[\s\-]*استیشن\s*(?:4|۴)|(?<![a-z])ps4(?![a-z])|پی\s*اس\s*۴', 'ps4'),
+    (r'xbox\s*series\s*x|سری(?:ز)?\s*اکس|(?<![a-z])series\s*x(?![a-z])', 'xbox_series_x'),
+    (r'xbox\s*series\s*s|سری(?:ز)?\s*اس|(?<![a-z])series\s*s(?![a-z])', 'xbox_series_s'),
+    (r'xbox\s*series|ایکس\s*باکس\s*سری', 'xbox_series'),
+    (r'xbox\s*one|ایکس\s*باکس\s*وان', 'xbox_one'),
+    (r'(?<![a-z])xbox(?![a-z])|ایکس\s*باکس', 'xbox'),
+    (r'playstation|پلی\s*استیشن', 'playstation'),
+]
+
+_PS_FAMILY = frozenset({'ps4', 'ps5', 'playstation'})
+_XB_FAMILY = frozenset(
+    {'xbox', 'xbox_one', 'xbox_series', 'xbox_series_x', 'xbox_series_s'}
+)
 
 GAME_ALIASES: dict[str, list[str]] = {
     'ps-gta6': ['GTA VI', 'Grand Theft Auto VI'],
@@ -184,10 +218,63 @@ def has_capacity_signal(title: str = '') -> bool:
     )
 
 
+def extract_console_signals(title: str) -> set[str]:
+    """Explicit console tokens in a product/page title (empty = unknown)."""
+    n = normalize(title)
+    found: set[str] = set()
+    for pat, key in _CONSOLE_PATTERNS:
+        if re.search(pat, n, re.I):
+            found.add(key)
+    return found
+
+
+def console_mismatch(game, title: str) -> str | None:
+    """
+    Hard reject when the product title explicitly names the wrong console family
+    or generation (PS4-only listing for a PS5-only catalog game, Xbox for PS, …).
+    No console cue → None (do not invent / do not reject).
+    """
+    signals = extract_console_signals(title)
+    if not signals:
+        return None
+
+    has_ps = bool(signals & _PS_FAMILY)
+    has_xb = bool(signals & _XB_FAMILY)
+    console = getattr(game, 'console', None) or ''
+    platforms = {
+        str(p).lower() for p in (getattr(game, 'platforms', None) or []) if p
+    }
+    series_signals = signals & {'xbox_series', 'xbox_series_x', 'xbox_series_s'}
+
+    if console == 'playstation':
+        if has_xb and not has_ps:
+            return 'console_family xbox_for_ps'
+        if platforms and platforms <= {'ps5'}:
+            if 'ps4' in signals and 'ps5' not in signals:
+                return 'console_gen ps4_only_for_ps5'
+        if platforms and platforms <= {'ps4'}:
+            if 'ps5' in signals and 'ps4' not in signals:
+                return 'console_gen ps5_only_for_ps4'
+    elif console == 'xbox':
+        if has_ps and not has_xb:
+            return 'console_family ps_for_xbox'
+        # Series catalog game must not bind to an Xbox One–only listing
+        if 'xbox_one' in signals and not series_signals:
+            if 'xbox_one' not in platforms and 'xboxone' not in platforms:
+                return 'console_gen xbox_one_only_for_series'
+
+    return None
+
+
+def _sports_2k_years(normalized: str) -> set[str]:
+    """Years from NBA/WWE/… 2K25 style tokens (also bare 2k26)."""
+    return {m.group(1) for m in re.finditer(r'2k\s*(\d{2})\b', normalized)}
+
+
 def extract_version_fingerprint(title: str) -> dict[str, Any]:
     """
     Extract franchise/edition identity so Black Ops 2 ≠ Black Ops 3,
-    FC 25 ≠ FC 27, Spider-Man 2 ≠ Spider-Man, etc.
+    FC 25 ≠ FC 27, NBA 2K25 ≠ 2K26, Spider-Man 2 ≠ Spider-Man, etc.
     """
     n = normalize(title)
     # Drop capacity / rental noise so "ظرفیت 2" is not treated as sequel 2
@@ -216,6 +303,10 @@ def extract_version_fingerprint(title: str) -> dict[str, Any]:
         tok = m.group(1)
         numbers.add(_ROMAN.get(tok, tok.lstrip('0') or '0'))
 
+    # 2K sports years (NBA 2K26) — digits sit inside the token, so add explicitly
+    sports_years = _sports_2k_years(n_ver)
+    numbers.update(sports_years)
+
     # Number immediately after named edition (Black Ops 2, FC 27, …)
     edition_nums: dict[str, set[str]] = {}
     for pat, key in _NAMED_EDITIONS:
@@ -227,47 +318,104 @@ def extract_version_fingerprint(title: str) -> dict[str, Any]:
             tok = m.group(1)
             edition_nums[key].add(_ROMAN.get(tok, tok.lstrip('0') or '0'))
 
+    # Attach 2Kyy to sports franchises present in the title
+    if sports_years:
+        for ed in editions:
+            if ed in _SPORTS_2K_EDITIONS:
+                edition_nums.setdefault(ed, set()).update(sports_years)
+        # Bare "2K26" without nba/wwe still carries the year as a sports brand
+        if not (set(editions) & _SPORTS_2K_EDITIONS):
+            edition_nums.setdefault('sports2k', set()).update(sports_years)
+            if 'sports2k' not in editions:
+                editions = sorted(set(editions) | {'sports2k'})
+
     return {
         'editions': editions,
         'numbers': sorted(numbers),
         'edition_nums': {k: sorted(v) for k, v in edition_nums.items()},
+        'sports_years': sorted(sports_years),
         'normalized': n_ver,
     }
+
+
+def _short_seq(nums) -> set[str]:
+    return {x for x in nums if len(x) <= 2}
 
 
 def version_mismatch(game_title: str, product_title: str) -> str | None:
     """
     Return reason string if product clearly belongs to a different edition/version.
     None means OK (or not enough signal to reject).
+
+    Hard rules:
+    - Same named edition with disjoint sequel/year numbers
+    - Game has explicit sequel/year on a shared edition, product omits it
+      (MW4 ≠ bare Modern Warfare, BO7 ≠ Black Ops Cold War, 2K26 ≠ bare NBA)
+    - Product has explicit sequel/year the game lacks (symmetric)
+    - Cold War is not interchangeable with numbered Black Ops
+    - FC / FIFA / 2K sports years must align when present
     """
     g = extract_version_fingerprint(game_title)
     p = extract_version_fingerprint(product_title)
 
     shared = set(g['editions']) & set(p['editions'])
 
-    def _seq(nums) -> set[str]:
-        return {x for x in nums if len(x) <= 2}
+    # Cold War vs numbered Black Ops (not Cold War)
+    g_cold = 'coldwar' in g['editions']
+    p_cold = 'coldwar' in p['editions']
+    if g_cold != p_cold:
+        g_bo = _short_seq(g['edition_nums'].get('blackops') or [])
+        p_bo = _short_seq(p['edition_nums'].get('blackops') or [])
+        if g_cold and (p_bo or ('blackops' in p['editions'] and not p_cold)):
+            return 'edition:coldwar_vs_blackops'
+        if p_cold and (g_bo or ('blackops' in g['editions'] and not g_cold)):
+            return 'edition:coldwar_vs_blackops'
 
     for ed in shared:
-        g_nums = _seq(g['edition_nums'].get(ed) or []) or _seq(g['numbers'])
-        p_nums = _seq(p['edition_nums'].get(ed) or []) or _seq(p['numbers'])
+        g_ed = _short_seq(g['edition_nums'].get(ed) or [])
+        p_ed = _short_seq(p['edition_nums'].get(ed) or [])
+        g_nums = g_ed or _short_seq(g['numbers'])
+        p_nums = p_ed or _short_seq(p['numbers'])
         if g_nums and p_nums and g_nums.isdisjoint(p_nums):
             return f'edition:{ed} game={sorted(g_nums)} product={sorted(p_nums)}'
-        # Same edition family, game has explicit sequel, product missing/wrong
-        g_ed = _seq(g['edition_nums'].get(ed) or [])
-        p_ed = _seq(p['edition_nums'].get(ed) or [])
         if g_ed and p_ed and g_ed != p_ed:
             return f'edition_num:{ed} game={sorted(g_ed)} product={sorted(p_ed)}'
+        # Asymmetric sequel: numbered game must not match unnumbered sibling SKU
+        if g_ed and not p_ed:
+            return f'edition_missing:{ed} game={sorted(g_ed)} product=none'
+        if p_ed and not g_ed:
+            return f'edition_extra:{ed} game=none product={sorted(p_ed)}'
 
     game_fc = re.search(r'(?:fc|fifa|فیفا)\s*(\d{2})\b', g['normalized'])
     title_fc = re.search(r'(?:fc|fifa|فیفا)\s*(\d{2})\b', p['normalized'])
     if game_fc and title_fc and game_fc.group(1) != title_fc.group(1):
         return f'fc_year game={game_fc.group(1)} product={title_fc.group(1)}'
+    if game_fc and not title_fc and 'fc' in shared:
+        return f'fc_year_missing game={game_fc.group(1)}'
+    if title_fc and not game_fc and 'fc' in shared:
+        return f'fc_year_extra product={title_fc.group(1)}'
 
-    g_seq = _seq(g['numbers'])
-    p_seq = _seq(p['numbers'])
+    g_sy = set(g.get('sports_years') or [])
+    p_sy = set(p.get('sports_years') or [])
+    if g_sy and p_sy and g_sy.isdisjoint(p_sy):
+        return f'sports_2k_year game={sorted(g_sy)} product={sorted(p_sy)}'
+    if g_sy and not p_sy:
+        return f'sports_2k_missing game={sorted(g_sy)}'
+    if p_sy and not g_sy:
+        return f'sports_2k_extra product={sorted(p_sy)}'
+
+    g_seq = _short_seq(g['numbers'])
+    p_seq = _short_seq(p['numbers'])
     if shared and g_seq and p_seq and g_seq.isdisjoint(p_seq):
         return f'franchise_version game={sorted(g_seq)} product={sorted(p_seq)}'
+    # Shared franchise, game has short sequel digits, product has none
+    if shared and g_seq and not p_seq:
+        # Only when those digits are edition-linked or clearly a sequel (1–20)
+        linked = set()
+        for ed in shared:
+            linked |= _short_seq(g['edition_nums'].get(ed) or [])
+        if linked or any(n.isdigit() and 1 <= int(n) <= 20 for n in g_seq):
+            return f'franchise_version_missing game={sorted(g_seq)} product=none'
 
     return None
 
@@ -285,7 +433,8 @@ def score_product(product: dict[str, Any], game) -> dict[str, Any]:
     score_tokens = [
         t
         for t in normalize(game.title).split(' ')
-        if len(t) > 1 and t not in {'the', 'and', 'for', 'اکانت', 'قانونی', 'خرید', 'بازی', 'game'}
+        if len(t) > 1
+        and t not in {'the', 'and', 'for', 'اکانت', 'قانونی', 'خرید', 'بازی', 'game'}
     ]
     if not score_tokens:
         score_tokens = tokens
@@ -299,16 +448,28 @@ def score_product(product: dict[str, Any], game) -> dict[str, Any]:
         }
 
     legal = is_legal_account_title(title)
-    matched = sum(1 for t in score_tokens if t in n_title)
-    coverage = matched / len(score_tokens)
+    compact_title = n_title.replace(' ', '')
+    matched = sum(1 for t in score_tokens if t in n_title or t.replace(' ', '') in compact_title)
+    coverage = matched / max(len(score_tokens), 1)
     score = matched * 4
 
     if coverage < 0.6:
         score -= 20
 
+    # 2) Console type — hard reject when explicit mismatch
+    c_mis = console_mismatch(game, title)
+    if c_mis:
+        return {
+            'score': -500,
+            'title': title,
+            'coverage': coverage,
+            'legal': legal,
+            'reject_reason': c_mis,
+        }
+
+    # 3–4) Game name + franchise/version
     mismatch = version_mismatch(game.title, title)
     if mismatch:
-        # Hard reject different franchise editions / sequels
         return {
             'score': -500,
             'title': title,
@@ -327,6 +488,13 @@ def score_product(product: dict[str, Any], game) -> dict[str, Any]:
                 score += 4
         else:
             score += 8
+
+    for m in re.finditer(r'2k\s*(\d{2})', normalize(game.title)):
+        year = m.group(1)
+        if f'2k{year}' in compact_title:
+            score += 14
+        else:
+            score -= 40
 
     game_fc = re.search(r'(?:fc|fifa|فیفا)\s*(\d{2})\b', normalize(game.title))
     title_fc = re.search(r'(?:fc|fifa|فیفا)\s*(\d{2})\b', n_title)

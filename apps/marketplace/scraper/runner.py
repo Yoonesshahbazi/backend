@@ -17,9 +17,11 @@ from .http import fetch_text
 from .matching import (
     REJECT_TITLE,
     build_queries,
+    console_mismatch,
     is_legal_account_title,
     score_product,
     strip_tags,
+    version_mismatch,
 )
 from .store_config import filter_online_store_ids, get_store_config
 from .stores import (
@@ -102,7 +104,17 @@ def _title_from_html(html: str) -> str:
 def _known_urls_for_game(
     game_id: str, store_ids: list[str]
 ) -> dict[str, list[tuple[str, str]]]:
-    """store_id -> [(url, product_title), ...]"""
+    """store_id -> [(url, product_title), ...]
+
+    Skip sticky URLs whose stored title already fails version/console match.
+    """
+    from apps.catalog.models import Game
+
+    game = (
+        Game.objects.filter(pk=game_id)
+        .only('id', 'title', 'console', 'platforms')
+        .first()
+    )
     rows = (
         Offer.objects.filter(game_id=game_id, store_id__in=store_ids)
         .exclude(product_url='')
@@ -114,8 +126,14 @@ def _known_urls_for_game(
         u = (url or '').split('?')[0].strip()
         if not u or u in seen[sid]:
             continue
+        known_title = (title or '')[:512]
+        if game and known_title:
+            if version_mismatch(game.title, known_title) or console_mismatch(
+                game, known_title
+            ):
+                continue
         seen[sid].add(u)
-        out[sid].append((u, (title or '')[:512]))
+        out[sid].append((u, known_title))
     return out
 
 
@@ -159,10 +177,12 @@ def _offers_from_page(
 
     Order (hard):
       1) اکانت قانونی (reject steelbook / physical / misc)
-      2) نام بازی (re-score vs catalog game)
-      3) موجودی
-      4) قیمت
-      5) ظرفیت (last — never invent capacity)
+      2) نوع کنسول (PS4/PS5/Xbox Series X|S) when explicit — via score_product
+      3) نام بازی
+      4) فرانچایز / نسخه (2Kyy, MW sequels, Cold War≠BO7, …)
+      5) موجودی
+      6) قیمت
+      7) ظرفیت (last — never invent capacity)
     """
     live = _title_from_html(html)
     page_title = (live or title or '').strip()
@@ -175,25 +195,28 @@ def _offers_from_page(
         emit(f'  - {store_id}: not legal-account @ {page_title[:80]}')
         return []
 
-    # 2) Must still match the catalog game (blocks steelbook / wrong edition URLs).
+    # 2–4) Console + game name + franchise/version (hard rejects inside score_product).
     meta = score_product({'title': page_title, 'name': page_title}, game)
     if meta.get('reject_reason'):
-        emit(
-            f'  - {store_id}: version mismatch @ {page_title[:80]} '
-            f'({meta["reject_reason"]})'
+        reason = meta['reject_reason']
+        kind = (
+            'console mismatch'
+            if str(reason).startswith('console_')
+            else 'version mismatch'
         )
+        emit(f'  - {store_id}: {kind} @ {page_title[:80]} ({reason})')
         return []
     if not meta.get('legal') or meta['score'] < 12 or (meta.get('coverage') or 0) < 0.5:
         emit(f'  - {store_id}: weak game match @ {page_title[:80]}')
         return []
 
-    # 3) Stock
+    # 5) Stock
     if is_out_of_stock_page(html):
         emit(f'  - {store_id}: out of stock @ {page_title[:80]}')
         return []
 
     game_id = game.id
-    # 4–5) Price then capacity from HTML variations
+    # 6–7) Price then capacity from HTML variations
     found = collect_capacity_offers(
         game_id=game_id,
         store_id=store_id,

@@ -10,7 +10,7 @@ from django.utils.text import slugify
 
 from apps.catalog.models import Game
 
-from .matching import is_legal_account_title, normalize, strip_tags
+from .matching import is_legal_account_title, normalize, strip_tags, version_mismatch
 from .store_config import filter_online_store_ids, get_store_config
 from .stores import STORE_CONFIG, search_store
 from .throttle import polite_pause
@@ -90,6 +90,9 @@ def _title_matches_existing(title: str, games: list[Game]) -> Game | None:
     for g in games:
         g_tokens = [t for t in normalize(g.title).split() if len(t) > 2]
         if not g_tokens:
+            continue
+        # Never treat a different sequel/year as the same catalog game
+        if version_mismatch(g.title, title):
             continue
         overlap = sum(1 for t in tokens if t in normalize(g.title))
         coverage = overlap / max(len(tokens), 1)

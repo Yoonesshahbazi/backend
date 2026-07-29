@@ -40,14 +40,11 @@ TITLE_ALIASES = {
     'ps-until-down': ['Until Dawn'],
 }
 
-# Year-changing / broad fallbacks — only after exact + safe aliases fail.
-TITLE_FALLBACK_ALIASES = {
-    'ps-call-of-duty-modern-warfare-4-2026': [
-        'Call of Duty Modern Warfare III',
-        'Call of Duty',
-    ],
-    'ps-ea-family-bundle': ['EA Sports FC 25', 'EA Sports FC'],
-    'ps-wwe-2k26-standard-edition': ['WWE 2K25', 'WWE 2K24'],
+# Broad fallbacks only when they cannot change year/sequel.
+# Never map 2K26→2K25, MW4→MW3, etc. — cover_titles_compatible would reject,
+# but skipping wrong-year queries avoids sticky bad Steam/PS hits.
+TITLE_FALLBACK_ALIASES: dict[str, list[str]] = {
+    'ps-ea-family-bundle': ['EA Sports FC'],
 }
 
 EDITION_RE = re.compile(

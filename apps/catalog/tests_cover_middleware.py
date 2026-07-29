@@ -8,7 +8,6 @@ from django.test import SimpleTestCase
 
 from apps.catalog.cover_middleware import after_game_persisted, needs_cover_resolve
 from apps.catalog.management.commands.fetch_game_covers import (
-    TITLE_FALLBACK_ALIASES,
     search_titles_for,
 )
 from apps.catalog.services_cover_fetch import (
@@ -59,6 +58,32 @@ class CoverVersionMatchTests(SimpleTestCase):
             )
         )
 
+    def test_nba_2k_cover_year_mismatch(self):
+        self.assertFalse(cover_titles_compatible('NBA 2K26', 'NBA 2K25'))
+        self.assertTrue(cover_titles_compatible('NBA 2K26', 'NBA 2K26'))
+
+    def test_modern_warfare_cover_asymmetric(self):
+        self.assertFalse(
+            cover_titles_compatible(
+                'Call of Duty Modern Warfare 4',
+                'Call of Duty Modern Warfare',
+            )
+        )
+        self.assertFalse(
+            cover_titles_compatible(
+                'Call of Duty Modern Warfare 4',
+                'Call of Duty Modern Warfare III',
+            )
+        )
+
+    def test_black_ops_7_vs_cold_war_cover(self):
+        self.assertFalse(
+            cover_titles_compatible(
+                'Call of Duty Black Ops 7',
+                'Call of Duty Black Ops Cold War',
+            )
+        )
+
 
 class SteamPortraitPriorityTests(SimpleTestCase):
     @patch('apps.catalog.services_cover_fetch._http_get_json', side_effect=Exception('offline'))
@@ -76,17 +101,25 @@ class SteamPortraitPriorityTests(SimpleTestCase):
 
 
 class SearchTitlesOrderTests(SimpleTestCase):
-    def test_exact_title_before_year_changing_fallback(self):
+    def test_exact_title_before_safe_alias(self):
         game = SimpleNamespace(
             id='ps-wwe-2k26-standard-edition',
             title='WWE 2K26 Standard Edition',
         )
         titles = search_titles_for(game)
         self.assertEqual(titles[0], 'WWE 2K26 Standard Edition')
-        fallbacks = TITLE_FALLBACK_ALIASES[game.id]
-        for fb in fallbacks:
-            self.assertIn(fb, titles)
-            self.assertGreater(titles.index(fb), 0)
+        # Year-changing fallbacks removed — must not suggest 2K25/24 for 2K26
+        self.assertNotIn('WWE 2K25', titles)
+        self.assertNotIn('WWE 2K24', titles)
+
+    def test_no_mw3_fallback_for_mw4(self):
+        game = SimpleNamespace(
+            id='ps-call-of-duty-modern-warfare-4-2026',
+            title='Call of Duty Modern Warfare 4 2026',
+        )
+        titles = search_titles_for(game)
+        self.assertEqual(titles[0], game.title)
+        self.assertNotIn('Call of Duty Modern Warfare III', titles)
 
     def test_safe_alias_after_exact(self):
         game = SimpleNamespace(id='ps-ea-fc-27', title='EA Sports FC 27')

@@ -73,11 +73,130 @@ class MatchingHelperTests(SimpleTestCase):
         reason = version_mismatch('EA Sports FC 25', 'EA Sports FC 26 اکانت قانونی')
         self.assertTrue(reason)
 
+    def test_nba_2k_year_mismatch(self):
+        self.assertTrue(
+            version_mismatch('NBA 2K26', 'اکانت قانونی NBA 2K25 ظرفیت 2')
+        )
+        self.assertTrue(
+            version_mismatch('NBA 2K26', 'اکانت قانونی NBA ظرفیت 2')
+        )
+        self.assertIsNone(
+            version_mismatch('NBA 2K26', 'اکانت قانونی NBA 2K26 ظرفیت 2')
+        )
+
+    def test_modern_warfare_asymmetric_and_sequel(self):
+        self.assertTrue(
+            version_mismatch(
+                'Call of Duty Modern Warfare 4',
+                'اکانت قانونی Call of Duty Modern Warfare ظرفیت 1',
+            )
+        )
+        self.assertTrue(
+            version_mismatch(
+                'Call of Duty Modern Warfare 4',
+                'اکانت قانونی Call of Duty Modern Warfare 3 ظرفیت 1',
+            )
+        )
+        self.assertIsNone(
+            version_mismatch(
+                'Call of Duty Modern Warfare 4',
+                'اکانت قانونی Call of Duty Modern Warfare 4 ظرفیت 1',
+            )
+        )
+
+    def test_black_ops_vs_cold_war(self):
+        self.assertTrue(
+            version_mismatch(
+                'Call of Duty Black Ops 7',
+                'اکانت قانونی Call of Duty Black Ops Cold War ظرفیت 2',
+            )
+        )
+        self.assertTrue(
+            version_mismatch(
+                'Call of Duty Black Ops 7',
+                'اکانت قانونی Call of Duty Black Ops 6 ظرفیت 2',
+            )
+        )
+        self.assertIsNone(
+            version_mismatch(
+                'Call of Duty Black Ops 7',
+                'اکانت قانونی Call of Duty Black Ops 7 ظرفیت 2',
+            )
+        )
+
+    def test_console_mismatch_ps5_vs_ps4_only(self):
+        from apps.marketplace.scraper.matching import console_mismatch
+
+        game = SimpleNamespace(
+            id='ps-nba',
+            title='NBA 2K26',
+            console='playstation',
+            platforms=['ps5'],
+        )
+        self.assertTrue(
+            console_mismatch(game, 'اکانت قانونی NBA 2K26 فقط PS4 ظرفیت 2')
+        )
+        self.assertIsNone(
+            console_mismatch(game, 'اکانت قانونی NBA 2K26 PS5 ظرفیت 2')
+        )
+        self.assertIsNone(
+            console_mismatch(game, 'اکانت قانونی NBA 2K26 ظرفیت 2')
+        )
+
+    def test_score_rejects_wrong_2k_and_cod_links(self):
+        nba = SimpleNamespace(
+            id='ps-nba-2k26',
+            title='NBA 2K26',
+            console='playstation',
+            platforms=['ps5'],
+        )
+        wrong_2k = score_product(
+            {'title': {'rendered': 'اکانت قانونی NBA 2K25 ظرفیت 2'}},
+            nba,
+        )
+        self.assertTrue(wrong_2k['reject_reason'])
+        self.assertLess(wrong_2k['score'], 0)
+
+        mw4 = SimpleNamespace(
+            id='ps-cod-mw4',
+            title='Call of Duty Modern Warfare 4',
+            console='playstation',
+            platforms=['ps5'],
+        )
+        bare_mw = score_product(
+            {
+                'title': {
+                    'rendered': 'اکانت قانونی Call of Duty Modern Warfare ظرفیت 1'
+                }
+            },
+            mw4,
+        )
+        self.assertTrue(bare_mw['reject_reason'])
+
+        bo7 = SimpleNamespace(
+            id='ps-cod-bo7',
+            title='Call of Duty Black Ops 7',
+            console='playstation',
+            platforms=['ps5'],
+        )
+        cold = score_product(
+            {
+                'title': {
+                    'rendered': (
+                        'اکانت قانونی Call of Duty Black Ops Cold War ظرفیت 2'
+                    )
+                }
+            },
+            bo7,
+        )
+        self.assertTrue(cold['reject_reason'])
+
     def test_score_prefers_capacity_over_steelbook(self):
         game = SimpleNamespace(
             id='xb-senua',
             title="Senua's Saga: Hellblade II",
             console='xbox',
+            platforms=['xbox'],
         )
         legal = score_product(
             {
@@ -155,6 +274,7 @@ class OffersFromPageTests(SimpleTestCase):
             id='xb-senua',
             title="Senua's Saga: Hellblade II",
             console='xbox',
+            platforms=['xbox'],
         )
         self.cfg = {'store_api': None}
         self.logs: list[str] = []
@@ -224,3 +344,57 @@ class OffersFromPageTests(SimpleTestCase):
         self.assertEqual(found[0]['capacity'], 2)
         self.assertIn('اکانت قانونی', found[0]['product_title'])
         self.assertTrue(_title_from_html(html).startswith('اکانت قانونی'))
+
+    def test_rejects_wrong_franchise_year_on_page(self):
+        game = SimpleNamespace(
+            id='ps-nba-2k26',
+            title='NBA 2K26',
+            console='playstation',
+            platforms=['ps5'],
+        )
+        html = (
+            '<html><div class="entry-summary">'
+            '<h1>اکانت قانونی NBA 2K25 ظرفیت 2</h1>'
+            '<p class="stock in-stock">موجود</p>'
+            '<p class="price"><span class="woocommerce-Price-amount amount">'
+            '<bdi>1,250,000</bdi></span></p></div></html>'
+        )
+        found = _offers_from_page(
+            game=game,
+            store_id='halagame',
+            link='https://example.com/nba25',
+            title='stale',
+            html=html,
+            product=None,
+            cfg=self.cfg,
+            emit=self._emit,
+        )
+        self.assertEqual(found, [])
+        self.assertTrue(any('version mismatch' in m for m in self.logs))
+
+    def test_rejects_cold_war_page_for_black_ops_7(self):
+        game = SimpleNamespace(
+            id='ps-bo7',
+            title='Call of Duty Black Ops 7',
+            console='playstation',
+            platforms=['ps5'],
+        )
+        html = (
+            '<html><div class="entry-summary">'
+            '<h1>اکانت قانونی Call of Duty Black Ops Cold War ظرفیت 2</h1>'
+            '<p class="stock in-stock">موجود</p>'
+            '<p class="price"><span class="woocommerce-Price-amount amount">'
+            '<bdi>900,000</bdi></span></p></div></html>'
+        )
+        found = _offers_from_page(
+            game=game,
+            store_id='halagame',
+            link='https://example.com/coldwar',
+            title='stale',
+            html=html,
+            product=None,
+            cfg=self.cfg,
+            emit=self._emit,
+        )
+        self.assertEqual(found, [])
+        self.assertTrue(any('version mismatch' in m for m in self.logs))
