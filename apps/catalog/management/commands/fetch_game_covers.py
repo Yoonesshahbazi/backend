@@ -40,6 +40,7 @@ TITLE_ALIASES = {
     'ps-until-down': ['Until Dawn'],
     # Combo / oddly-named catalog rows → the title their store art lives under
     'ps-crash-bandicoot-ctr': ['Crash Team Racing Nitro-Fueled'],
+    'ps-ea-sports-fc26-standard-edition': ['EA Sports FC 26', 'FC 26'],
     'ps-far-cry-5-far-cry-new-dawn-complete': ['Far Cry 5'],
     'ps-mafia-trilogy-123': ['Mafia Trilogy'],
     'ps-game-call-of-duty-vanguard-standard-edition': ['Call of Duty Vanguard'],

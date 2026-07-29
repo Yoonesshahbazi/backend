@@ -380,7 +380,10 @@ def build_cover_candidates(
         wikipedia_cover_sources,
     )
 
-    deadline = time.monotonic() + max(5.0, float(budget_seconds))
+    budget = max(5.0, float(budget_seconds))
+    deadline = time.monotonic() + budget
+    # Reserve the tail of the budget so the Wikipedia fallback is always reached.
+    store_deadline = deadline - min(12.0, budget / 3)
     titles = search_titles_for(game)
     out: list[CoverCandidate] = []
     seen: set[str] = set()
@@ -388,17 +391,20 @@ def build_cover_candidates(
     def _lookup(source: str, title: str) -> list[tuple[str, list[str]]]:
         if source == 'ps_store':
             matched, urls = playstation_cover_sources(
-                title, game_id=game.id, deadline=deadline
+                title, game_id=game.id, deadline=store_deadline
             )
             return [(matched, urls)] if urls else []
         if source == 'wikipedia':
             return wikipedia_cover_sources(title, deadline=deadline)
-        return steam_cover_source_list(title, game_id=game.id, deadline=deadline)
+        return steam_cover_source_list(
+            title, game_id=game.id, deadline=store_deadline
+        )
 
     for source in allowed_sources_for_console(game.console or 'playstation'):
+        limit = deadline if source == 'wikipedia' else store_deadline
         for title in titles:
-            if time.monotonic() >= deadline:
-                return out
+            if time.monotonic() >= limit:
+                break
             try:
                 hits = _lookup(source, title)
             except BudgetExceeded:

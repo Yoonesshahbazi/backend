@@ -444,7 +444,8 @@ def wikipedia_cover_sources(
     out: list[tuple[str, list[str]]] = []
     seen: set[str] = set()
     for variant in (title, f'{title} (video game)'):
-        slug = urllib.parse.quote(variant.replace(' ', '_'))
+        # Wikipedia titles keep ":" and "()" literal — encoding them 404s.
+        slug = urllib.parse.quote(variant.replace(' ', '_'), safe=':()!,\'')
         try:
             data = _http_get_json(
                 f'https://en.wikipedia.org/api/rest_v1/page/summary/{slug}',
