@@ -176,44 +176,57 @@ def build_cover_donor_index() -> tuple[
     return by_key, by_slug
 
 
-def lookup_inheritable_cover(
+def lookup_inheritable_cover_with_title(
     game: Game,
     *,
     by_key: Optional[dict[str, tuple[str, str]]] = None,
     by_slug: Optional[dict[str, tuple[str, str]]] = None,
-) -> str:
-    """Find a sibling edition's good cover. Builds index if not provided.
+) -> tuple[str, str]:
+    """(cover, donor title) from a sibling edition, or ('', '').
 
-    Rejects donors with a different year/sequel (FC 25 must not inherit FC 27).
+    Rejects donors with a different year/sequel/edition scope
+    (FC 25 must not inherit FC 27; a single game must not inherit trilogy art).
     """
-    from apps.marketplace.scraper.matching import version_mismatch
+    from apps.catalog.image_pipeline import cover_title_reason
 
     if by_key is None or by_slug is None:
         by_key, by_slug = build_cover_donor_index()
     game_title = (game.title or game.title_fa or '').strip()
     console = game.console or 'playstation'
 
-    def _accept(hit: tuple[str, str] | None) -> str:
+    def _accept(hit: tuple[str, str] | None) -> tuple[str, str]:
         if not hit:
-            return ''
+            return '', ''
         cover, donor_title = hit
         if not is_good_catalog_cover(cover):
-            return ''
-        if game_title and donor_title and version_mismatch(game_title, donor_title):
-            return ''
-        return cover
+            return '', ''
+        if game_title and donor_title and cover_title_reason(game_title, donor_title):
+            return '', ''
+        return cover, donor_title
 
     slug = slug_base_key(game.id)
     if slug:
         found = _accept(by_slug.get(f'{console}:{slug}'))
-        if found:
+        if found[0]:
             return found
     key = cover_match_key(game)
     if key:
         found = _accept(by_key.get(f'{console}:{key}'))
-        if found:
+        if found[0]:
             return found
-    return ''
+    return '', ''
+
+
+def lookup_inheritable_cover(
+    game: Game,
+    *,
+    by_key: Optional[dict[str, tuple[str, str]]] = None,
+    by_slug: Optional[dict[str, tuple[str, str]]] = None,
+) -> str:
+    """Find a sibling edition's good cover. Builds index if not provided."""
+    return lookup_inheritable_cover_with_title(
+        game, by_key=by_key, by_slug=by_slug
+    )[0]
 
 
 def _persist_cover_if_needed(game: Game, cover_url: str) -> str:

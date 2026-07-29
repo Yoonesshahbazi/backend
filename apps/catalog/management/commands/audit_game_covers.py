@@ -44,6 +44,12 @@ class Command(BaseCommand):
             default=45.0,
             help='Per-game remote budget in seconds',
         )
+        parser.add_argument(
+            '--clear-unfixable',
+            action='store_true',
+            help='Blank covers still flagged wrong after a failed repair '
+            '(a wrong cover misleads buyers more than an empty one)',
+        )
 
     def handle(self, *args, **options):
         qs = Game.objects.select_related('cover_asset').order_by('title')
@@ -94,6 +100,10 @@ class Command(BaseCommand):
                         f'@{result.get("stage", "")}'
                     )
                 )
+                if options.get('clear_unfixable') and status == 'wrong':
+                    game.cover = ''
+                    game.save(update_fields=['cover', 'updated_at'])
+                    self.stdout.write(f'    cleared wrong cover for {game.id}')
 
         self.stdout.write('')
         for status, n in sorted(counts.items()):

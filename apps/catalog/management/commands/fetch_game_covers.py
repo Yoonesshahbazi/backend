@@ -47,15 +47,55 @@ TITLE_FALLBACK_ALIASES: dict[str, list[str]] = {
     'ps-ea-family-bundle': ['EA Sports FC'],
 }
 
-EDITION_RE = re.compile(
-    r'\s*[-:]?\s*('
-    r'standard edition|digital deluxe(?: edition)?|deluxe edition|'
-    r'champions edition|cross[- ]gen bundle|family bundle|'
-    r'complete edition|ultimate edition|gold edition|'
-    r'game of the year(?: edition)?|goty'
-    r')\s*$',
-    re.I,
+# Words that describe an edition rather than the game itself. Walking backwards
+# from a trailing "Edition" keeps version tokens (2K25, FC 27, III, 4) intact.
+EDITION_WORDS = frozenset(
+    {
+        'standard', 'deluxe', 'digital', 'ultimate', 'plus', 'gold', 'premium',
+        'complete', 'definitive', 'champions', 'legacy', 'vault', 'enhanced',
+        'special', 'limited', 'collector', 'collectors', "collector's",
+        'anniversary', 'all-star', 'allstar', 'hall', 'of', 'the', 'fame',
+        'year', 'game', 'goty', 'elite', 'icon', 'founders', 'launch', 'day',
+        'one', 'next', 'gen', 'cross-gen', 'crossgen', 'super', 'mvp',
+        'director', 'directors', "director's", 'cut', 'starter', 'essential',
+    }
 )
+_BUNDLE_PREFIX = frozenset(
+    {
+        'cross-gen', 'crossgen', 'family', 'deluxe', 'digital', 'standard',
+        'ultimate', 'premium',
+    }
+)
+_LETTER_WORD_RE = re.compile(r"^[A-Za-z'’&.\-]+$")
+
+
+def strip_trailing_edition(raw: str) -> str:
+    """Drop a trailing edition/bundle suffix, never the game name itself."""
+    words = (raw or '').split()
+    if len(words) < 2:
+        return raw
+    lowered = [w.lower().strip('-:,') for w in words]
+    end = len(words)
+
+    if lowered[-1] == 'edition':
+        end -= 1
+        dropped = 0
+        while end > 1 and lowered[end - 1] in EDITION_WORDS:
+            end -= 1
+            dropped += 1
+        # Unknown descriptor right before "Edition" (e.g. "Ninja Edition")
+        if not dropped and end > 2 and _LETTER_WORD_RE.match(words[end - 1]):
+            end -= 1
+    elif lowered[-1] == 'bundle' and end > 2 and lowered[-2] in _BUNDLE_PREFIX:
+        end -= 2
+    elif lowered[-1] == 'goty':
+        end -= 1
+    else:
+        return raw
+
+    if end < 1:
+        return raw
+    return ' '.join(words[:end]).strip(' -:')
 
 
 def search_titles_for(game) -> list[str]:
@@ -69,7 +109,7 @@ def search_titles_for(game) -> list[str]:
 
     raw = (game.title or '').strip()
     _add(raw)
-    cleaned = EDITION_RE.sub('', raw).strip(' -:')
+    cleaned = strip_trailing_edition(raw).strip(' -:')
     _add(cleaned)
     for t in TITLE_ALIASES.get(game.id, []):
         _add(t)

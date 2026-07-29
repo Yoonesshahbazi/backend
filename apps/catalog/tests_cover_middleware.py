@@ -16,6 +16,7 @@ from apps.catalog.cover_middleware import (
 from apps.catalog.models import Game
 from apps.catalog.management.commands.fetch_game_covers import (
     search_titles_for,
+    strip_trailing_edition,
 )
 from apps.catalog.services_cover_fetch import (
     STEAM_ACCEPT_SCORE,
@@ -133,6 +134,26 @@ class SearchTitlesOrderTests(SimpleTestCase):
         titles = search_titles_for(game)
         self.assertEqual(titles[0], 'EA Sports FC 27')
         self.assertIn('FC 27', titles)
+
+    def test_edition_suffix_strip_keeps_version(self):
+        cases = {
+            'NBA 2K25 All-Star Edition': 'NBA 2K25',
+            'NBA 2K25 Hall of Fame Edition': 'NBA 2K25',
+            'Mortal Shell Enhanced Edition': 'Mortal Shell',
+            'Control Ultimate Edition': 'Control',
+            'Call of Duty Modern Warfare 4 Vault Edition': (
+                'Call of Duty Modern Warfare 4'
+            ),
+            'Call of Duty Modern Warfare III Cross-Gen Bundle': (
+                'Call of Duty Modern Warfare III'
+            ),
+        }
+        for raw, expected in cases.items():
+            self.assertEqual(strip_trailing_edition(raw), expected, raw)
+
+    def test_edition_strip_leaves_plain_titles(self):
+        for raw in ('Mafia Trilogy', 'EA Sports FC 27', 'Control'):
+            self.assertEqual(strip_trailing_edition(raw), raw)
 
 
 class CoverMiddlewareTests(SimpleTestCase):

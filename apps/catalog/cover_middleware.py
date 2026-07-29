@@ -357,6 +357,40 @@ def build_cover_candidates(
     return out
 
 
+def inherit_sibling_cover(game: Game, *, save: bool = True) -> dict[str, Any]:
+    """Reuse a sibling edition's already-good art (version/edition gated)."""
+    from apps.catalog.services_covers import lookup_inheritable_cover_with_title
+
+    cover, donor_title = lookup_inheritable_cover_with_title(game)
+    if not cover or cover == (game.cover or '').strip():
+        return {'ok': False, 'reason': 'no_sibling', 'stage': 'inherit'}
+    if cover.startswith('http'):
+        return store_cover_candidate(
+            game,
+            CoverCandidate(url=cover, source='inherit', source_title=donor_title),
+            save=save,
+        )
+    if not save:
+        return {'ok': True, 'path': cover, 'stage': 'dry_run', 'source': 'inherit'}
+
+    game.cover = cover[:500]
+    game.save(update_fields=['cover', 'updated_at'])
+    record_cover_asset(
+        game,
+        path=cover,
+        source='inherit',
+        source_title=donor_title,
+        status=CoverStatus.VERIFIED,
+    )
+    return {
+        'ok': True,
+        'path': cover,
+        'source': 'inherit',
+        'source_title': donor_title,
+        'stage': 'inherited',
+    }
+
+
 def resolve_and_store_cover(
     game: Game,
     *,
@@ -370,20 +404,21 @@ def resolve_and_store_cover(
         if state['status'] in ('verified', 'unverified'):
             return {'ok': True, 'skipped': state['status'], 'reason': state['reason']}
 
-    candidates = build_cover_candidates(game, budget_seconds=budget_seconds)
-    if not candidates:
-        return {'ok': False, 'reason': 'no_candidate', 'stage': 'search'}
-
     last: dict[str, Any] = {}
-    for candidate in candidates:
+    for candidate in build_cover_candidates(game, budget_seconds=budget_seconds):
         last = store_cover_candidate(game, candidate, save=save)
         if last.get('ok'):
             return last
-    if last:
-        record_cover_asset(
-            game,
-            path=(game.cover or ''),
-            status=CoverStatus.REJECTED,
-            reason=str(last.get('reason') or '')[:255],
-        )
-    return last or {'ok': False, 'reason': 'no_candidate'}
+
+    inherited = inherit_sibling_cover(game, save=save)
+    if inherited.get('ok'):
+        return inherited
+
+    last = last or inherited
+    record_cover_asset(
+        game,
+        path=(game.cover or ''),
+        status=CoverStatus.REJECTED,
+        reason=str(last.get('reason') or 'no_candidate')[:255],
+    )
+    return last
