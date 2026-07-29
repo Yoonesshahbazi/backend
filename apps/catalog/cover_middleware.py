@@ -127,6 +127,11 @@ def record_cover_asset(
             'checked_at': timezone.now(),
         },
     )
+    # Keep the in-memory relation fresh so a following audit sees new values.
+    try:
+        game.cover_asset = asset
+    except Exception:
+        pass
     return asset
 
 
