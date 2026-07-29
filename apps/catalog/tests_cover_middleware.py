@@ -282,6 +282,30 @@ class CoverAuditTests(TestCase):
         state = audit_cover(game)
         self.assertEqual(state['status'], 'unverified')
 
+    def test_failed_repair_keeps_known_provenance(self):
+        game = self._game('ps-mw2', 'Call of Duty Modern Warfare II', '/media/a.webp')
+        record_cover_asset(
+            game,
+            path=game.cover,
+            source='steam',
+            source_title='Call of Duty Modern Warfare',
+            width=600,
+            height=900,
+        )
+        game.refresh_from_db()
+        self.assertEqual(audit_cover(game)['status'], 'wrong')
+
+        with patch(
+            'apps.catalog.cover_middleware.build_cover_candidates', return_value=[]
+        ), patch(
+            'apps.catalog.cover_middleware.inherit_sibling_cover',
+            return_value={'ok': False, 'reason': 'no_sibling'},
+        ):
+            resolve_and_store_cover(game, force=True)
+
+        game.refresh_from_db()
+        self.assertEqual(audit_cover(game)['status'], 'wrong')
+
     def test_resolve_skips_correct_cover(self):
         game = self._game('ps-skip', 'Control', '/media/covers/control-ok.webp')
         record_cover_asset(

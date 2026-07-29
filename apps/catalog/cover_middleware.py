@@ -101,32 +101,39 @@ def record_cover_asset(
     game: Game,
     *,
     path: str,
-    source: str = '',
-    source_title: str = '',
-    source_url: str = '',
+    source: Optional[str] = None,
+    source_title: Optional[str] = None,
+    source_url: Optional[str] = None,
     status: str = CoverStatus.VERIFIED,
     reason: str = '',
-    width: int = 0,
-    height: int = 0,
-    nbytes: int = 0,
-    image_format: str = '',
+    width: Optional[int] = None,
+    height: Optional[int] = None,
+    nbytes: Optional[int] = None,
+    image_format: Optional[str] = None,
 ) -> GameCoverAsset:
-    asset, _ = GameCoverAsset.objects.update_or_create(
-        game=game,
-        defaults={
-            'path': (path or '')[:512],
-            'source': (source or '')[:32],
-            'source_title': (source_title or '')[:255],
-            'source_url': (source_url or '')[:800],
-            'status': status,
-            'reason': (reason or '')[:255],
-            'width': int(width or 0),
-            'height': int(height or 0),
-            'bytes': int(nbytes or 0),
-            'image_format': (image_format or '')[:16],
-            'checked_at': timezone.now(),
-        },
-    )
+    """Upsert provenance. Omitted fields keep their stored value.
+
+    A failed repair must not erase what we know about the current art, or a
+    cover known to be wrong would silently look verified on the next audit.
+    """
+    defaults: dict[str, Any] = {
+        'path': (path or '')[:512],
+        'status': status,
+        'reason': (reason or '')[:255],
+        'checked_at': timezone.now(),
+    }
+    optional = {
+        'source': (source or '')[:32] if source is not None else None,
+        'source_title': (source_title or '')[:255] if source_title is not None else None,
+        'source_url': (source_url or '')[:800] if source_url is not None else None,
+        'width': int(width) if width is not None else None,
+        'height': int(height) if height is not None else None,
+        'bytes': int(nbytes) if nbytes is not None else None,
+        'image_format': (image_format or '')[:16] if image_format is not None else None,
+    }
+    defaults.update({k: v for k, v in optional.items() if v is not None})
+
+    asset, _ = GameCoverAsset.objects.update_or_create(game=game, defaults=defaults)
     # Keep the in-memory relation fresh so a following audit sees new values.
     try:
         game.cover_asset = asset

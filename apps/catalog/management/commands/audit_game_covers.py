@@ -49,6 +49,12 @@ class Command(BaseCommand):
             help='Per-game remote budget in seconds',
         )
         parser.add_argument(
+            '--verify-media',
+            action='store_true',
+            help='Re-resolve /media covers that have no provenance '
+            '(hand-curated /covers files are never touched)',
+        )
+        parser.add_argument(
             '--scan-quality',
             action='store_true',
             help='Read stored /media covers and record their real dimensions',
@@ -87,9 +93,14 @@ class Command(BaseCommand):
                     f'{status:<12} | {game.id} | {state.get("reason", "")} | '
                     f'{(state.get("source_title") or "")[:50]}'
                 )
+            verify_media = (
+                options.get('verify_media')
+                and status == 'unverified'
+                and (game.cover or '').startswith('/media/')
+            )
             if not options.get('fix'):
                 continue
-            if status not in FIXABLE and not options.get('force'):
+            if status not in FIXABLE and not options.get('force') and not verify_media:
                 continue
             if limit and touched >= limit:
                 continue
