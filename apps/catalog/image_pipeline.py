@@ -45,7 +45,8 @@ _BUNDLE_RE = re.compile(r'\bbundle\b', re.I)
 # Store entries that are not the game itself (candidate-side reject)
 _NON_GAME_RE = re.compile(
     r'\b(soundtrack|\bost\b|art\s*book|artbook|season\s*pass|expansion\s*pass|'
-    r'dlc\s*pack|add\s*-?\s*on|demo|beta|trial|toolkit|upgrade\s*pack)\b',
+    r'dlc\s*pack|pro\s*pack|operator\s*pack|add\s*-?\s*on|demo|beta|trial|'
+    r'toolkit|upgrade\s*pack)\b',
     re.I,
 )
 # Remaster/remake are different products from the original release
@@ -122,10 +123,13 @@ def cover_title_ok(game_title: str, candidate_title: str) -> bool:
 
 
 def allowed_sources_for_console(console: str) -> tuple[str, ...]:
-    """Store art sources for a console, most authoritative first."""
+    """Art sources for a console, most authoritative first.
+
+    Wikipedia is last: it always has box art but at fair-use resolution.
+    """
     if (console or '').lower() == 'xbox':
-        return ('steam', 'ps_store')
-    return ('ps_store', 'steam')
+        return ('steam', 'ps_store', 'wikipedia')
+    return ('ps_store', 'steam', 'wikipedia')
 
 
 def _blankness(img) -> float:

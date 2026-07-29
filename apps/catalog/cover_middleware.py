@@ -377,6 +377,7 @@ def build_cover_candidates(
         BudgetExceeded,
         playstation_cover_sources,
         steam_cover_source_list,
+        wikipedia_cover_sources,
     )
 
     deadline = time.monotonic() + max(5.0, float(budget_seconds))
@@ -390,6 +391,8 @@ def build_cover_candidates(
                 title, game_id=game.id, deadline=deadline
             )
             return [(matched, urls)] if urls else []
+        if source == 'wikipedia':
+            return wikipedia_cover_sources(title, deadline=deadline)
         return steam_cover_source_list(title, game_id=game.id, deadline=deadline)
 
     for source in allowed_sources_for_console(game.console or 'playstation'):

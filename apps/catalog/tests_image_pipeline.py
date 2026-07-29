@@ -138,9 +138,18 @@ class CoverTitleGateTests(SimpleTestCase):
             cover_title_ok('EA Sports FC 27 Ultimate Edition', 'EA Sports FC 27')
         )
 
+    def test_rejects_dlc_pro_pack_listings(self):
+        self.assertTrue(
+            cover_title_reason(
+                'Call of Duty Modern Warfare II',
+                'Call of Duty®: Modern Warfare® II - Griffin: Pro Pack',
+            )
+        )
+
     def test_console_source_order(self):
         self.assertEqual(allowed_sources_for_console('xbox')[0], 'steam')
         self.assertEqual(allowed_sources_for_console('playstation')[0], 'ps_store')
+        self.assertEqual(allowed_sources_for_console('playstation')[-1], 'wikipedia')
 
 
 class ImageQualityTests(SimpleTestCase):

@@ -433,6 +433,43 @@ def playstation_cover_sources(
     return name or title, ordered
 
 
+def wikipedia_cover_sources(
+    title: str, *, deadline: float
+) -> list[tuple[str, list[str]]]:
+    """[(article title, [box art URLs])] — last resort for portrait box art.
+
+    Storefronts sometimes expose only landscape banners (or nothing) for newer
+    listings; Wikipedia keeps the real box art.
+    """
+    out: list[tuple[str, list[str]]] = []
+    seen: set[str] = set()
+    for variant in (title, f'{title} (video game)'):
+        slug = urllib.parse.quote(variant.replace(' ', '_'))
+        try:
+            data = _http_get_json(
+                f'https://en.wikipedia.org/api/rest_v1/page/summary/{slug}',
+                timeout=15,
+                deadline=deadline,
+            )
+        except BudgetExceeded:
+            raise
+        except Exception:
+            continue
+        if (data or {}).get('type') == 'disambiguation':
+            continue
+        # "Foo (2022 video game)" would read as a version token to the matcher.
+        page_title = re.sub(r'\s*\([^)]*\)\s*$', '', data.get('title') or variant)
+        urls = []
+        for key in ('originalimage', 'thumbnail'):
+            src = ((data.get(key) or {}).get('source') or '').strip()
+            if src and src not in seen:
+                seen.add(src)
+                urls.append(src)
+        if urls:
+            out.append((page_title, urls))
+    return out
+
+
 def resolve_steam_cover(title: str, *, game_id: str, deadline: float) -> str:
     cached = _cache_get(game_id)
     appid = str(cached.get('steam_appid') or '').strip()
