@@ -285,6 +285,119 @@ def steam_cover_candidates(appid: str, *, tiny_image: str = '', deadline: float)
     return out
 
 
+def steam_cover_sources(
+    title: str, *, game_id: str, deadline: float
+) -> tuple[str, list[str]]:
+    """(matched store name, ordered cover URLs) — no downloads, no scoring loss.
+
+    Used by the cover middleware so every candidate can pass the quality gate
+    instead of accepting the first URL that merely returns bytes.
+    """
+    cached = _cache_get(game_id)
+    appid = str(cached.get('steam_appid') or '').strip()
+    tiny = str(cached.get('steam_tiny_image') or '').strip()
+    name = str(cached.get('steam_name') or '').strip()
+
+    if appid and name and not cover_titles_compatible(title, name):
+        _cache_clear_store_ids(game_id)
+        appid = tiny = name = ''
+
+    if not appid:
+        hit = steam_search(title, deadline=deadline)
+        if not hit:
+            return '', []
+        appid = hit['appid']
+        tiny = hit.get('tiny_image') or ''
+        name = hit.get('name') or ''
+        _cache_put(
+            game_id,
+            steam_appid=appid,
+            steam_tiny_image=tiny,
+            steam_name=name,
+        )
+
+    return name or title, steam_cover_candidates(
+        appid, tiny_image=tiny, deadline=deadline
+    )
+
+
+def playstation_cover_sources(
+    title: str, *, game_id: str, deadline: float
+) -> tuple[str, list[str]]:
+    """(matched PS Store name, ordered cover URLs) for the cover middleware."""
+    cached = _cache_get(game_id)
+    product_id = str(cached.get('ps_product_id') or '').strip()
+    name = str(cached.get('ps_name') or '').strip()
+    images: list[dict[str, Any]] = []
+
+    if product_id and name and not cover_titles_compatible(title, name):
+        _cache_clear_store_ids(game_id)
+        product_id = ''
+        name = ''
+
+    if not product_id:
+        q = urllib.parse.quote(title)
+        url = (
+            'https://store.playstation.com/store/api/chihiro/00_09_000/tumbler/'
+            f'US/en/999/{q}?suggested_size=12&limit=12'
+        )
+        try:
+            data = _http_get_json(url, timeout=25, deadline=deadline)
+        except BudgetExceeded:
+            raise
+        except Exception:
+            return '', []
+        best = None
+        best_score = -1
+        for link in data.get('links') or []:
+            cand_name = link.get('name') or link.get('short_name') or ''
+            cid = link.get('id') or ''
+            ctype = (
+                link.get('game_contentType') or link.get('content_type') or ''
+            ).lower()
+            score = _ps_score(title, cand_name)
+            if 'full game' in ctype or ctype in ('1', 'game'):
+                score += 4
+            if 'bundle' in ctype or 'add-on' in ctype:
+                score -= 8
+            if score > best_score and cid:
+                best_score = score
+                best = link
+        if not best or best_score < PS_ACCEPT_SCORE:
+            return '', []
+        product_id = str(best.get('id') or '')
+        name = best.get('name') or ''
+        images = list(best.get('images') or [])
+        _cache_put(game_id, ps_product_id=product_id, ps_name=name)
+
+    if not images and product_id:
+        try:
+            detail = _http_get_json(
+                'https://store.playstation.com/store/api/chihiro/00_09_000/container/'
+                f'US/en/999/{urllib.parse.quote(product_id)}',
+                timeout=25,
+                deadline=deadline,
+            )
+            images = list(detail.get('images') or [])
+        except BudgetExceeded:
+            raise
+        except Exception:
+            images = []
+
+    ordered: list[str] = []
+    for preferred in (10, 12, 13, 1, 2):
+        for im in images:
+            if int(im.get('type') or -1) == preferred:
+                u = (im.get('url') or '').strip()
+                if u and u not in ordered:
+                    ordered.append(u)
+    for im in images:
+        u = (im.get('url') or '').strip()
+        if u and u not in ordered:
+            ordered.append(u)
+    return name or title, ordered
+
+
 def resolve_steam_cover(title: str, *, game_id: str, deadline: float) -> str:
     cached = _cache_get(game_id)
     appid = str(cached.get('steam_appid') or '').strip()

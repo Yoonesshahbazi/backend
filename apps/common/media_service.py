@@ -294,6 +294,55 @@ def save_upload(
     }
 
 
+def save_bytes_image(
+    data: bytes,
+    *,
+    folder: str = 'covers',
+    stem: str = 'img',
+    content_type: str = '',
+    request=None,
+) -> dict:
+    """Persist already-prepared image bytes (e.g. WebP from the cover pipeline).
+
+    Skips re-encoding: callers that already compressed must not pay for it twice.
+    """
+    folder = (folder or 'covers').strip().lower()
+    if folder not in ALLOWED_FOLDERS:
+        folder = 'covers'
+    if not data:
+        return {'ok': False, 'error': 'empty_bytes', 'path': '', 'url': ''}
+
+    ctype = (content_type or '').lower().strip()
+    if ctype not in ALLOWED_CONTENT:
+        ctype = 'image/webp' if data[:4] == b'RIFF' else 'image/jpeg'
+    ext = ALLOWED_CONTENT.get(ctype, '.jpg')
+
+    filename = f'{_safe_stem(stem)}-{uuid.uuid4().hex[:10]}{ext}'
+    relative = f'{folder}/{filename}'
+    if storage_kind() == 'filesystem':
+        try:
+            Path(str(settings.MEDIA_ROOT)).mkdir(parents=True, exist_ok=True)
+        except Exception:
+            pass
+    try:
+        saved = default_storage.save(relative, ContentFile(data, name=filename))
+    except Exception as exc:
+        logger.info('save_bytes_image failed %s: %s', relative, exc)
+        return {'ok': False, 'error': str(exc)[:200], 'path': '', 'url': ''}
+
+    media_path = f'/media/{saved.lstrip("/")}'
+    return {
+        'ok': True,
+        'path': media_path,
+        'url': public_media_url(media_path, request=request),
+        'durable': is_durable_media(),
+        'storage': storage_kind(),
+        'folder': folder,
+        'name': Path(saved).name,
+        'bytes': len(data),
+    }
+
+
 def save_remote_image(
     url: str,
     *,

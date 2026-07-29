@@ -4,9 +4,16 @@ from __future__ import annotations
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TestCase
 
-from apps.catalog.cover_middleware import after_game_persisted, needs_cover_resolve
+from apps.catalog.cover_middleware import (
+    after_game_persisted,
+    audit_cover,
+    needs_cover_resolve,
+    record_cover_asset,
+    resolve_and_store_cover,
+)
+from apps.catalog.models import Game
 from apps.catalog.management.commands.fetch_game_covers import (
     search_titles_for,
 )
@@ -185,6 +192,93 @@ class CoverMiddlewareTests(SimpleTestCase):
         )
         self.assertFalse(after_game_persisted('ps-control'))
         mock_enqueue.assert_not_called()
+
+
+class CoverAuditTests(TestCase):
+    """audit_cover must pass correct art and flag only the wrong/missing ones."""
+
+    def _game(self, gid, title, cover, console='playstation'):
+        return Game.objects.create(
+            id=gid,
+            title=title,
+            title_fa=title,
+            console=console,
+            platforms=['ps5'],
+            cover=cover,
+        )
+
+    def test_passes_matching_provenance(self):
+        game = self._game('ps-nba-2k26', 'NBA 2K26', '/media/covers/nba-1.webp')
+        record_cover_asset(
+            game,
+            path=game.cover,
+            source='ps_store',
+            source_title='NBA 2K26',
+            width=600,
+            height=900,
+        )
+        game.refresh_from_db()
+        self.assertEqual(audit_cover(game)['status'], 'verified')
+
+    def test_flags_wrong_year_provenance(self):
+        game = self._game('ps-nba-2k26b', 'NBA 2K26', '/media/covers/nba-2.webp')
+        record_cover_asset(
+            game,
+            path=game.cover,
+            source='ps_store',
+            source_title='NBA 2K25',
+            width=600,
+            height=900,
+        )
+        game.refresh_from_db()
+        state = audit_cover(game)
+        self.assertEqual(state['status'], 'wrong')
+        self.assertIn('nba', state['reason'])
+
+    def test_flags_landscape_art_as_low_quality(self):
+        game = self._game('ps-control-x', 'Control', '/media/covers/control.webp')
+        record_cover_asset(
+            game,
+            path=game.cover,
+            source='steam',
+            source_title='Control',
+            width=920,
+            height=430,
+        )
+        game.refresh_from_db()
+        state = audit_cover(game)
+        self.assertEqual(state['status'], 'low_quality')
+        self.assertIn('landscape_art', state['reason'])
+
+    def test_flags_empty_and_promo_covers(self):
+        empty = self._game('ps-empty', 'Empty Game', '')
+        promo = self._game('ps-promo', 'Promo Game', '/media/covers/tg-abc.webp')
+        self.assertEqual(audit_cover(empty)['status'], 'missing')
+        self.assertEqual(audit_cover(promo)['status'], 'missing')
+
+    def test_unverified_cover_is_left_alone(self):
+        game = self._game('ps-static', 'Static Game', '/covers/ps-static.jpg')
+        state = audit_cover(game)
+        self.assertEqual(state['status'], 'unverified')
+
+    def test_resolve_skips_correct_cover(self):
+        game = self._game('ps-skip', 'Control', '/media/covers/control-ok.webp')
+        record_cover_asset(
+            game,
+            path=game.cover,
+            source='ps_store',
+            source_title='Control',
+            width=600,
+            height=900,
+        )
+        game.refresh_from_db()
+        with patch(
+            'apps.catalog.cover_middleware.build_cover_candidates'
+        ) as mock_build:
+            result = resolve_and_store_cover(game)
+        self.assertTrue(result['ok'])
+        self.assertEqual(result['skipped'], 'verified')
+        mock_build.assert_not_called()
 
 
 class InheritVersionGuardTests(SimpleTestCase):

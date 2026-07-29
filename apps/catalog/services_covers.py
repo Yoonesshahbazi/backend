@@ -265,18 +265,16 @@ def ensure_game_cover_remote(
     *,
     budget_seconds: float = 60.0,
 ) -> bool:
-    """PS Store (PlayStation) / Steam (Xbox) cover fetch within a hard budget."""
+    """Cover middleware run: console source → version/edition gate → quality → WebP."""
     if is_good_catalog_cover(game.cover):
         return True
-    from apps.catalog.services_cover_fetch import resolve_cover_url_for_game
+    from apps.catalog.cover_middleware import resolve_and_store_cover
 
-    url = resolve_cover_url_for_game(game, budget_seconds=budget_seconds)
-    if not url:
-        return False
-    game.cover = _persist_cover_if_needed(game, url)[:500]
     close_old_connections()
-    game.save(update_fields=['cover', 'updated_at'])
-    return is_good_catalog_cover(game.cover)
+    result = resolve_and_store_cover(
+        game, force=True, budget_seconds=budget_seconds
+    )
+    return bool(result.get('ok') and result.get('path'))
 
 
 def ensure_game_cover(

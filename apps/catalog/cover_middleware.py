@@ -1,14 +1,31 @@
-"""Post-persist cover resolve middleware (crawl pipeline, not Django HTTP).
+"""Cover image middleware (crawl pipeline, not Django HTTP).
 
 After a game is saved during telegram/web discovery, call
-`after_game_persisted(game_id)` so exact high-quality covers are fetched
-asynchronously without blocking crawl workers.
+`after_game_persisted(game_id)`. The middleware resolves art in a hard order:
+
+  1) نوع بازی / کنسول  → PS Store for PlayStation, Steam for Xbox
+  2) نام بازی           → candidate art must be the same game
+  3) فرانچایز / نسخه    → 2K25 ≠ 2K26, MW4 ≠ MW3, BO7 ≠ Cold War
+  4) ادیشن              → base game ≠ trilogy / collection / DLC art
+  5) کیفیت              → resolution, aspect, not a blank placeholder
+  6) فشرده‌سازی          → WebP into durable media
+
+Every stored cover records provenance in `GameCoverAsset`, so a later audit can
+pass games whose art is already correct and only re-fetch the wrong ones.
 """
 from __future__ import annotations
 
 import logging
+from typing import Any, Optional
 
-from apps.catalog.models import Game
+from django.utils import timezone
+
+from apps.catalog.image_pipeline import (
+    CoverCandidate,
+    cover_title_reason,
+    prepare_cover,
+)
+from apps.catalog.models import CoverStatus, Game, GameCoverAsset
 from apps.catalog.services_covers import (
     enqueue_game_cover_remote,
     is_admin_media_cover,
@@ -59,3 +76,314 @@ def after_game_persisted(game_id: str, *, force: bool = False) -> bool:
     if not needs_cover_resolve(game, force=force):
         return False
     return enqueue_game_cover_remote(gid)
+
+
+# ---------------------------------------------------------------- provenance
+
+
+def _legacy_source_title(game_id: str) -> tuple[str, str]:
+    """(source, title) recorded by the older JSON cover cache, if any."""
+    try:
+        from apps.catalog.services_cover_fetch import _cache_get
+    except Exception:
+        return '', ''
+    row = _cache_get(game_id) or {}
+    ps_name = str(row.get('ps_name') or '').strip()
+    if ps_name:
+        return 'ps_store', ps_name
+    steam_name = str(row.get('steam_name') or '').strip()
+    if steam_name:
+        return 'steam', steam_name
+    return '', ''
+
+
+def record_cover_asset(
+    game: Game,
+    *,
+    path: str,
+    source: str = '',
+    source_title: str = '',
+    source_url: str = '',
+    status: str = CoverStatus.VERIFIED,
+    reason: str = '',
+    width: int = 0,
+    height: int = 0,
+    nbytes: int = 0,
+    image_format: str = '',
+) -> GameCoverAsset:
+    asset, _ = GameCoverAsset.objects.update_or_create(
+        game=game,
+        defaults={
+            'path': (path or '')[:512],
+            'source': (source or '')[:32],
+            'source_title': (source_title or '')[:255],
+            'source_url': (source_url or '')[:800],
+            'status': status,
+            'reason': (reason or '')[:255],
+            'width': int(width or 0),
+            'height': int(height or 0),
+            'bytes': int(nbytes or 0),
+            'image_format': (image_format or '')[:16],
+            'checked_at': timezone.now(),
+        },
+    )
+    return asset
+
+
+def audit_cover(game: Game) -> dict[str, Any]:
+    """Classify a game's current cover without touching it.
+
+    status: missing | wrong | low_quality | verified | unverified
+    Games whose art is already correct are reported as verified/unverified and
+    must be passed over by the repair step.
+    """
+    cover = (game.cover or '').strip()
+    asset = getattr(game, 'cover_asset', None)
+
+    if not cover or is_store_promo_cover(cover):
+        return {'status': 'missing', 'reason': 'empty_or_promo', 'cover': cover}
+
+    source = getattr(asset, 'source', '') or ''
+    source_title = getattr(asset, 'source_title', '') or ''
+    if not source_title:
+        source, source_title = _legacy_source_title(game.id)
+
+    if source_title:
+        reason = cover_title_reason(game.title or game.title_fa, source_title)
+        if reason:
+            return {
+                'status': 'wrong',
+                'reason': reason,
+                'cover': cover,
+                'source': source,
+                'source_title': source_title,
+            }
+
+    if asset is not None and asset.width and asset.height:
+        quality = assess_dimensions(asset.width, asset.height)
+        if quality:
+            return {
+                'status': 'low_quality',
+                'reason': quality,
+                'cover': cover,
+                'source': source,
+                'source_title': source_title,
+            }
+
+    if source_title:
+        return {
+            'status': 'verified',
+            'reason': '',
+            'cover': cover,
+            'source': source,
+            'source_title': source_title,
+        }
+    return {'status': 'unverified', 'reason': 'no_provenance', 'cover': cover}
+
+
+def assess_dimensions(width: int, height: int) -> str:
+    """Reason string when stored dimensions fail the cover quality gate."""
+    from apps.catalog.image_pipeline import (
+        MAX_ASPECT,
+        MIN_ASPECT,
+        MIN_HEIGHT,
+        MIN_WIDTH,
+    )
+
+    if not width or not height:
+        return ''
+    if width < MIN_WIDTH or height < MIN_HEIGHT:
+        return f'low_resolution {width}x{height}'
+    aspect = width / height
+    if aspect > MAX_ASPECT:
+        return f'landscape_art aspect={aspect:.2f}'
+    if aspect < MIN_ASPECT:
+        return f'too_narrow aspect={aspect:.2f}'
+    return ''
+
+
+# ------------------------------------------------------------------ resolve
+
+
+def _download(url: str, *, timeout: float = 25.0) -> bytes:
+    import requests
+
+    headers = {
+        'User-Agent': (
+            'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) '
+            'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
+        ),
+        'Accept': 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+    }
+    resp = requests.get(url, headers=headers, timeout=timeout)
+    resp.raise_for_status()
+    return resp.content
+
+
+def candidate_reason(game: Game, candidate: CoverCandidate) -> Optional[str]:
+    """Steps 1–4: console source, game name, franchise/version, edition."""
+    from apps.catalog.image_pipeline import allowed_sources_for_console
+
+    if candidate.source and candidate.source in ('ps_store', 'steam'):
+        allowed = allowed_sources_for_console(game.console or 'playstation')
+        if candidate.source not in allowed:
+            return f'console_source {candidate.source}'
+    return cover_title_reason(game.title or game.title_fa, candidate.source_title)
+
+
+def store_cover_candidate(
+    game: Game,
+    candidate: CoverCandidate,
+    *,
+    save: bool = True,
+) -> dict[str, Any]:
+    """Validate → download → quality gate → WebP → persist + record provenance."""
+    from apps.common.media_service import save_bytes_image
+
+    reason = candidate_reason(game, candidate)
+    if reason:
+        return {'ok': False, 'reason': reason, 'stage': 'match'}
+
+    try:
+        raw = _download(candidate.url)
+    except Exception as exc:
+        return {'ok': False, 'reason': str(exc)[:120], 'stage': 'download'}
+
+    data, assessment = prepare_cover(raw)
+    if not data:
+        return {'ok': False, 'reason': assessment.reason, 'stage': 'quality'}
+
+    meta = assessment.meta or {}
+    if not save:
+        return {
+            'ok': True,
+            'path': '',
+            'bytes': meta.get('bytes') or len(data),
+            'width': meta.get('width') or assessment.width,
+            'height': meta.get('height') or assessment.height,
+            'stage': 'dry_run',
+        }
+
+    saved = save_bytes_image(
+        data,
+        folder='covers',
+        stem=str(game.id or 'cover'),
+        content_type='image/webp' if meta.get('compressed') else '',
+    )
+    path = (saved.get('path') or '').strip()
+    if not saved.get('ok') or not path:
+        return {
+            'ok': False,
+            'reason': saved.get('error') or 'store_failed',
+            'stage': 'store',
+        }
+
+    game.cover = path[:500]
+    game.save(update_fields=['cover', 'updated_at'])
+    record_cover_asset(
+        game,
+        path=path,
+        source=candidate.source,
+        source_title=candidate.source_title,
+        source_url=candidate.url,
+        status=CoverStatus.VERIFIED,
+        width=meta.get('width') or assessment.width,
+        height=meta.get('height') or assessment.height,
+        nbytes=meta.get('bytes') or len(data),
+        image_format=meta.get('image_format') or assessment.image_format,
+    )
+    return {
+        'ok': True,
+        'path': path,
+        'bytes': meta.get('bytes') or len(data),
+        'width': meta.get('width') or assessment.width,
+        'height': meta.get('height') or assessment.height,
+        'source': candidate.source,
+        'source_title': candidate.source_title,
+        'stage': 'stored',
+    }
+
+
+def build_cover_candidates(
+    game: Game,
+    *,
+    budget_seconds: float = 45.0,
+) -> list[CoverCandidate]:
+    """Console-aware store candidates, each carrying its matched store title.
+
+    All URLs of a matched product are returned (portrait art first) so the
+    quality gate can skip landscape headers instead of settling for them.
+    """
+    import time
+
+    from apps.catalog.image_pipeline import allowed_sources_for_console
+    from apps.catalog.management.commands.fetch_game_covers import search_titles_for
+    from apps.catalog.services_cover_fetch import (
+        BudgetExceeded,
+        playstation_cover_sources,
+        steam_cover_sources,
+    )
+
+    deadline = time.monotonic() + max(5.0, float(budget_seconds))
+    titles = search_titles_for(game)
+    out: list[CoverCandidate] = []
+    seen: set[str] = set()
+
+    for source in allowed_sources_for_console(game.console or 'playstation'):
+        lookup = (
+            playstation_cover_sources if source == 'ps_store' else steam_cover_sources
+        )
+        for title in titles:
+            if time.monotonic() >= deadline:
+                return out
+            try:
+                matched, urls = lookup(title, game_id=game.id, deadline=deadline)
+            except BudgetExceeded:
+                return out
+            except Exception:
+                continue
+            if not urls:
+                continue
+            for url in urls:
+                if url in seen:
+                    continue
+                seen.add(url)
+                out.append(
+                    CoverCandidate(
+                        url=url, source=source, source_title=matched or title
+                    )
+                )
+            break
+    return out
+
+
+def resolve_and_store_cover(
+    game: Game,
+    *,
+    force: bool = False,
+    budget_seconds: float = 45.0,
+    save: bool = True,
+) -> dict[str, Any]:
+    """Full middleware run for one game. Correct covers are passed over."""
+    if not force:
+        state = audit_cover(game)
+        if state['status'] in ('verified', 'unverified'):
+            return {'ok': True, 'skipped': state['status'], 'reason': state['reason']}
+
+    candidates = build_cover_candidates(game, budget_seconds=budget_seconds)
+    if not candidates:
+        return {'ok': False, 'reason': 'no_candidate', 'stage': 'search'}
+
+    last: dict[str, Any] = {}
+    for candidate in candidates:
+        last = store_cover_candidate(game, candidate, save=save)
+        if last.get('ok'):
+            return last
+    if last:
+        record_cover_asset(
+            game,
+            path=(game.cover or ''),
+            status=CoverStatus.REJECTED,
+            reason=str(last.get('reason') or '')[:255],
+        )
+    return last or {'ok': False, 'reason': 'no_candidate'}
