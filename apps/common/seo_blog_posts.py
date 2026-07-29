@@ -11,6 +11,88 @@ ORIGINAL_SOURCE_PREFIX = 'https://coremega.ir/original/'
 # Transactional keywords around legal-account intent + hot games + guide links.
 SEO_PILLAR_POSTS: list[dict] = [
     {
+        'slug': 'gheymat-account-gta-6',
+        'title': 'GTA 6 legal account price guide',
+        'title_fa': 'قیمت اکانت قانونی GTA 6 (جی‌تی‌ای ۶) — قبل از انتشار چه رصد کنیم؟',
+        'excerpt_fa': (
+            'برای سرچ قیمت اکانت قانونی GTA 6 / GTA VI / جی‌تی‌ای ۶: صفحه مقایسه '
+            'Coremega را بوکمارک کنید و نزدیک انتشار ظرفیت و فروشگاه را چک کنید.'
+        ),
+        'cover_image': 'https://coremega.ir/covers/ps-gta6.png',
+        'game_ids': ['ps-gta6'],
+        'body_fa': """
+<p class="blog-lead">سرچ «<strong>قیمت اکانت قانونی GTA 6</strong>» یا «قیمت جی‌تی‌ای ۶» نزدیک انتشار آبان‌محور خیلی داغ می‌شود. از الان مسیر شفاف را بشناسید تا وقتی آفرها آمد، عجله باعث خرید مبهم نشود.</p>
+<h2>GTA 6، GTA VI و جی‌تی‌ای ۶</h2>
+<p>هر سه یک بازی‌اند: <strong>Grand Theft Auto VI</strong>. صفحهٔ ستون: <a href="/guides/gta-6">راهنمای جی‌تی‌ای ۶</a>.</p>
+<h2>کجا قیمت را ببینیم؟</h2>
+<p>Coremega فروشنده نیست. در <a href="/game/ps-gta6">صفحه قیمت اکانت Grand Theft Auto VI</a> فروشگاه‌های همگام‌شده را مقایسه کنید؛ با «مشاهده در فروشگاه» خرید را آنجا تمام کنید.</p>
+<h2>قبل از فعال شدن آفرها چه کار کنیم؟</h2>
+<ul>
+<li>صفحه قیمت را ذخیره کنید</li>
+<li>ظرفیت ۱/۲/۳ را از <a href="/guides/ps-account-capacities">راهنمای ظرفیت</a> یاد بگیرید</li>
+<li>مفهوم <a href="/guides/legal-ps-accounts">اکانت قانونی</a> را مرور کنید</li>
+</ul>
+<p>چک‌لیست عمومی: <a href="/blog/checklist-kharid-account-ghanooni">قبل از پرداخت</a>.</p>
+""".strip(),
+    },
+    {
+        'slug': 'kharid-account-gta-6',
+        'title': 'Buy GTA 6 legal account guide',
+        'title_fa': 'خرید اکانت قانونی جی‌تی‌ای ۶ (GTA VI) — مسیر شفاف تا فروشگاه',
+        'excerpt_fa': (
+            'راهنمای خرید اکانت قانونی GTA 6: اول ظرفیت و فروشگاه شفاف، بعد مقایسه قیمت '
+            'در Coremega و تکمیل خرید در سایت فروشگاه.'
+        ),
+        'cover_image': 'https://coremega.ir/covers/ps-gta6.png',
+        'game_ids': ['ps-gta6'],
+        'body_fa': """
+<p class="blog-lead">اگر هدف‌تان <strong>خرید اکانت قانونی جی‌تی‌ای ۶</strong> است، ترتیب مهم است: شفافیت مسیر &gt; ارزان‌ترین عدد مبهم.</p>
+<h2>گام ۱ — اکانت قانونی</h2>
+<p>فروشگاه واقعی + ظرفیت مشخص. خلاصه: <a href="/guides/legal-ps-accounts">اکانت قانونی چیست؟</a></p>
+<h2>گام ۲ — ظرفیت</h2>
+<p>برای تجربه منعطف معمولاً ظرفیت ۲ مطرح است؛ اگر فقط آنلاین می‌خواهید ظرفیت ۳ را هم ببینید. <a href="/guides/ps-account-capacities">ظرفیت ۱، ۲ و ۳</a> · مطلب اختصاصی: <a href="/blog/gta-6-zarfiat-account">GTA VI و ظرفیت</a>.</p>
+<h2>گام ۳ — مقایسه و خرید</h2>
+<p>در <a href="/game/ps-gta6">قیمت اکانت GTA 6</a> جدول را ببینید، بعد در فروشگاه پرداخت کنید. جزئیات خوشه: <a href="/guides/gta-6">جی‌تی‌ای ۶ / GTA 6 / GTA VI</a>.</p>
+""".strip(),
+    },
+    {
+        'slug': 'gta-6-zarfiat-account',
+        'title': 'GTA VI account capacity guide',
+        'title_fa': 'GTA VI و ظرفیت ۱/۲/۳ — برای جی‌تی‌ای ۶ کدام را بگیریم؟',
+        'excerpt_fa': (
+            'قبل از خرید اکانت قانونی GTA 6، ظرفیت آفلاین/آنلاین را با سبک بازی‌تان '
+            'هماهنگ کنید؛ بعد قیمت فروشگاه‌ها را مقایسه کنید.'
+        ),
+        'cover_image': 'https://coremega.ir/covers/ps-gta6.png',
+        'game_ids': ['ps-gta6'],
+        'body_fa': """
+<p class="blog-lead">برای <strong>GTA VI</strong> اختلاف قیمت بدون فهم ظرفیت، تصمیم را خراب می‌کند.</p>
+<h2>سه ظرفیت به زبان ساده</h2>
+<p><strong>۱</strong> فقط آفلاین · <strong>۲</strong> آنلاین و آفلاین · <strong>۳</strong> فقط آنلاین. شرح کامل: <a href="/guides/ps-account-capacities">راهنمای ظرفیت‌ها</a>.</p>
+<h2>پیشنهاد عملی نزدیک انتشار</h2>
+<p>اگر آنلاین و استوری برایتان مهم است، اول آفرهای ظرفیت ۲ را در <a href="/game/ps-gta6">صفحه قیمت جی‌تی‌ای ۶</a> ببینید؛ بعد با بودجه ظرفیت ۳ را هم مقایسه کنید.</p>
+<p>هاب موضوعی: <a href="/guides/gta-6">راهنمای GTA 6</a> · خرید: <a href="/blog/kharid-account-gta-6">مسیر خرید اکانت قانونی</a>.</p>
+""".strip(),
+    },
+    {
+        'slug': 'gta-6-zaman-enteshar',
+        'title': 'GTA 6 release window Aban 1405',
+        'title_fa': 'GTA 6 کی می‌آید؟ بازهٔ پاییز ۲۰۲۶ و آبان برای جی‌تی‌ای ۶',
+        'excerpt_fa': (
+            'زمان انتشار مورد انتظار Grand Theft Auto VI / GTA 6 / جی‌تی‌ای ۶ طبق اعلام '
+            'Rockstar: پاییز ۲۰۲۶ — نزدیک آبان ۱۴۰۵. از الان صفحه قیمت را آماده کنید.'
+        ),
+        'cover_image': 'https://coremega.ir/covers/ps-gta6.png',
+        'game_ids': ['ps-gta6'],
+        'body_fa': """
+<p class="blog-lead">سوال پرتکرار: <strong>GTA 6 کی منتشر می‌شود؟</strong> طبق اعلام رسمی Rockstar، پنجرهٔ هدف <strong>پاییز ۲۰۲۶</strong> است که در تقویم شمسی معمولاً با <strong>آبان ۱۴۰۵</strong> هم‌پوشانی دارد. روز و ساعت دقیق را از منبع رسمی چک کنید.</p>
+<h2>چرا از الان صفحه قیمت مهم است؟</h2>
+<p>نزدیک لانچ، سرچ «قیمت اکانت قانونی GTA 6» و «خرید اکانت جی‌تی‌ای ۶» اوج می‌گیرد. صفحهٔ <a href="/game/ps-gta6">مقایسه قیمت</a> و هاب <a href="/guides/gta-6">جی‌تی‌ای ۶</a> را از قبل بوکمارک کنید.</p>
+<h2>Coremega چه کمکی می‌کند؟</h2>
+<p>وقتی آفرها بیاید، ظرفیت و قیمت فروشگاه‌ها را یک‌جا می‌بینید — بدون اینکه خودمان فروشنده باشیم. مسیر خرید: <a href="/blog/kharid-account-gta-6">خرید اکانت قانونی GTA VI</a>.</p>
+""".strip(),
+    },
+    {
         'slug': 'checklist-kharid-account-ghanooni',
         'title': 'Legal account buying checklist',
         'title_fa': 'چک‌لیست خرید اکانت قانونی — قبل از پرداخت این‌ها را ببینید',

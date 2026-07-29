@@ -52,7 +52,7 @@ _KNOWN_TITLE_FA: dict[str, str] = {
     'indiana jones and the great circle': 'ایندینانا جونز اند د گریت سرکل',
     "senua's saga: hellblade ii": 'سه‌نوا ساگا: هل‌بلید ۲',
     "senua's sega: hellblade ii": 'سه‌نوا ساگا: هل‌بلید ۲',
-    'grand theft auto vi': 'گرند تف آتو ۶',
+    'grand theft auto vi': 'جی‌تی‌ای ۶',
     'gta vi': 'جی‌تی‌ای ۶',
     'gta 6': 'جی‌تی‌ای ۶',
     'gta v': 'جی‌تی‌ای ۵',
