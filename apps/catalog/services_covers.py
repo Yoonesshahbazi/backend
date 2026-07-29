@@ -152,10 +152,12 @@ def slug_base_key(game_id: str) -> str:
     return base
 
 
-def build_cover_donor_index() -> tuple[dict[str, str], dict[str, str]]:
-    """Map console:titleKey / console:slugBase → good cover URL."""
-    by_key: dict[str, str] = {}
-    by_slug: dict[str, str] = {}
+def build_cover_donor_index() -> tuple[
+    dict[str, tuple[str, str]], dict[str, tuple[str, str]]
+]:
+    """Map console:titleKey / console:slugBase → (cover URL, donor title)."""
+    by_key: dict[str, tuple[str, str]] = {}
+    by_slug: dict[str, tuple[str, str]] = {}
     qs = Game.objects.exclude(cover='').only(
         'id', 'title', 'title_fa', 'console', 'cover'
     )
@@ -163,36 +165,54 @@ def build_cover_donor_index() -> tuple[dict[str, str], dict[str, str]]:
         if not is_good_catalog_cover(g.cover):
             continue
         cover = g.cover.strip()
+        donor_title = (g.title or g.title_fa or '').strip()
         console = g.console or 'playstation'
         key = cover_match_key(g)
         if key:
-            by_key.setdefault(f'{console}:{key}', cover)
+            by_key.setdefault(f'{console}:{key}', (cover, donor_title))
         slug = slug_base_key(g.id)
         if slug:
-            by_slug.setdefault(f'{console}:{slug}', cover)
+            by_slug.setdefault(f'{console}:{slug}', (cover, donor_title))
     return by_key, by_slug
 
 
 def lookup_inheritable_cover(
     game: Game,
     *,
-    by_key: Optional[dict[str, str]] = None,
-    by_slug: Optional[dict[str, str]] = None,
+    by_key: Optional[dict[str, tuple[str, str]]] = None,
+    by_slug: Optional[dict[str, tuple[str, str]]] = None,
 ) -> str:
-    """Find a sibling edition's good cover. Builds index if not provided."""
+    """Find a sibling edition's good cover. Builds index if not provided.
+
+    Rejects donors with a different year/sequel (FC 25 must not inherit FC 27).
+    """
+    from apps.marketplace.scraper.matching import version_mismatch
+
     if by_key is None or by_slug is None:
         by_key, by_slug = build_cover_donor_index()
+    game_title = (game.title or game.title_fa or '').strip()
     console = game.console or 'playstation'
+
+    def _accept(hit: tuple[str, str] | None) -> str:
+        if not hit:
+            return ''
+        cover, donor_title = hit
+        if not is_good_catalog_cover(cover):
+            return ''
+        if game_title and donor_title and version_mismatch(game_title, donor_title):
+            return ''
+        return cover
+
     slug = slug_base_key(game.id)
     if slug:
-        hit = by_slug.get(f'{console}:{slug}')
-        if hit and is_good_catalog_cover(hit):
-            return hit
+        found = _accept(by_slug.get(f'{console}:{slug}'))
+        if found:
+            return found
     key = cover_match_key(game)
     if key:
-        hit = by_key.get(f'{console}:{key}')
-        if hit and is_good_catalog_cover(hit):
-            return hit
+        found = _accept(by_key.get(f'{console}:{key}'))
+        if found:
+            return found
     return ''
 
 
@@ -206,8 +226,8 @@ def _persist_cover_if_needed(game: Game, cover_url: str) -> str:
 def ensure_game_cover_cheap(
     game: Game,
     *,
-    by_key: Optional[dict[str, str]] = None,
-    by_slug: Optional[dict[str, str]] = None,
+    by_key: Optional[dict[str, tuple[str, str]]] = None,
+    by_slug: Optional[dict[str, tuple[str, str]]] = None,
     covers_dir: Path | None = None,
 ) -> bool:
     """Fill cover without remote Steam/PS calls. Returns True if cover is good."""
@@ -264,8 +284,8 @@ def ensure_game_cover(
     *,
     allow_remote: bool = False,
     budget_seconds: float = 60.0,
-    by_key: Optional[dict[str, str]] = None,
-    by_slug: Optional[dict[str, str]] = None,
+    by_key: Optional[dict[str, tuple[str, str]]] = None,
+    by_slug: Optional[dict[str, tuple[str, str]]] = None,
     covers_dir: Path | None = None,
 ) -> bool:
     """Cheap fill first; optionally console-aware remote fetch (max budget_seconds)."""
@@ -423,12 +443,16 @@ def inherit_missing_covers(*, limit: int = 2000, log=None) -> dict:
             emit(f'  ✓ inherit/static {game.id}')
             # Newly filled covers can donate to later siblings in same run
             console = game.console or 'playstation'
+            donor = (
+                game.cover.strip(),
+                (game.title or game.title_fa or '').strip(),
+            )
             key = cover_match_key(game)
             if key:
-                by_key.setdefault(f'{console}:{key}', game.cover)
+                by_key.setdefault(f'{console}:{key}', donor)
             slug = slug_base_key(game.id)
             if slug:
-                by_slug.setdefault(f'{console}:{slug}', game.cover)
+                by_slug.setdefault(f'{console}:{slug}', donor)
         else:
             still_empty += 1
     return {
@@ -553,12 +577,16 @@ def repair_game_covers(
             src = 'ps' if (game.console or '') == 'playstation' else 'steam'
             emit(f'  ✓ {game.id} → {src}+compress')
             console = game.console or 'playstation'
+            donor = (
+                game.cover.strip(),
+                (game.title or game.title_fa or '').strip(),
+            )
             key = cover_match_key(game)
             if key and is_good_catalog_cover(game.cover):
-                by_key.setdefault(f'{console}:{key}', game.cover)
+                by_key.setdefault(f'{console}:{key}', donor)
             slug = slug_base_key(game.id)
             if slug and is_good_catalog_cover(game.cover):
-                by_slug.setdefault(f'{console}:{slug}', game.cover)
+                by_slug.setdefault(f'{console}:{slug}', donor)
         else:
             if not (game.cover or '').strip():
                 close_old_connections()

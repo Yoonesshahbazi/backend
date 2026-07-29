@@ -27,13 +27,8 @@ UA = (
     'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
 )
 
-# Manual search aliases when store titles are bundles / unreleased / noisy.
+# Safe aliases: same title / same year (or edition strip). Tried after exact title.
 TITLE_ALIASES = {
-    'ps-call-of-duty-modern-warfare-4-2026': [
-        'Call of Duty Modern Warfare III',
-        'Call of Duty',
-    ],
-    'ps-ea-family-bundle': ['EA Sports FC 25', 'EA Sports FC'],
     'ps-ea-fc-27': ['EA Sports FC 27', 'EA FC 27', 'FC 27'],
     'ps-f1-24-champions-edition': ['F1 24'],
     'ps-lords-of-the-fallen-standard-edition': ['Lords of the Fallen'],
@@ -43,6 +38,15 @@ TITLE_ALIASES = {
     'ps-the-crew-motorfest-cross-gen-bundle': ['The Crew Motorfest'],
     'ps-top-spin-2k25': ['TopSpin 2K25', 'Top Spin 2K25'],
     'ps-until-down': ['Until Dawn'],
+}
+
+# Year-changing / broad fallbacks — only after exact + safe aliases fail.
+TITLE_FALLBACK_ALIASES = {
+    'ps-call-of-duty-modern-warfare-4-2026': [
+        'Call of Duty Modern Warfare III',
+        'Call of Duty',
+    ],
+    'ps-ea-family-bundle': ['EA Sports FC 25', 'EA Sports FC'],
     'ps-wwe-2k26-standard-edition': ['WWE 2K25', 'WWE 2K24'],
 }
 
@@ -58,20 +62,25 @@ EDITION_RE = re.compile(
 
 
 def search_titles_for(game) -> list[str]:
+    """Ordered search queries: exact title first, year-changing fallbacks last."""
     titles: list[str] = []
-    for t in TITLE_ALIASES.get(game.id, []):
+
+    def _add(t: str) -> None:
+        t = (t or '').strip()
         if t and t not in titles:
             titles.append(t)
+
     raw = (game.title or '').strip()
-    if raw and raw not in titles:
-        titles.append(raw)
+    _add(raw)
     cleaned = EDITION_RE.sub('', raw).strip(' -:')
-    if cleaned and cleaned not in titles:
-        titles.append(cleaned)
-    # drop year suffixes like 2026 for broader search
+    _add(cleaned)
+    for t in TITLE_ALIASES.get(game.id, []):
+        _add(t)
+    # drop year suffixes like 2026 for broader search (after exact)
     no_year = re.sub(r'\s+20\d{2}\s*$', '', cleaned or raw).strip()
-    if no_year and no_year not in titles:
-        titles.append(no_year)
+    _add(no_year)
+    for t in TITLE_FALLBACK_ALIASES.get(game.id, []):
+        _add(t)
     return titles
 
 

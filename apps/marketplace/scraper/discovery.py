@@ -213,14 +213,12 @@ def discover_new_games(
                     description='',
                 )
                 try:
-                    from apps.catalog.services_covers import (
-                        enqueue_game_cover_remote,
-                        ensure_game_cover,
-                    )
+                    from apps.catalog.cover_middleware import after_game_persisted
+                    from apps.catalog.services_covers import ensure_game_cover
 
                     # Cheap only on the discovery hot path; remote in background.
                     ensure_game_cover(game, allow_remote=False)
-                    enqueue_game_cover_remote(game.id)
+                    after_game_persisted(game.id)
                 except Exception:
                     pass
                 try:

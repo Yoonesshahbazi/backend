@@ -32,6 +32,9 @@ UA = (
 
 DEFAULT_BUDGET_SECONDS = 60.0
 FAIL_COOLDOWN_SECONDS = 6 * 3600  # skip re-fetch for a few hours after hard fail
+# Fuzzy token overlap alone used to accept wrong-year hits (FC 25→27) at score≥2.
+STEAM_ACCEPT_SCORE = 12
+PS_ACCEPT_SCORE = 12
 
 
 class BudgetExceeded(Exception):
@@ -76,6 +79,27 @@ def _cache_put(game_id: str, **fields: Any) -> None:
     cache = _load_cache()
     row = dict(cache.get(game_id) or {})
     row.update(fields)
+    row['updated_at'] = time.time()
+    cache[game_id] = row
+    _save_cache(cache)
+
+
+def _cache_clear_store_ids(game_id: str) -> None:
+    """Drop sticky Steam/PS ids so a wrong-year cache cannot stick forever."""
+    cache = _load_cache()
+    row = dict(cache.get(game_id) or {})
+    for key in (
+        'steam_appid',
+        'steam_tiny_image',
+        'steam_name',
+        'ps_product_id',
+        'ps_name',
+        'cover_url',
+        'source',
+        'fail_until',
+        'last_error',
+    ):
+        row.pop(key, None)
     row['updated_at'] = time.time()
     cache[game_id] = row
     _save_cache(cache)
@@ -127,7 +151,17 @@ def _norm_title(s: str) -> str:
     return re.sub(r'[^a-z0-9]+', ' ', (s or '').lower()).strip()
 
 
+def cover_titles_compatible(query: str, candidate: str) -> bool:
+    """False when candidate is a different year/sequel (FC 25≠27, BO2≠BO3)."""
+    from apps.marketplace.scraper.matching import version_mismatch
+
+    return version_mismatch(query, candidate) is None
+
+
 def _steam_score(query: str, candidate: str) -> int:
+    """Score a Steam store name for cover matching. Version mismatches → -99."""
+    if not cover_titles_compatible(query, candidate):
+        return -99
     q = _norm_title(query)
     c = _norm_title(candidate)
     if not q or not c:
@@ -190,7 +224,7 @@ def steam_search(title: str, *, deadline: float) -> dict[str, Any]:
         if score > best_score:
             best_score = score
             best = it
-    if not best or best_score < 2:
+    if not best or best_score < STEAM_ACCEPT_SCORE:
         return {}
     appid = str(best.get('id') or best.get('appid') or '').strip()
     if not appid:
@@ -203,9 +237,18 @@ def steam_search(title: str, *, deadline: float) -> dict[str, Any]:
 
 
 def steam_cover_candidates(appid: str, *, tiny_image: str = '', deadline: float) -> list[str]:
-    """Build ordered cover URL candidates for a Steam app."""
+    """Build ordered cover URL candidates — portrait box art first."""
     urls: list[str] = []
-    # Prefer appdetails header / capsule (hashed akamai URLs that actually exist).
+    # Prefer vertical library art for catalog cards (aspect ~3:4).
+    base = f'https://cdn.cloudflare.steamstatic.com/steam/apps/{appid}/'
+    urls.extend(
+        [
+            f'{base}library_600x900_2x.jpg',
+            f'{base}library_600x900.jpg',
+        ]
+    )
+
+    # Hashed akamai URLs from appdetails as secondary (often landscape).
     try:
         data = _http_get_json(
             f'https://store.steampowered.com/api/appdetails?appids={appid}&l=english',
@@ -213,7 +256,7 @@ def steam_cover_candidates(appid: str, *, tiny_image: str = '', deadline: float)
             deadline=deadline,
         )
         info = ((data or {}).get(str(appid)) or {}).get('data') or {}
-        for key in ('header_image', 'capsule_imagev5', 'capsule_image'):
+        for key in ('capsule_imagev5', 'capsule_image', 'header_image'):
             u = (info.get(key) or '').strip()
             if u:
                 urls.append(u)
@@ -225,12 +268,8 @@ def steam_cover_candidates(appid: str, *, tiny_image: str = '', deadline: float)
     if tiny_image:
         urls.append(tiny_image)
 
-    # Classic CDN portraits (work for many released titles; 404 for some unreleased).
-    base = f'https://cdn.cloudflare.steamstatic.com/steam/apps/{appid}/'
     urls.extend(
         [
-            f'{base}library_600x900.jpg',
-            f'{base}library_600x900_2x.jpg',
             f'{base}header.jpg',
             f'{base}capsule_616x353.jpg',
         ]
@@ -250,6 +289,14 @@ def resolve_steam_cover(title: str, *, game_id: str, deadline: float) -> str:
     cached = _cache_get(game_id)
     appid = str(cached.get('steam_appid') or '').strip()
     tiny = str(cached.get('steam_tiny_image') or '').strip()
+    cached_name = str(cached.get('steam_name') or '').strip()
+
+    # Sticky wrong-year cache (e.g. FC 27 stored for FC 25 query) → drop and re-search.
+    if appid and cached_name and not cover_titles_compatible(title, cached_name):
+        _cache_clear_store_ids(game_id)
+        appid = ''
+        tiny = ''
+        cached_name = ''
 
     if not appid:
         hit = steam_search(title, deadline=deadline)
@@ -270,6 +317,16 @@ def resolve_steam_cover(title: str, *, game_id: str, deadline: float) -> str:
             if hit.get('appid') == appid and hit.get('tiny_image'):
                 tiny = hit['tiny_image']
                 _cache_put(game_id, steam_tiny_image=tiny)
+            elif hit and hit.get('appid') and hit['appid'] != appid:
+                # Better version-matched hit found — switch.
+                appid = hit['appid']
+                tiny = hit.get('tiny_image') or ''
+                _cache_put(
+                    game_id,
+                    steam_appid=appid,
+                    steam_tiny_image=tiny,
+                    steam_name=hit.get('name') or '',
+                )
         except BudgetExceeded:
             raise
         except Exception:
@@ -285,13 +342,21 @@ def resolve_steam_cover(title: str, *, game_id: str, deadline: float) -> str:
 def _ps_score(query: str, candidate: str) -> int:
     from apps.catalog.services_descriptions import _title_score
 
+    if not cover_titles_compatible(query, candidate):
+        return -99
     return int(_title_score(query, candidate))
 
 
 def resolve_playstation_cover(title: str, *, game_id: str, deadline: float) -> str:
     cached = _cache_get(game_id)
     product_id = str(cached.get('ps_product_id') or '').strip()
+    cached_ps_name = str(cached.get('ps_name') or '').strip()
     images: list[dict[str, Any]] = []
+
+    if product_id and cached_ps_name and not cover_titles_compatible(title, cached_ps_name):
+        _cache_clear_store_ids(game_id)
+        product_id = ''
+        cached_ps_name = ''
 
     if not product_id:
         q = urllib.parse.quote(title)
@@ -322,7 +387,7 @@ def resolve_playstation_cover(title: str, *, game_id: str, deadline: float) -> s
             if score > best_score and cid:
                 best_score = score
                 best = link
-        if not best or best_score < 12:
+        if not best or best_score < PS_ACCEPT_SCORE:
             return ''
         product_id = str(best.get('id') or '')
         images = list(best.get('images') or [])
@@ -387,6 +452,18 @@ def resolve_cover_url_for_game(
     """Resolve a remote cover URL for one game within a hard time budget."""
     deadline = time.monotonic() + max(5.0, float(budget_seconds))
     cached = _cache_get(game.id)
+    game_title = (game.title or game.title_fa or '').strip()
+
+    # Drop sticky wrong-year store ids before anything else.
+    for name_key in ('steam_name', 'ps_name'):
+        cached_name = str(cached.get(name_key) or '').strip()
+        if game_title and cached_name and not cover_titles_compatible(
+            game_title, cached_name
+        ):
+            _cache_clear_store_ids(game.id)
+            cached = _cache_get(game.id)
+            break
+
     fail_until = float(cached.get('fail_until') or 0)
     if fail_until and time.time() < fail_until:
         return str(cached.get('cover_url') or '')
@@ -425,8 +502,9 @@ def resolve_cover_url_for_game(
             if url:
                 return url
         # Soft fallback: Steam art for PS titles when PS store miss
-        # (still within remaining budget).
-        for title in titles[:2]:
+        # (still within remaining budget). Prefer exact titles only (skip
+        # year-changing fallbacks that appear later in search_titles_for).
+        for title in titles[:3]:
             if time.monotonic() >= deadline:
                 raise BudgetExceeded()
             url = resolve_steam_cover(title, game_id=game.id, deadline=deadline)

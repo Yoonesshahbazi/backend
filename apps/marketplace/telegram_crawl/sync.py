@@ -248,10 +248,10 @@ def upsert_parsed_post(store: Store, parsed: ParsedGamePost) -> dict:
         stats['touched'] = stats['offers_upserted'] > 0 or game_created
 
     # Remote PS/Steam cover in background — never block crawl / gunicorn workers.
-    if game_created and not is_good_catalog_cover(game.cover):
-        from apps.catalog.services_covers import enqueue_game_cover_remote
+    if game_created or not is_good_catalog_cover(game.cover):
+        from apps.catalog.cover_middleware import after_game_persisted
 
-        stats['cover_fetched'] = bool(enqueue_game_cover_remote(game.id))
+        stats['cover_fetched'] = bool(after_game_persisted(game.id))
 
     return stats
 

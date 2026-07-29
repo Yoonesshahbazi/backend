@@ -1,0 +1,198 @@
+"""Tests for version-aware cover matching and post-crawl cover middleware."""
+from __future__ import annotations
+
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from django.test import SimpleTestCase
+
+from apps.catalog.cover_middleware import after_game_persisted, needs_cover_resolve
+from apps.catalog.management.commands.fetch_game_covers import (
+    TITLE_FALLBACK_ALIASES,
+    search_titles_for,
+)
+from apps.catalog.services_cover_fetch import (
+    STEAM_ACCEPT_SCORE,
+    _steam_score,
+    cover_titles_compatible,
+    steam_cover_candidates,
+)
+
+
+class CoverVersionMatchTests(SimpleTestCase):
+    def test_fc_year_mismatch_rejected(self):
+        self.assertFalse(
+            cover_titles_compatible('EA Sports FC 27', 'EA Sports FC 25')
+        )
+        self.assertLess(
+            _steam_score('EA Sports FC 27', 'EA Sports FC 25'), STEAM_ACCEPT_SCORE
+        )
+
+    def test_fc_year_exact_accepted(self):
+        self.assertTrue(
+            cover_titles_compatible('EA Sports FC 27', 'EA Sports FC 27')
+        )
+        self.assertGreaterEqual(
+            _steam_score('EA Sports FC 27', 'EA Sports FC 27'), STEAM_ACCEPT_SCORE
+        )
+
+    def test_black_ops_sequel_mismatch_rejected(self):
+        self.assertFalse(
+            cover_titles_compatible(
+                'Call of Duty: Black Ops 2',
+                'Call of Duty: Black Ops 3',
+            )
+        )
+        self.assertLess(
+            _steam_score(
+                'Call of Duty: Black Ops 2',
+                'Call of Duty: Black Ops 3',
+            ),
+            STEAM_ACCEPT_SCORE,
+        )
+
+    def test_black_ops_exact_accepted(self):
+        self.assertTrue(
+            cover_titles_compatible(
+                'Call of Duty: Black Ops 2',
+                'Call of Duty®: Black Ops II',
+            )
+        )
+
+
+class SteamPortraitPriorityTests(SimpleTestCase):
+    @patch('apps.catalog.services_cover_fetch._http_get_json', side_effect=Exception('offline'))
+    def test_library_portrait_before_header(self, _mock_http):
+        urls = steam_cover_candidates('782330', tiny_image='', deadline=1e18)
+        self.assertTrue(urls)
+        self.assertIn('library_600x900_2x.jpg', urls[0])
+        header_idxs = [i for i, u in enumerate(urls) if u.endswith('/header.jpg')]
+        portrait_idxs = [
+            i for i, u in enumerate(urls) if 'library_600x900' in u
+        ]
+        self.assertTrue(portrait_idxs)
+        if header_idxs:
+            self.assertLess(min(portrait_idxs), min(header_idxs))
+
+
+class SearchTitlesOrderTests(SimpleTestCase):
+    def test_exact_title_before_year_changing_fallback(self):
+        game = SimpleNamespace(
+            id='ps-wwe-2k26-standard-edition',
+            title='WWE 2K26 Standard Edition',
+        )
+        titles = search_titles_for(game)
+        self.assertEqual(titles[0], 'WWE 2K26 Standard Edition')
+        fallbacks = TITLE_FALLBACK_ALIASES[game.id]
+        for fb in fallbacks:
+            self.assertIn(fb, titles)
+            self.assertGreater(titles.index(fb), 0)
+
+    def test_safe_alias_after_exact(self):
+        game = SimpleNamespace(id='ps-ea-fc-27', title='EA Sports FC 27')
+        titles = search_titles_for(game)
+        self.assertEqual(titles[0], 'EA Sports FC 27')
+        self.assertIn('FC 27', titles)
+
+
+class CoverMiddlewareTests(SimpleTestCase):
+    def test_needs_resolve_empty_and_promo(self):
+        empty = SimpleNamespace(cover='')
+        promo = SimpleNamespace(cover='/media/covers/tg-abc.webp')
+        good_static = SimpleNamespace(cover='/covers/ps-control.jpg')
+        self.assertTrue(needs_cover_resolve(empty))
+        self.assertTrue(needs_cover_resolve(promo))
+        self.assertFalse(needs_cover_resolve(good_static))
+
+    def test_needs_resolve_skips_durable_admin_media(self):
+        admin = SimpleNamespace(
+            cover='/media/covers/ps-control-abc.webp',
+        )
+        with patch(
+            'apps.catalog.cover_middleware.is_durable_media', return_value=True
+        ), patch(
+            'apps.catalog.cover_middleware.is_ephemeral_media_url',
+            return_value=False,
+        ):
+            self.assertFalse(needs_cover_resolve(admin))
+
+    @patch('apps.catalog.cover_middleware.enqueue_game_cover_remote')
+    @patch('apps.catalog.cover_middleware.Game.objects')
+    def test_after_game_persisted_enqueues_when_empty(
+        self, mock_objects, mock_enqueue
+    ):
+        game = SimpleNamespace(
+            id='ps-control',
+            title='Control',
+            title_fa='کنترل',
+            console='playstation',
+            cover='',
+        )
+        mock_objects.filter.return_value.only.return_value.first.return_value = (
+            game
+        )
+        mock_enqueue.return_value = True
+        self.assertTrue(after_game_persisted('ps-control'))
+        mock_enqueue.assert_called_once_with('ps-control')
+
+    @patch('apps.catalog.cover_middleware.enqueue_game_cover_remote')
+    @patch('apps.catalog.cover_middleware.Game.objects')
+    def test_after_game_persisted_skips_good_static(
+        self, mock_objects, mock_enqueue
+    ):
+        game = SimpleNamespace(
+            id='ps-control',
+            title='Control',
+            title_fa='کنترل',
+            console='playstation',
+            cover='/covers/ps-control.jpg',
+        )
+        mock_objects.filter.return_value.only.return_value.first.return_value = (
+            game
+        )
+        self.assertFalse(after_game_persisted('ps-control'))
+        mock_enqueue.assert_not_called()
+
+
+class InheritVersionGuardTests(SimpleTestCase):
+    def test_lookup_rejects_version_mismatched_donor(self):
+        from apps.catalog.services_covers import lookup_inheritable_cover
+
+        game = SimpleNamespace(
+            id='ps-ea-fc-27',
+            title='EA Sports FC 27',
+            title_fa='',
+            console='playstation',
+        )
+        by_key = {
+            'playstation:ea sports fc': (
+                '/covers/ps-ea-fc-25.jpg',
+                'EA Sports FC 25',
+            )
+        }
+        by_slug = {}
+        self.assertEqual(
+            lookup_inheritable_cover(game, by_key=by_key, by_slug=by_slug),
+            '',
+        )
+
+    def test_lookup_accepts_same_version_donor(self):
+        from apps.catalog.services_covers import lookup_inheritable_cover
+
+        game = SimpleNamespace(
+            id='ps-ea-fc-27-ultimate',
+            title='EA Sports FC 27 Ultimate Edition',
+            title_fa='',
+            console='playstation',
+        )
+        by_key = {
+            'playstation:ea sports fc 27': (
+                '/covers/ps-ea-fc-27.jpg',
+                'EA Sports FC 27',
+            )
+        }
+        by_slug = {}
+        self.assertEqual(
+            lookup_inheritable_cover(game, by_key=by_key, by_slug=by_slug),
+            '/covers/ps-ea-fc-27.jpg',
+        )
