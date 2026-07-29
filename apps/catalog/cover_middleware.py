@@ -321,7 +321,7 @@ def build_cover_candidates(
     from apps.catalog.services_cover_fetch import (
         BudgetExceeded,
         playstation_cover_sources,
-        steam_cover_sources,
+        steam_cover_source_list,
     )
 
     deadline = time.monotonic() + max(5.0, float(budget_seconds))
@@ -329,30 +329,36 @@ def build_cover_candidates(
     out: list[CoverCandidate] = []
     seen: set[str] = set()
 
+    def _lookup(source: str, title: str) -> list[tuple[str, list[str]]]:
+        if source == 'ps_store':
+            matched, urls = playstation_cover_sources(
+                title, game_id=game.id, deadline=deadline
+            )
+            return [(matched, urls)] if urls else []
+        return steam_cover_source_list(title, game_id=game.id, deadline=deadline)
+
     for source in allowed_sources_for_console(game.console or 'playstation'):
-        lookup = (
-            playstation_cover_sources if source == 'ps_store' else steam_cover_sources
-        )
         for title in titles:
             if time.monotonic() >= deadline:
                 return out
             try:
-                matched, urls = lookup(title, game_id=game.id, deadline=deadline)
+                hits = _lookup(source, title)
             except BudgetExceeded:
                 return out
             except Exception:
                 continue
-            if not urls:
+            if not hits:
                 continue
-            for url in urls:
-                if url in seen:
-                    continue
-                seen.add(url)
-                out.append(
-                    CoverCandidate(
-                        url=url, source=source, source_title=matched or title
+            for matched, urls in hits:
+                for url in urls:
+                    if url in seen:
+                        continue
+                    seen.add(url)
+                    out.append(
+                        CoverCandidate(
+                            url=url, source=source, source_title=matched or title
+                        )
                     )
-                )
             break
     return out
 

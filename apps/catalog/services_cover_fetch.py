@@ -183,8 +183,59 @@ def _steam_score(query: str, candidate: str) -> int:
     return score
 
 
+def steam_search_all(
+    title: str, *, deadline: float, limit: int = 3
+) -> list[dict[str, Any]]:
+    """Accepted Steam matches, best first.
+
+    More than one is kept because the top hit is sometimes a placeholder app
+    with no artwork at all — the runner then falls through to the next.
+    """
+    hits: list[dict[str, Any]] = []
+    for item in _steam_search_items(title, deadline=deadline)[:10]:
+        name = item.get('name') or ''
+        score = _steam_score(title, name)
+        if score < STEAM_ACCEPT_SCORE:
+            continue
+        appid = str(item.get('id') or item.get('appid') or '').strip()
+        if not appid:
+            continue
+        hits.append(
+            {
+                'appid': appid,
+                'name': name,
+                'tiny_image': (item.get('tiny_image') or '').strip(),
+                'score': score,
+            }
+        )
+    hits.sort(key=lambda h: h['score'], reverse=True)
+    return hits[: max(1, int(limit))]
+
+
 def steam_search(title: str, *, deadline: float) -> dict[str, Any]:
     """Return {appid, name, tiny_image} for best Steam match."""
+    items = _steam_search_items(title, deadline=deadline)
+    best = None
+    best_score = -1
+    for it in items[:10]:
+        name = it.get('name') or ''
+        score = _steam_score(title, name)
+        if score > best_score:
+            best_score = score
+            best = it
+    if not best or best_score < STEAM_ACCEPT_SCORE:
+        return {}
+    appid = str(best.get('id') or best.get('appid') or '').strip()
+    if not appid:
+        return {}
+    return {
+        'appid': appid,
+        'name': best.get('name') or '',
+        'tiny_image': (best.get('tiny_image') or '').strip(),
+    }
+
+
+def _steam_search_items(title: str, *, deadline: float) -> list[dict[str, Any]]:
     q = urllib.parse.quote(title)
     items: list[dict[str, Any]] = []
     try:
@@ -220,24 +271,7 @@ def steam_search(title: str, *, deadline: float) -> dict[str, Any]:
         except Exception:
             items = []
 
-    best = None
-    best_score = -1
-    for it in items[:10]:
-        name = it.get('name') or ''
-        score = _steam_score(title, name)
-        if score > best_score:
-            best_score = score
-            best = it
-    if not best or best_score < STEAM_ACCEPT_SCORE:
-        return {}
-    appid = str(best.get('id') or best.get('appid') or '').strip()
-    if not appid:
-        return {}
-    return {
-        'appid': appid,
-        'name': best.get('name') or '',
-        'tiny_image': (best.get('tiny_image') or '').strip(),
-    }
+    return items
 
 
 def steam_cover_candidates(appid: str, *, tiny_image: str = '', deadline: float) -> list[str]:
@@ -289,40 +323,37 @@ def steam_cover_candidates(appid: str, *, tiny_image: str = '', deadline: float)
     return out
 
 
+def steam_cover_source_list(
+    title: str, *, game_id: str, deadline: float, max_hits: int = 3
+) -> list[tuple[str, list[str]]]:
+    """[(store name, ordered cover URLs)] for the top accepted Steam matches.
+
+    Several matches are returned because the top hit is occasionally a
+    placeholder app whose artwork URLs all 404.
+    """
+    cached = _cache_get(game_id)
+    name = str(cached.get('steam_name') or '').strip()
+    if name and not cover_titles_compatible(title, name):
+        _cache_clear_store_ids(game_id)
+
+    out: list[tuple[str, list[str]]] = []
+    for hit in steam_search_all(title, deadline=deadline, limit=max_hits):
+        urls = steam_cover_candidates(
+            hit['appid'], tiny_image=hit.get('tiny_image') or '', deadline=deadline
+        )
+        if urls:
+            out.append((hit.get('name') or title, urls))
+    return out
+
+
 def steam_cover_sources(
     title: str, *, game_id: str, deadline: float
 ) -> tuple[str, list[str]]:
-    """(matched store name, ordered cover URLs) — no downloads, no scoring loss.
-
-    Used by the cover middleware so every candidate can pass the quality gate
-    instead of accepting the first URL that merely returns bytes.
-    """
-    cached = _cache_get(game_id)
-    appid = str(cached.get('steam_appid') or '').strip()
-    tiny = str(cached.get('steam_tiny_image') or '').strip()
-    name = str(cached.get('steam_name') or '').strip()
-
-    if appid and name and not cover_titles_compatible(title, name):
-        _cache_clear_store_ids(game_id)
-        appid = tiny = name = ''
-
-    if not appid:
-        hit = steam_search(title, deadline=deadline)
-        if not hit:
-            return '', []
-        appid = hit['appid']
-        tiny = hit.get('tiny_image') or ''
-        name = hit.get('name') or ''
-        _cache_put(
-            game_id,
-            steam_appid=appid,
-            steam_tiny_image=tiny,
-            steam_name=name,
-        )
-
-    return name or title, steam_cover_candidates(
-        appid, tiny_image=tiny, deadline=deadline
+    """(matched store name, ordered cover URLs) for the best Steam match."""
+    hits = steam_cover_source_list(
+        title, game_id=game_id, deadline=deadline, max_hits=1
     )
+    return hits[0] if hits else ('', [])
 
 
 def playstation_cover_sources(
