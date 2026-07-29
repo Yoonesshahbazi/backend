@@ -382,7 +382,13 @@ def version_mismatch(game_title: str, product_title: str) -> str | None:
     g = extract_version_fingerprint(game_title)
     p = extract_version_fingerprint(product_title)
 
-    shared = set(g['editions']) & set(p['editions'])
+    g_eds = set(g['editions'])
+    p_eds = set(p['editions'])
+    shared = g_eds & p_eds
+
+    # Different named sub-franchises (Modern Warfare vs Infinite Warfare, …)
+    if g_eds and p_eds and not shared:
+        return f'edition_family game={sorted(g_eds)} product={sorted(p_eds)}'
 
     # Cold War vs numbered Black Ops (not Cold War)
     g_cold = 'coldwar' in g['editions']

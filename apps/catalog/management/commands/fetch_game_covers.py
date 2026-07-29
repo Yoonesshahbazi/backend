@@ -38,6 +38,15 @@ TITLE_ALIASES = {
     'ps-the-crew-motorfest-cross-gen-bundle': ['The Crew Motorfest'],
     'ps-top-spin-2k25': ['TopSpin 2K25', 'Top Spin 2K25'],
     'ps-until-down': ['Until Dawn'],
+    # Combo / oddly-named catalog rows → the title their store art lives under
+    'ps-crash-bandicoot-ctr': ['Crash Team Racing Nitro-Fueled'],
+    'ps-far-cry-5-far-cry-new-dawn-complete': ['Far Cry 5'],
+    'ps-mafia-trilogy-123': ['Mafia Trilogy'],
+    'ps-game-call-of-duty-vanguard-standard-edition': ['Call of Duty Vanguard'],
+    'ps-call-of-duty-modern-warfare-ii': [
+        'Call of Duty Modern Warfare II',
+        'Call of Duty: Modern Warfare II',
+    ],
 }
 
 # Broad fallbacks only when they cannot change year/sequel.

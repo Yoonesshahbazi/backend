@@ -152,10 +152,14 @@ def _norm_title(s: str) -> str:
 
 
 def cover_titles_compatible(query: str, candidate: str) -> bool:
-    """False when candidate is a different year/sequel (FC 25≠27, BO2≠BO3)."""
-    from apps.marketplace.scraper.matching import version_mismatch
+    """False for a different year/sequel/franchise or a non-game store entry.
 
-    return version_mismatch(query, candidate) is None
+    Uses the same gate as the cover middleware so a search hit can never bypass
+    checks the audit would later flag (FC 25≠27, BO2≠BO3, trials, soundtracks).
+    """
+    from apps.catalog.image_pipeline import cover_title_reason
+
+    return cover_title_reason(query, candidate) is None
 
 
 def _steam_score(query: str, candidate: str) -> int:

@@ -83,6 +83,23 @@ class CoverTitleGateTests(SimpleTestCase):
             'edition_collection candidate_is_pack',
         )
 
+    def test_rejects_other_sub_franchise(self):
+        self.assertFalse(
+            cover_title_ok(
+                'Call of Duty : Modern Warfare II',
+                'Call of Duty®: Infinite Warfare - Free Trial',
+            )
+        )
+        self.assertFalse(
+            cover_title_ok('Call of Duty Vanguard', 'Call of Duty Ghosts')
+        )
+        self.assertTrue(
+            cover_title_ok(
+                'Call of Duty : Modern Warfare II',
+                'Call of Duty®: Modern Warfare® II',
+            )
+        )
+
     def test_rejects_non_game_store_entries(self):
         self.assertEqual(
             collection_mismatch('Uncharted 4', 'Uncharted 4 Soundtrack'),
