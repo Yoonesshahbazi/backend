@@ -235,11 +235,27 @@ class CoverAuditTests(TestCase):
             path=game.cover,
             source='ps_store',
             source_title='NBA 2K26',
+            source_url='https://image.api.playstation.com/nba2k26.png',
             width=600,
             height=900,
         )
         game.refresh_from_db()
         self.assertEqual(audit_cover(game)['status'], 'verified')
+
+    def test_legacy_title_without_fetched_file_stays_unverified(self):
+        game = self._game('ps-mw2-legacy', 'Control', '/media/covers/old.webp')
+        record_cover_asset(
+            game,
+            path=game.cover,
+            source='steam',
+            source_title='Control',
+            width=600,
+            height=900,
+        )
+        game.refresh_from_db()
+        state = audit_cover(game)
+        self.assertEqual(state['status'], 'unverified')
+        self.assertEqual(state['reason'], 'legacy_provenance')
 
     def test_flags_wrong_year_provenance(self):
         game = self._game('ps-nba-2k26b', 'NBA 2K26', '/media/covers/nba-2.webp')
@@ -313,6 +329,7 @@ class CoverAuditTests(TestCase):
             path=game.cover,
             source='ps_store',
             source_title='Control',
+            source_url='https://image.api.playstation.com/control.png',
             width=600,
             height=900,
         )

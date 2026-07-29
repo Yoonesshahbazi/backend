@@ -182,7 +182,14 @@ def audit_cover(game: Game) -> dict[str, Any]:
                 'source_title': source_title,
             }
 
-    if source_title:
+    # "Verified" means this exact file was fetched and gated by the pipeline.
+    # A legacy title guess can describe art the file no longer holds.
+    fetched = bool(
+        asset is not None
+        and asset.path == cover
+        and (asset.source_url or asset.source == 'inherit')
+    )
+    if source_title and fetched:
         return {
             'status': 'verified',
             'reason': '',
@@ -190,7 +197,13 @@ def audit_cover(game: Game) -> dict[str, Any]:
             'source': source,
             'source_title': source_title,
         }
-    return {'status': 'unverified', 'reason': 'no_provenance', 'cover': cover}
+    return {
+        'status': 'unverified',
+        'reason': 'legacy_provenance' if source_title else 'no_provenance',
+        'cover': cover,
+        'source': source,
+        'source_title': source_title,
+    }
 
 
 def scan_stored_cover_quality(game: Game) -> dict[str, Any]:
