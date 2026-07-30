@@ -8,6 +8,7 @@ from django.test import SimpleTestCase, TestCase
 from apps.common.blog_voice import (
     _VOICE_SYSTEM,
     _apply_colloquial_map,
+    _llm_rewrite,
     _punch_up_title,
     rewrite_fa_genz_ux,
     strip_llm_artifacts,
@@ -97,6 +98,28 @@ class RewriteVoiceTests(SimpleTestCase):
             out = rewrite_fa_genz_ux('formal source', kind='body')
         self.assertNotIn('بازنویسی', out)
         self.assertIn('گیمرها', out)
+
+    def test_llm_default_model_is_openai_gpt_5_mini(self):
+        with patch('apps.common.blog_voice.requests.post') as mock_post:
+            mock_post.return_value.raise_for_status = lambda: None
+            mock_post.return_value.json.return_value = {
+                'choices': [{'message': {'content': 'گیمرها تریلر رو دیدن.'}}],
+            }
+            with patch.dict(
+                'os.environ',
+                {
+                    'BLOG_VOICE_API_KEY': 'test-key',
+                    'BLOG_VOICE_MODEL': '',
+                    'OPENAI_MODEL': '',
+                },
+                clear=False,
+            ):
+                out = _llm_rewrite('source text', kind='body')
+        self.assertEqual(out, 'گیمرها تریلر رو دیدن.')
+        self.assertEqual(
+            mock_post.call_args.kwargs['json']['model'],
+            'openai/gpt-5-mini',
+        )
 
     def test_localize_already_fa_skips_google(self):
         with patch('apps.common.services_blog.translate_to_fa') as tr:

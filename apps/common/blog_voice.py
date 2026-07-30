@@ -275,7 +275,7 @@ def _llm_rewrite(text: str, *, kind: Kind) -> str | None:
     model = (
         os.environ.get('BLOG_VOICE_MODEL')
         or os.environ.get('OPENAI_MODEL')
-        or 'gpt-4o-mini'
+        or 'openai/gpt-5-mini'
     )
     kind_hint = _KIND_HINTS.get(kind, 'متن خبر را بازنویسی کن.')
     try:

@@ -16,7 +16,9 @@ or `POST /api/v1/manage/sync/blog/` `{ "perSite": 1 }`
 1. `deep-translator` (Google) → Persian
 2. Gen Z UX rewrite (`apps/common/blog_voice.py`) → محاوره‌ای، کوتاه، قابل‌فهم
    - Offline colloquial map always runs
-   - Optional LLM: set `BLOG_VOICE_API_KEY` (+ optional `BLOG_VOICE_BASE_URL`, `BLOG_VOICE_MODEL`)
+   - Optional LLM (Liara OpenAI-compatible): set `BLOG_VOICE_API_KEY` + `BLOG_VOICE_BASE_URL`
+     (e.g. `https://ai.liara.ir/api/v1/<workspaceId>`). Default model: `openai/gpt-5-mini`
+     (override with `BLOG_VOICE_MODEL`). See https://docs.liara.ir/ai/openai/
 
 Re-voice existing posts:
 `python manage.py reformat_blog_posts` (add `--retranslate` to pull English again)
