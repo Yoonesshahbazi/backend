@@ -6,6 +6,7 @@ from unittest.mock import patch
 from django.test import SimpleTestCase, TestCase
 
 from apps.common.blog_voice import (
+    _KIND_HINTS,
     _VOICE_SYSTEM,
     _apply_colloquial_map,
     _llm_rewrite,
@@ -69,6 +70,9 @@ class RewriteVoiceTests(SimpleTestCase):
         self.assertIn('اختراع نکن', _VOICE_SYSTEM)
         self.assertIn('چت‌بات', _VOICE_SYSTEM)
         self.assertIn('ایموجی', _VOICE_SYSTEM)
+        self.assertIn('نسل‌Z', _VOICE_SYSTEM)
+        self.assertIn('کوتاه', _VOICE_SYSTEM)
+        self.assertIn('۶۰', _KIND_HINTS['title'])
 
     def test_body_rewrite_is_colloquial_without_llm(self):
         with patch('apps.common.blog_voice._llm_rewrite', return_value=None):
