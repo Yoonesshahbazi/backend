@@ -99,6 +99,11 @@ class SeoBlogPostsTests(TestCase):
                 'gheymat-account-battlefield-6',
             ],
         )
+        # Hashed media covers (bare .webp filenames 404 on the API media store).
+        yotei = BlogPost.objects.get(slug='gheymat-account-ghost-of-yotei')
+        mk1 = BlogPost.objects.get(slug='gheymat-account-mortal-kombat-1')
+        self.assertIn('0b66c74dec', yotei.cover_image)
+        self.assertIn('7df72f05ac', mk1.cover_image)
 
     def test_home_teaser_excludes_original_pillars(self):
         ensure_seo_blog_posts()

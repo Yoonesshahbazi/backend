@@ -237,7 +237,7 @@ SEO_PILLAR_POSTS: list[dict] = [
         ),
         'cover_image': (
             'https://api-production-1eef8.up.railway.app/media/covers/'
-            'ps-call-of-duty-black-ops-7.webp'
+            'ps-call-of-duty-black-ops-7-c28c2c27a9.webp'
         ),
         'game_ids': ['ps-call-of-duty-black-ops-7'],
         'body_fa': f"""
@@ -370,7 +370,8 @@ SEO_PILLAR_POSTS: list[dict] = [
             'آنلاین، کدام ظرفیت مناسب است، بعد قیمت اکانت قانونی را مقایسه کن.'
         ),
         'cover_image': (
-            'https://api-production-1eef8.up.railway.app/media/covers/ps-ghost-of-yotei.webp'
+            'https://api-production-1eef8.up.railway.app/media/covers/'
+            'ps-ghost-of-yotei-0b66c74dec.webp'
         ),
         'game_ids': ['ps-ghost-of-yotei'],
         'body_fa': f"""
@@ -550,7 +551,8 @@ SEO_PILLAR_POSTS: list[dict] = [
             'ببین آنلاین می‌خوای یا نه، ادیشن را چک کن و قیمت فروشگاه‌ها را مقایسه کن.'
         ),
         'cover_image': (
-            'https://api-production-1eef8.up.railway.app/media/covers/ps-mortal-kombat-1.webp'
+            'https://api-production-1eef8.up.railway.app/media/covers/'
+            'ps-mortal-kombat-1-7df72f05ac.webp'
         ),
         'game_ids': ['ps-mortal-kombat-1'],
         'body_fa': f"""
