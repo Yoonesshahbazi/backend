@@ -5,6 +5,7 @@ from apps.common.models import BlogPost
 from apps.common.seo_blog_posts import (
     ORIGINAL_SOURCE_PREFIX,
     SEO_CAMPAIGN_SLUGS,
+    SEO_GUIDE_PRIORITY_SLUGS,
     SEO_PILLAR_POSTS,
     SEO_UNPUBLISH_SLUGS,
     ensure_seo_blog_posts,
@@ -67,6 +68,37 @@ class SeoBlogPostsTests(TestCase):
         self.assertIn('از تریلرها چی فهمیدیم؟', post.body_fa)
         self.assertNotIn('این مقالهٔ کمپین', post.body_fa)
         self.assertNotIn('مسیر شفاف', post.body_fa)
+        self.assertIn('blog-faq', post.body_fa)
+        self.assertIn('/game/ps-gta6', post.body_fa)
+
+    def test_hot_game_pillars_have_faq_cta_and_depth(self):
+        ensure_seo_blog_posts()
+        required = {
+            'gheymat-account-fc-27': 'ps-ea-fc-27',
+            'gheymat-account-black-ops-7': 'ps-call-of-duty-black-ops-7',
+            'gheymat-account-battlefield-6': 'ps-battlefield-6',
+            'gheymat-account-ghost-of-yotei': 'ps-ghost-of-yotei',
+            'gheymat-account-resident-evil-requiem': 'ps-resident-evil-requiem',
+            'gheymat-account-ac-shadows': 'ps-ac-shadows',
+            'gheymat-account-mortal-kombat-1': 'ps-mortal-kombat-1',
+        }
+        for slug, game_id in required.items():
+            post = BlogPost.objects.get(slug=slug)
+            self.assertIn('blog-faq', post.body_fa, slug)
+            self.assertIn('blog-faq-item', post.body_fa, slug)
+            self.assertIn(f'/game/{game_id}', post.body_fa, slug)
+            self.assertIn('blog-cta-link', post.body_fa, slug)
+            self.assertIn('اشتباهات رایج', post.body_fa, slug)
+            self.assertIn('/guides/legal-ps-accounts', post.body_fa, slug)
+            self.assertIn('/guides/ps-account-capacities', post.body_fa, slug)
+        self.assertEqual(
+            list(SEO_GUIDE_PRIORITY_SLUGS[:3]),
+            [
+                'gheymat-account-fc-27',
+                'gheymat-account-black-ops-7',
+                'gheymat-account-battlefield-6',
+            ],
+        )
 
     def test_home_teaser_excludes_original_pillars(self):
         ensure_seo_blog_posts()
