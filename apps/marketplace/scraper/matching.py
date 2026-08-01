@@ -104,10 +104,52 @@ _NAMED_EDITIONS = [
     (r'\bwwe\b', 'wwe'),
     (r'madden', 'madden'),
     (r'top\s*spin|topspin', 'topspin'),
+    # Numbered sequels that are easy to cross-match (BF1 ≠ BF6 ≠ BF2042)
+    (r'battlefield|بتل[\s\-]*فیلد|بتلفیلد', 'battlefield'),
+    (r'borderlands|بوردرلندز', 'borderlands'),
+    (r'resident\s*evil|رزیدنت\s*ایول|رزیدنت\s*ایویل', 'residentevil'),
+    (r'dead\s*space|دد\s*اسپیس', 'deadspace'),
+    (r'diablo|دیابلو', 'diablo'),
+    (r'far\s*cry|فار\s*کرای', 'farcry'),
+    (r'witcher|ویچر', 'witcher'),
 ]
 
 # Sports / annual titles that use 2Kyy (NBA 2K26, WWE 2K25, …)
 _SPORTS_2K_EDITIONS = frozenset({'nba', 'wwe', 'madden', 'topspin'})
+
+# Generic tokens ignored when detecting a shared franchise stem without a
+# named-edition key (keeps "EA Sports FC" ≠ "EA Sports UFC").
+_GENERIC_STEMS = frozenset(
+    {
+        'ea',
+        'sports',
+        'call',
+        'duty',
+        'ubisoft',
+        'sony',
+        'microsoft',
+        'rockstar',
+        'activision',
+        'edition',
+        'remastered',
+        'definitive',
+        'standard',
+        'deluxe',
+        'ultimate',
+        'revolution',
+        'remake',
+        'legacy',
+        'complete',
+        'gold',
+        'premium',
+        'معتبر',
+        'استاندارد',
+        'دلوکس',
+        'آلتیمیت',
+    }
+)
+
+_PERSIAN_DIGITS = str.maketrans('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩', '01234567890123456789')
 
 # Console generation signals (explicit in product HTML title)
 _CONSOLE_PATTERNS: list[tuple[str, str]] = [
@@ -172,10 +214,25 @@ def strip_tags(html_str: str = '') -> str:
 
 
 def normalize(s: str = '') -> str:
-    s = decode_html(s).lower()
+    s = decode_html(s).lower().translate(_PERSIAN_DIGITS)
     s = re.sub(r"['’:]", ' ', s)
     s = re.sub(r'[^a-z0-9\u0600-\u06ff\s]+', ' ', s, flags=re.I)
     return re.sub(r'\s+', ' ', s).strip()
+
+
+def shared_franchise_stems(game_title: str, product_title: str) -> set[str]:
+    """Meaningful overlapping tokens used when a franchise has no named key."""
+    gt = {
+        t
+        for t in significant_tokens(game_title)
+        if not t.isdigit() and len(t) >= 5 and t not in _GENERIC_STEMS
+    }
+    pt = {
+        t
+        for t in significant_tokens(product_title)
+        if not t.isdigit() and len(t) >= 5 and t not in _GENERIC_STEMS
+    }
+    return gt & pt
 
 
 def significant_tokens(title: str) -> list[str]:
@@ -320,11 +377,12 @@ def extract_version_fingerprint(title: str) -> dict[str, Any]:
     sports_years = _sports_2k_years(n_ver)
     numbers.update(sports_years)
 
-    # Number immediately after named edition (Black Ops 2, FC 27, Ops7, …)
+    # Number immediately after named edition (Black Ops 2, FC 27, Ops7,
+    # Battlefield 2042, …). Allow up to 4 digits so year-coded sequels count.
     edition_nums: dict[str, set[str]] = {}
     for pat, key in _NAMED_EDITIONS:
         for m in re.finditer(
-            rf'(?:{pat})\s*([0-9]{{1,2}}|ii|iii|iv|v|vi|vii|viii)\b',
+            rf'(?:{pat})\s*([0-9]{{1,4}}|ii|iii|iv|v|vi|vii|viii)\b',
             n_ver,
         ):
             edition_nums.setdefault(key, set())
@@ -332,7 +390,7 @@ def extract_version_fingerprint(title: str) -> dict[str, Any]:
             edition_nums[key].add(_ROMAN.get(tok, tok.lstrip('0') or '0'))
         # Number immediately BEFORE edition (25 EA Sports FC, 25 FIFA)
         for m in re.finditer(
-            rf'(?<![a-z0-9])([0-9]{{1,2}}|ii|iii|iv|v|vi|vii|viii)\s+(?:{pat})\b',
+            rf'(?<![a-z0-9])([0-9]{{1,4}}|ii|iii|iv|v|vi|vii|viii)\s+(?:{pat})\b',
             n_ver,
         ):
             edition_nums.setdefault(key, set())
@@ -342,6 +400,23 @@ def extract_version_fingerprint(title: str) -> dict[str, Any]:
     # Glued sequel digits missed by free-number scan (ops7 → also in numbers)
     for key, vals in edition_nums.items():
         numbers.update(vals)
+
+    # Named sub-titles that are sequels without a digit (Village = RE8, …)
+    if 'residentevil' in editions:
+        if re.search(r'\bvillage\b|ویلیج', n_ver):
+            edition_nums.setdefault('residentevil', set()).add('8')
+            numbers.add('8')
+        if re.search(r'\brequiem\b|رکوییم|ریکوییم', n_ver):
+            edition_nums.setdefault('residentevil', set()).add('9')
+            numbers.add('9')
+        if re.search(r'\bbiohazard\b|بایوهزاردا', n_ver) and '7' not in (
+            edition_nums.get('residentevil') or set()
+        ):
+            # Biohazard branding is typically RE7 when no other digit is present
+            if not (edition_nums.get('residentevil') or set()):
+                edition_nums.setdefault('residentevil', set()).add('7')
+                numbers.add('7')
+
     # Attach 2Kyy to sports franchises present in the title
     if sports_years:
         for ed in editions:
@@ -402,8 +477,16 @@ def version_mismatch(game_title: str, product_title: str) -> str | None:
             return 'edition:coldwar_vs_blackops'
 
     for ed in shared:
-        g_ed = _short_seq(g['edition_nums'].get(ed) or [])
-        p_ed = _short_seq(p['edition_nums'].get(ed) or [])
+        g_ed_full = set(g['edition_nums'].get(ed) or [])
+        p_ed_full = set(p['edition_nums'].get(ed) or [])
+        # Full set catches year-coded sequels (Battlefield 2042 ≠ 6)
+        if g_ed_full and p_ed_full and g_ed_full.isdisjoint(p_ed_full):
+            return (
+                f'edition:{ed} game={sorted(g_ed_full)} '
+                f'product={sorted(p_ed_full)}'
+            )
+        g_ed = _short_seq(g_ed_full)
+        p_ed = _short_seq(p_ed_full)
         g_nums = g_ed or _short_seq(g['numbers'])
         p_nums = p_ed or _short_seq(p['numbers'])
         if g_nums and p_nums and g_nums.isdisjoint(p_nums):
@@ -411,12 +494,18 @@ def version_mismatch(game_title: str, product_title: str) -> str | None:
         if g_ed and p_ed and g_ed != p_ed:
             return f'edition_num:{ed} game={sorted(g_ed)} product={sorted(p_ed)}'
         # Asymmetric sequel — allow free numbers on the other side to satisfy
-        if g_ed and not p_ed:
-            if not p_nums or g_ed.isdisjoint(p_nums):
-                return f'edition_missing:{ed} game={sorted(g_ed)} product=none'
-        if p_ed and not g_ed:
-            if not g_nums or p_ed.isdisjoint(g_nums):
-                return f'edition_extra:{ed} game=none product={sorted(p_ed)}'
+        if g_ed_full and not p_ed_full:
+            p_any = p_nums or _short_seq(p['numbers']) or set(p['numbers'])
+            if not p_any or g_ed_full.isdisjoint(p_any):
+                return (
+                    f'edition_missing:{ed} game={sorted(g_ed_full)} product=none'
+                )
+        if p_ed_full and not g_ed_full:
+            g_any = g_nums or _short_seq(g['numbers']) or set(g['numbers'])
+            if not g_any or p_ed_full.isdisjoint(g_any):
+                return (
+                    f'edition_extra:{ed} game=none product={sorted(p_ed_full)}'
+                )
 
     def _fc_year(normalized: str) -> str | None:
         m = re.search(
@@ -474,6 +563,16 @@ def version_mismatch(game_title: str, product_title: str) -> str | None:
                 linked |= _short_seq(g['edition_nums'].get(ed) or [])
             if linked or any(n.isdigit() and 1 <= int(n) <= 20 for n in g_seq):
                 return f'franchise_version_missing game={sorted(g_seq)} product=none'
+
+    # Fallback for franchises not (yet) in _NAMED_EDITIONS: shared stem +
+    # conflicting short sequel numbers (e.g. Borderlands 3 ≠ 4).
+    if g_seq and p_seq and g_seq.isdisjoint(p_seq):
+        stems = shared_franchise_stems(game_title, product_title)
+        if stems:
+            return (
+                f'franchise_stem_version game={sorted(g_seq)} '
+                f'product={sorted(p_seq)} stems={sorted(stems)}'
+            )
 
     return None
 

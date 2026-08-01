@@ -147,6 +147,67 @@ class MatchingHelperTests(SimpleTestCase):
             )
         )
 
+    def test_battlefield_sequel_mismatch(self):
+        # Live bug: parsconsole BF1 Revolution was scored onto BF6
+        self.assertTrue(
+            version_mismatch(
+                'Battlefield 6',
+                'خرید و قیمت اکانت قانونی بازیب Battlefield 1 Revolution رای Ps5 و Ps4',
+            )
+        )
+        self.assertTrue(
+            version_mismatch(
+                'Battlefield 6',
+                'اکانت قانونی Battlefield 2042 ظرفیت 2',
+            )
+        )
+        self.assertTrue(
+            version_mismatch(
+                'Battlefield 6',
+                'اکانت قانونی بتلفیلد ۱ ظرفیت ۳',
+            )
+        )
+        self.assertIsNone(
+            version_mismatch(
+                'Battlefield 6',
+                'اکانت قانونی Battlefield 6 ظرفیت 3',
+            )
+        )
+        self.assertIsNone(
+            version_mismatch(
+                'Battlefield 6',
+                'اکانت قانونی بتلفیلد ۶ ظرفیت سوم',
+            )
+        )
+
+    def test_borderlands_stem_fallback(self):
+        self.assertTrue(
+            version_mismatch(
+                'Borderlands 4',
+                'اکانت قانونی Borderlands 3 ظرفیت 2',
+            )
+        )
+        self.assertIsNone(
+            version_mismatch(
+                'Borderlands 4',
+                'اکانت قانونی Borderlands 4 ظرفیت 2',
+            )
+        )
+
+    def test_resident_evil_village_is_re8(self):
+        self.assertIsNone(
+            version_mismatch(
+                'Resident Evil Village',
+                'بازی Resident Evil 8 Village Gold Edition اکانت قانونی PS4 , PS5',
+            )
+        )
+        self.assertTrue(
+            version_mismatch(
+                'Resident Evil Village',
+                'اکانت قانونی بازی Resident Evil 3 برای PS4',
+            )
+        )
+
     def test_ps4_and_5_not_ps4_only(self):
         from apps.marketplace.scraper.matching import console_mismatch
 
