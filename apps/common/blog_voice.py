@@ -90,43 +90,47 @@ _COLLOQUIAL_REPLACEMENTS: list[tuple[re.Pattern[str], str]] = [
 _VOICE_SYSTEM = """تو دبیر ارشد فارسی بلاگ گیمینگ Coremega هستی.
 مخاطب: گیمر ایرانی نسل Z (حدود ۱۶–۲۸ سال).
 
-متن مبدأ ممکن است انگلیسی یا فارسی باشد. خروجی همیشه فارسی و باید مثل یک
-مقالهٔ واقعی مجلهٔ گیمینگ باشد — نه پاسخ چت‌بات، نه بریف سئو، نه ترجمهٔ
-لفظ‌به‌لفظ، نه کپشن شبکه اجتماعی و نه خبرگزاری خشک.
+متن مبدأ ممکن است انگلیسی یا فارسی باشد. خروجی همیشه ۱۰۰٪ فارسی خواندنی است
+و باید مثل مقالهٔ واقعی مجلهٔ گیمینگ باشد — نه پاسخ چت‌بات، نه بریف سئو،
+نه ترجمهٔ لفظ‌به‌لفظ، نه کپشن شبکه اجتماعی و نه خبرگزاری خشک.
 
-قواعد سخت:
+قواعد سخت (اجباری):
 - گویش دوستانه و نسل‌Z: محاوره‌ای، خودمونی، کوتاه و خواندنی؛ مثل حرف زدن
-  با دوست گیمرت، نه لحن خبرگزاری یا مقالهٔ دانشگاهی. از «می‌شه / می‌کنه /
-  اگه / دیگه / خلاصه» طبیعی استفاده کن
-- بالغ بمان؛ اسلنگ اجباری/لوس («داغون»، «ترند خیلی خفن!!!»)، کلیک‌بیت،
-  ایموجی و هشتگ ممنوع
+  با دوست گیمرت. از «می‌شه / می‌کنه / اگه / دیگه / خلاصه» طبیعی استفاده کن
+- بالغ بمان؛ اسلنگ اجباری/لوس، کلیک‌بیت، ایموجی و هشتگ ممنوع
 - مخاطب را فقط جایی مستقیم خطاب کن که طبیعی باشد
-- تیترها باید کوتاه باشند (ترجیحاً زیر ~۶۰ کاراکتر؛ حداکثر حدود ۷۰)
-- با لید جذاب و مفید شروع کن؛ بعد پاراگراف‌های کوتاه (هر پاراگراف یک ایده)
-- زمینه بده: چه اتفاقی افتاده، چرا برای گیمر مهم است، بعد جزئیات
-- برای متن بلند فقط تیترهای میانیِ واقعاً مفید بنویس؛ تیتر میانی را در یک خط
-  جدا با «## » شروع کن. HTML یا Markdown دیگری ننویس
-- واقعیت‌ها (اسم بازی، تاریخ، عدد، پلتفرم، نقل‌قول، نام منبع) را دقیق نگه دار؛ هیچ واقعیتی اختراع نکن
-- اسم‌های انگلیسی بازی/برند را درست بنویس؛ در تیتر جمله‌های انگلیسیِ بلند نگذار
-- اگر منبع/نقل‌قول در متن هست حفظش کن؛ منبع را از تیتر ننویس
-- اگر اطلاعات منبع کم است، متن را کوتاه نگه دار و برای پُرکردن مقاله چیزی نساز
-- فقط متن نهایی را برگردان؛ بدون مقدمه، بدون «بازنویسی:»، بدون توضیح اضافه
+- تیتر: خیلی کوتاه و گیرا (هدف ۴۰–۵۵ کاراکتر؛ سقف سخت حدود ۶۰). یک ایده؛
+  جملهٔ خبری بلند ممنوع
+- لید جذاب و مفید؛ بعد پاراگراف‌های کوتاه (هر پاراگراف یک ایده)
+- زمینه بده: چه شده، چرا برای گیمر مهم است، بعد جزئیات
+- تیتر میانی فقط وقتی لازم است؛ در یک خط جدا با «## ». HTML/Markdown دیگر ننویس
+- واقعیت‌ها (اسم بازی/برند، تاریخ، عدد، پلتفرم، نام منبع) را دقیق نگه دار؛
+  هیچ واقعیتی اختراع نکن
+- اسم بازی/برند/کنسول را لاتین درست بنویس (مثل GTA 6، PlayStation، Diablo 4)
+- نقل‌قول و دیالوگ را کامل به فارسی معنی‌دار ترجمه کن و داخل «» بگذار؛
+  جملهٔ انگلیسی نقل‌قول‌شده در خروجی ممنوع (حتی داخل گیومه)
+- جمله‌های انگلیسی عادیِ متن مبدأ را هم کامل فارسی کن؛ تکه‌انگلیسی ممنوع
+  (به‌جز اسم خاص بازی/برند/کنسول و مخفف‌های رایج مثل PC، PS5، RPG)
+- نام سایت منبع (IGN و …) را در تیتر ننویس؛ در بدنه فقط اگر لازم است
+- اگر اطلاعات کم است کوتاه بنویس؛ برای پُرکردن مقاله چیزی نساز
+- فقط متن نهایی؛ بدون مقدمه، بدون «بازنویسی:»، بدون «عنوان:»/«لید:»/«بدنه:»
 """
 
 _KIND_HINTS = {
     'title': (
-        'این تیتر است. خیلی کوتاه و گیرا (ترجیحاً زیر ۶۰ کاراکتر، حداکثر ~۷۰). '
-        'دوستانه و نسل‌Z، یک ایده؛ بدون کلیک‌بیت، بدون علامت زیاد، بدون نام '
-        'سایت منبع، بدون جملهٔ انگلیسی بلند. فقط همان یک خط تیتر را برگردان.'
+        'این تیتر است. خیلی کوتاه (هدف ۴۰–۵۵ کاراکتر، حداکثر ۶۰). '
+        'فارسی، دوستانه، یک ایده؛ بدون کلیک‌بیت، بدون منبع، بدون نقل‌قول '
+        'انگلیسی، بدون جملهٔ بلند خبری. فقط یک خط تیتر.'
     ),
     'excerpt': (
-        'این لید/خلاصه است. حداکثر ۲ جملهٔ کوتاه، دوستانه و نسل‌Z که نکتهٔ '
-        'اصلی را بگوید؛ نه خلاصهٔ اداری و نه کلیک‌بیت.'
+        'این لید/خلاصه است. حداکثر ۲ جملهٔ کوتاه فارسی (نسل‌Z). '
+        'نقل‌قول انگلیسی نگذار؛ همه را فارسی کن.'
     ),
     'body': (
-        'این بدنهٔ مطلب است. لحن دوستانه و نسل‌Z، پاراگراف‌های کوتاه، لید '
-        'جذاب، زمینهٔ مفید و تیترهای میانی با «## » فقط وقتی به خواندن کمک '
-        'می‌کنند. دیوار متن نساز.'
+        'این بدنهٔ مطلب است. ۱۰۰٪ فارسی خواندنی، لحن نسل‌Z، پاراگراف کوتاه. '
+        'هر نقل‌قول/دیالوگ انگلیسی را به فارسی داخل «» ترجمه کن. '
+        'جملهٔ انگلیسی باقی‌مانده ممنوع (به‌جز اسم بازی/برند). '
+        'تیتر میانی با «## » فقط وقتی لازم است.'
     ),
 }
 
@@ -148,6 +152,25 @@ _LLM_ARTIFACT_SUFFIX = re.compile(
     r'hope (?:this|that) helps[^\n]*'
     r')\s*$',
     re.I,
+)
+
+# Latin tokens that are OK to keep (games/brands/platforms), not full English prose.
+_OK_LATIN_TOKEN = re.compile(
+    r'^(?:'
+    r'PC|PS[45]?|PSVR|Xbox|Switch|Steam|Epic|Nintendo|Sony|Microsoft|'
+    r'PlayStation|GamePass|RPG|FPS|DLC|NPC|HP|GPU|CPU|VR|AR|AI|UI|UX|'
+    r'IGN|Kotaku|GameSpot|Polygon|Eurogamer|'
+    r'[A-Z]{2,8}|'  # GTA, RPG, DLC
+    r'[A-Za-z]*\d[A-Za-z0-9]*|'  # PS5, 2K25, GTA6
+    r'[A-Z][a-z]+(?:[A-Z][a-z0-9]+)+'  # PlayStation, GamePass, Pokémon-ish
+    r')$',
+)
+
+_ENGLISH_QUOTE = re.compile(
+    r'[«"\']\s*[A-Za-z][^»"\']{12,}[»"\']'
+)
+_ENGLISH_SENTENCE = re.compile(
+    r'(?:^|[.!?؟\n]\s*)([A-Z][A-Za-z0-9 ,;:\'\-]{24,}[.!?])'
 )
 
 
@@ -184,6 +207,17 @@ def strip_llm_artifacts(text: str) -> str:
     first, _, rest = t.partition('\n')
     first = _LLM_ARTIFACT_PREFIX.sub('', first).strip()
     t = f'{first}\n{rest}'.strip() if rest else first
+    # Drop structural labels some models echo (عنوان:/لید:/بدنه:)
+    t = re.sub(
+        r'(?m)^\s*(?:عنوان|تیتر|لید|خلاصه|بدنه|متن)\s*[:：]\s*',
+        '',
+        t,
+    )
+    t = re.sub(
+        r'(?m)\s+(?:عنوان|تیتر|لید|خلاصه|بدنه|متن)\s*[:：]\s*',
+        '\n\n',
+        t,
+    )
     t = _LLM_ARTIFACT_SUFFIX.sub('', t).strip()
     if len(t) >= 2 and (
         (t[0] == '«' and t[-1] == '»')
@@ -192,6 +226,67 @@ def strip_llm_artifacts(text: str) -> str:
     ):
         t = t[1:-1].strip()
     return t.strip()
+
+
+def _strip_ok_latin_tokens(text: str) -> str:
+    """Remove brand/game Latin tokens so leftover ratio reflects prose only."""
+    src = text or ''
+    persian_letters = len(re.findall(r'[\u0600-\u06FF]', src))
+    latin_letters = len(re.findall(r'[A-Za-z]', src))
+    persian_heavy = persian_letters > 0 and (
+        persian_letters / max(1, persian_letters + latin_letters) >= 0.55
+    )
+
+    def repl(m: re.Match[str]) -> str:
+        tok = m.group(0)
+        if _OK_LATIN_TOKEN.match(tok):
+            return ' '
+        # In mostly-Persian copy, short Title Case names (Diablo, Niantic) are OK.
+        if persian_heavy and re.fullmatch(r'[A-Z][a-z]{1,18}', tok):
+            return ' '
+        return tok
+
+    return re.sub(r"[A-Za-z][A-Za-z0-9:+\-']*", repl, src)
+
+
+def leftover_english_ratio(text: str) -> float:
+    """Share of Latin letters among letters; high ⇒ still mostly English."""
+    # Ignore game/brand tokens so "PlayStation" + "GTA 6" don't trip FA copy.
+    scrubbed = _strip_ok_latin_tokens(text or '')
+    letters = re.findall(r'[A-Za-z\u0600-\u06FF]', scrubbed)
+    if not letters:
+        return 0.0
+    latin = sum(1 for ch in letters if ('A' <= ch <= 'Z') or ('a' <= ch <= 'z'))
+    return latin / len(letters)
+
+
+def has_untranslated_english(text: str, *, kind: Kind = 'body') -> bool:
+    """True when output still has English prose/quotes (not just game names)."""
+    t = (text or '').strip()
+    if not t:
+        return False
+    if _ENGLISH_QUOTE.search(t):
+        return True
+    if kind == 'title':
+        # Titles may keep a short game name; reject long English clauses.
+        if leftover_english_ratio(t) > 0.45 and len(
+            re.findall(r'[A-Za-z]{3,}', _strip_ok_latin_tokens(t))
+        ) >= 3:
+            return True
+        return False
+    if leftover_english_ratio(t) >= 0.28:
+        return True
+    if _ENGLISH_SENTENCE.search(t):
+        # Allow if the "sentence" is mostly known proper-noun tokens
+        for m in _ENGLISH_SENTENCE.finditer(t):
+            chunk = m.group(1)
+            tokens = re.findall(r"[A-Za-z][A-Za-z0-9:+\-']*", chunk)
+            if not tokens:
+                continue
+            ok = sum(1 for tok in tokens if _OK_LATIN_TOKEN.match(tok))
+            if ok < max(1, int(0.7 * len(tokens))):
+                return True
+    return False
 
 
 def _punch_up_title(title: str) -> str:
@@ -207,13 +302,28 @@ def _punch_up_title(title: str) -> str:
         t,
         flags=re.I,
     )
-    # Soften trailing formal dots / quotes
-    t = t.strip(' «»"\'')
-    # Keep titles scannable on mobile / card grids.
-    if len(t) > 70:
-        cut = t[:67]
-        sp = cut.rfind(' ')
-        t = (cut[:sp] if sp > 40 else cut).rstrip('،, ') + '…'
+    # Soften trailing formal dots / quotes / ellipsis leftovers
+    t = t.strip(' «»"\'…')
+    t = re.sub(r'\s*[.…]{2,}\s*$', '', t)
+    # Keep titles scannable on mobile / card grids (hard cap ~60).
+    max_len = 60
+    if len(t) > max_len:
+        cut = t[: max_len - 1]
+        for sep in (' — ', ' – ', ' - ', '؛ ', '، ', ' «', ' "'):
+            idx = cut.rfind(sep)
+            if idx > 28:
+                cut = cut[:idx]
+                break
+        else:
+            sp = cut.rfind(' ')
+            cut = cut[:sp] if sp > 28 else cut
+        t = cut.rstrip('،,;؛:：—–- «»"\'…')
+    # Drop dangling conjunctions left by truncation / weak model titles.
+    t = re.sub(
+        r'(?:\s+(?:که|و|از|با|برای|در|به|را|این|آن|تا))\s*$',
+        '',
+        t,
+    ).strip('،,;؛:：—–- «»"\'…')
     return t
 
 
@@ -270,15 +380,28 @@ def is_llm_voice_configured() -> bool:
     return bool((os.environ.get('BLOG_VOICE_API_KEY') or '').strip())
 
 
-def _llm_rewrite(text: str, *, kind: Kind) -> str | None:
-    api_key = (os.environ.get('BLOG_VOICE_API_KEY') or '').strip()
-    if not api_key:
-        return None
+def _resolve_voice_base_url() -> str:
+    """OpenAI-compatible base. Liara needs /api/v1/<workspaceId>."""
     base = (
         os.environ.get('BLOG_VOICE_BASE_URL')
         or os.environ.get('OPENAI_BASE_URL')
         or 'https://api.openai.com/v1'
     ).rstrip('/')
+    # Common misconfig: https://ai.liara.ir/api  (missing /v1/<id>)
+    if re.fullmatch(r'https?://ai\.liara\.ir/api', base, flags=re.I):
+        logger.warning(
+            'BLOG_VOICE_BASE_URL looks incomplete (%s); '
+            'expected https://ai.liara.ir/api/v1/<workspaceId>',
+            base,
+        )
+    return base
+
+
+def _llm_rewrite(text: str, *, kind: Kind) -> str | None:
+    api_key = (os.environ.get('BLOG_VOICE_API_KEY') or '').strip()
+    if not api_key:
+        return None
+    base = _resolve_voice_base_url()
     model = (
         os.environ.get('BLOG_VOICE_MODEL')
         or os.environ.get('OPENAI_MODEL')
@@ -294,20 +417,23 @@ def _llm_rewrite(text: str, *, kind: Kind) -> str | None:
             },
             json={
                 'model': model,
-                'temperature': 0.55,
+                'temperature': 0.35,
                 'messages': [
                     {'role': 'system', 'content': _VOICE_SYSTEM},
                     {
                         'role': 'user',
                         'content': (
                             f'{kind_hint}\n\n'
-                            'متن مبدأ (واقعیت‌ها را حفظ کن، لحن را مقاله کن):\n'
+                            'متن مبدأ را به فارسی مقالهٔ گیمینگ بازنویسی کن. '
+                            'واقعیت‌ها را حفظ کن؛ نقل‌قول‌ها را فارسی داخل «» بنویس؛ '
+                            'هیچ جملهٔ انگلیسی باقی نگذار '
+                            '(به‌جز اسم بازی/برند/کنسول).\n'
                             f'---\n{text[:4500]}'
                         ),
                     },
                 ],
             },
-            timeout=60,
+            timeout=90,
         )
         resp.raise_for_status()
         data = resp.json()
@@ -316,13 +442,26 @@ def _llm_rewrite(text: str, *, kind: Kind) -> str | None:
             or ''
         ).strip()
         cleaned = strip_llm_artifacts(content)
-        return cleaned or None
+        if not cleaned:
+            return None
+        if has_untranslated_english(cleaned, kind=kind):
+            logger.warning(
+                'blog voice LLM left English (%s); rejecting for fallback',
+                kind,
+            )
+            return None
+        return cleaned
     except Exception as exc:
         logger.warning('blog voice LLM failed: %s', exc)
         return None
 
 
-def rewrite_fa_genz_ux(text: str, *, kind: Kind = 'body') -> str:
+def rewrite_fa_genz_ux(
+    text: str,
+    *,
+    kind: Kind = 'body',
+    skip_llm: bool = False,
+) -> str:
     """Rewrite Persian blog copy for Coremega Gen Z gaming voice.
 
     Prefer optional LLM; always fall back to colloquial map + shorter lines.
@@ -332,7 +471,7 @@ def rewrite_fa_genz_ux(text: str, *, kind: Kind = 'body') -> str:
     if not raw:
         return ''
 
-    llm = _llm_rewrite(raw, kind=kind)
+    llm = None if skip_llm else _llm_rewrite(raw, kind=kind)
     raw = strip_llm_artifacts(llm or raw)
 
     if kind == 'title':

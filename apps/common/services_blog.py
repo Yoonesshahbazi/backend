@@ -102,19 +102,33 @@ def localize_blog_fa(
 ) -> str:
     """Translate/rewrite into Coremega's approved Persian editorial voice."""
     from apps.common.blog_voice import (
+        has_untranslated_english,
         is_llm_voice_configured,
+        leftover_english_ratio,
         rewrite_fa_genz_ux,
     )
 
     raw = (text or '').strip()
     if not raw:
         return ''
-    # A configured editorial model can translate and rewrite from the original
-    # in one pass, avoiding artifacts introduced by machine translation.
+    kind_lit = kind if kind in ('title', 'body', 'excerpt') else 'body'
+
+    # Prefer one-pass LLM from the original English when configured.
+    # If the call fails or leaves English prose/quotes, fall back to Google
+    # then an offline colloquial pass (never ship raw English).
     if not already_fa and is_llm_voice_configured():
-        return rewrite_fa_genz_ux(raw[:max_chars], kind=kind)  # type: ignore[arg-type]
+        out = rewrite_fa_genz_ux(raw[:max_chars], kind=kind_lit)  # type: ignore[arg-type]
+        if (
+            out
+            and leftover_english_ratio(out) < 0.22
+            and not has_untranslated_english(out, kind=kind_lit)  # type: ignore[arg-type]
+        ):
+            return out
+        fa = translate_to_fa(raw, max_chars=max_chars)
+        return rewrite_fa_genz_ux(fa, kind=kind_lit, skip_llm=True)  # type: ignore[arg-type]
+
     fa = raw if already_fa else translate_to_fa(raw, max_chars=max_chars)
-    return rewrite_fa_genz_ux(fa, kind=kind)  # type: ignore[arg-type]
+    return rewrite_fa_genz_ux(fa, kind=kind_lit)  # type: ignore[arg-type]
 
 
 # Site names that must never remain inside titles (source goes to footer only).

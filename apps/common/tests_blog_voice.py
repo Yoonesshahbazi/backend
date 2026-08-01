@@ -11,6 +11,7 @@ from apps.common.blog_voice import (
     _apply_colloquial_map,
     _llm_rewrite,
     _punch_up_title,
+    has_untranslated_english,
     rewrite_fa_genz_ux,
     strip_llm_artifacts,
 )
@@ -44,7 +45,42 @@ class ColloquialMapTests(SimpleTestCase):
             'خبر جدید: گزارش انتشار بازی خیلی خیلی خیلی خیلی خیلی خیلی خیلی خیلی خیلی خیلی طولانی برای تیتر'
         )
         self.assertFalse(title.startswith('خبر جدید'))
-        self.assertLessEqual(len(title), 120)
+        self.assertLessEqual(len(title), 60)
+
+    def test_title_cuts_before_english_quote_tail(self):
+        title = _punch_up_title(
+            'بلیزارد گوش داد؛ Diablo 4 Mythics حالا بدون عوامل تصادفی — «The random factors are gone»'
+        )
+        self.assertNotIn('«The', title)
+        self.assertLessEqual(len(title), 60)
+        self.assertIn('Diablo', title)
+
+    def test_title_drops_dangling_conjunction(self):
+        title = _punch_up_title(
+            'فروش بازی‌های PlayStation حالا ۸۲٪ دیجیتال سونی می‌گه که'
+        )
+        self.assertFalse(title.endswith('که'))
+        self.assertLessEqual(len(title), 60)
+
+    def test_detects_english_quotes_and_prose(self):
+        self.assertTrue(
+            has_untranslated_english(
+                'مایک گفت «Wow, that\'s very high» و ادامه داد.',
+                kind='body',
+            )
+        )
+        self.assertTrue(
+            has_untranslated_english(
+                'Sony says 82 percent of PlayStation game sales are now digital downloads.',
+                kind='body',
+            )
+        )
+        self.assertFalse(
+            has_untranslated_english(
+                'سونی می‌گوید ۸۲٪ فروش PlayStation دیجیتاله و GTA 6 هنوز نیومده.',
+                kind='body',
+            )
+        )
 
 
 class LlmArtifactTests(SimpleTestCase):
@@ -63,16 +99,27 @@ class LlmArtifactTests(SimpleTestCase):
         self.assertNotIn('<p>', out)
         self.assertNotIn('<b>', out)
 
+    def test_strips_title_lead_labels(self):
+        out = strip_llm_artifacts(
+            'عنوان: میثیک‌ها عوض شدن\nلید: بلیزارد RNG رو برداشت.\nادامه خبر.'
+        )
+        self.assertNotIn('عنوان:', out)
+        self.assertNotIn('لید:', out)
+        self.assertIn('میثیک‌ها', out)
+        self.assertIn('بلیزارد', out)
+
 
 class RewriteVoiceTests(SimpleTestCase):
     def test_system_prompt_targets_article_not_brief(self):
-        self.assertIn('مقالهٔ واقعی مجلهٔ گیمینگ', _VOICE_SYSTEM)
+        self.assertIn('مجلهٔ گیمینگ', _VOICE_SYSTEM)
         self.assertIn('اختراع نکن', _VOICE_SYSTEM)
         self.assertIn('چت‌بات', _VOICE_SYSTEM)
         self.assertIn('ایموجی', _VOICE_SYSTEM)
         self.assertIn('نسل‌Z', _VOICE_SYSTEM)
-        self.assertIn('کوتاه', _VOICE_SYSTEM)
+        self.assertIn('نقل‌قول', _VOICE_SYSTEM)
+        self.assertIn('فارسی', _VOICE_SYSTEM)
         self.assertIn('۶۰', _KIND_HINTS['title'])
+        self.assertIn('نقل‌قول', _KIND_HINTS['body'])
 
     def test_body_rewrite_is_colloquial_without_llm(self):
         with patch('apps.common.blog_voice._llm_rewrite', return_value=None):
@@ -152,6 +199,43 @@ class RewriteVoiceTests(SimpleTestCase):
                     )
         tr.assert_not_called()
         self.assertIn('## چرا مهم است', out)
+
+    def test_llm_failure_falls_back_to_google_then_offline_voice(self):
+        with patch(
+            'apps.common.blog_voice.is_llm_voice_configured', return_value=True
+        ):
+            with patch('apps.common.blog_voice._llm_rewrite', return_value=None):
+                with patch(
+                    'apps.common.services_blog.translate_to_fa',
+                    return_value='کاربران می‌توانند تریلر را مشاهده کنند.',
+                ) as tr:
+                    out = localize_blog_fa(
+                        'Players can watch the trailer.',
+                        kind='body',
+                    )
+        tr.assert_called_once()
+        self.assertIn('گیمرها', out)
+        self.assertNotIn('Players', out)
+
+    def test_llm_english_leftover_triggers_google_fallback(self):
+        with patch(
+            'apps.common.blog_voice.is_llm_voice_configured', return_value=True
+        ):
+            with patch(
+                'apps.common.blog_voice._llm_rewrite',
+                return_value='مایک گفت «Wow, that\'s very high» درباره فروش.',
+            ):
+                with patch(
+                    'apps.common.services_blog.translate_to_fa',
+                    return_value='مایک از فروش دیجیتال شوکه شد.',
+                ) as tr:
+                    out = localize_blog_fa(
+                        'Mike said wow that is very high.',
+                        kind='body',
+                    )
+        tr.assert_called_once()
+        self.assertIn('مایک', out)
+        self.assertNotIn('Wow', out)
 
 
 class ZoomgFormatTests(SimpleTestCase):
