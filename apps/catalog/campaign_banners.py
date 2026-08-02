@@ -2,8 +2,22 @@
 
 from __future__ import annotations
 
-# Internal campaigns (kind=campaign) link to on-site paths via link_url.
+# Campaigns (kind=campaign) link to on-site paths, or to an absolute URL for
+# our own off-site destinations (Telegram channel).
 HOME_CAMPAIGN_BANNERS: list[dict] = [
+    {
+        'id': 'campaign-telegram',
+        'kind': 'campaign',
+        'title': 'Coremega on Telegram',
+        'title_fa': 'کانال تلگرامی کورمگا فعال شد',
+        'banner': '/banners/campaign-telegram.webp',
+        'label': 'تلگرام',
+        'link_url': 'https://t.me/coremega_game',
+        'store_id': None,
+        'game_id': None,
+        'platform': 'کمپین',
+        'score': None,
+    },
     {
         'id': 'campaign-gta6',
         'kind': 'campaign',
