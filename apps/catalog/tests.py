@@ -25,17 +25,17 @@ class CatalogPublicAccessTests(TestCase):
         return rows, next((r for r in rows if r.get('id') == banner_id), None)
 
     def test_banners_lead_with_telegram_campaign(self):
-        rows, row = self._banner_by_id('campaign-telegram')
+        rows, row = self._banner_by_id('campaign-cm-channel')
         self.assertGreaterEqual(len(rows), 1)
-        self.assertEqual(rows[0].get('id'), 'campaign-telegram')
+        self.assertEqual(rows[0].get('id'), 'campaign-cm-channel')
         self.assertEqual(row.get('kind'), 'campaign')
         self.assertEqual(row.get('label'), 'تلگرام')
         self.assertEqual(
             row.get('linkUrl') or row.get('link_url'), 'https://t.me/coremega_game'
         )
-        self.assertTrue(
-            (row.get('banner') or '').endswith('/banners/campaign-telegram.webp')
-        )
+        banner = row.get('banner') or ''
+        self.assertTrue(banner.endswith('/banners/campaign-cm-channel.webp'))
+        self.assertNotIn('telegram', banner.lower())
 
     def test_banners_keep_gta_campaign(self):
         _, row = self._banner_by_id('campaign-gta6')

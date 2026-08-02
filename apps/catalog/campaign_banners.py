@@ -6,11 +6,11 @@ from __future__ import annotations
 # our own off-site destinations (Telegram channel).
 HOME_CAMPAIGN_BANNERS: list[dict] = [
     {
-        'id': 'campaign-telegram',
+        'id': 'campaign-cm-channel',
         'kind': 'campaign',
         'title': 'Coremega on Telegram',
         'title_fa': 'کانال تلگرامی کورمگا فعال شد',
-        'banner': '/banners/campaign-telegram.webp',
+        'banner': '/banners/campaign-cm-channel.webp',
         'label': 'تلگرام',
         'link_url': 'https://t.me/coremega_game',
         'store_id': None,
