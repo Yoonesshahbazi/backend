@@ -88,11 +88,19 @@ class MarketplaceConfig(AppConfig):
             )
             from apps.marketplace.services_sync import (
                 next_store_for_cron,
+                reap_stale_offer_jobs,
                 run_discovery_only,
                 run_sync_store_offers,
             )
 
             close_old_connections()
+            # Dead workers leave jobs "running" forever; reap before the gate.
+            reaped = reap_stale_offer_jobs()
+            if reaped:
+                print(
+                    f'[offers-cron] reaped {reaped} stale offer SyncJob(s)',
+                    flush=True,
+                )
             if SyncJob.objects.filter(
                 kind='offers',
                 status__in=(SyncJob.STATUS_PENDING, SyncJob.STATUS_RUNNING),

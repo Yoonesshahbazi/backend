@@ -4,6 +4,7 @@ from __future__ import annotations
 import threading
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import timedelta
 from typing import Callable
 
 from django.db import close_old_connections, connection, models, transaction
@@ -11,10 +12,43 @@ from django.db.models import Exists, OuterRef
 from django.utils import timezone
 
 from apps.catalog.models import Game
-from apps.marketplace.models import Capacity, Offer, Store, StoreGame, SyncMeta
+from apps.marketplace.models import Capacity, Offer, Store, StoreGame, SyncJob, SyncMeta
 from apps.marketplace.scraper.discovery import discover_new_games
 from apps.marketplace.scraper.runner import clean_offers, resolve_offers_for_game
 from apps.marketplace.scraper.store_config import clear_store_config_cache, load_store_configs
+
+# If a worker dies mid-crawl, job stays "running" forever without reaping.
+STALE_OFFER_JOB_MINUTES = 25
+
+
+def reap_stale_offer_jobs(stale_minutes: int = STALE_OFFER_JOB_MINUTES) -> int:
+    """Mark offer SyncJobs stuck in pending/running as failed. Returns count."""
+    cutoff = timezone.now() - timedelta(minutes=int(stale_minutes or STALE_OFFER_JOB_MINUTES))
+    stale = SyncJob.objects.filter(
+        kind='offers',
+        status__in=(SyncJob.STATUS_PENDING, SyncJob.STATUS_RUNNING),
+        updated_at__lt=cutoff,
+    )
+    n = 0
+    for job in stale:
+        job.status = SyncJob.STATUS_FAILED
+        job.finished_at = timezone.now()
+        job.error = (
+            f'جاب پس از {stale_minutes} دقیقه بدون پیشرفت متوقف شد '
+            '(احتمالاً ری‌استارت سرور). دوباره «بروزرسانی همه» را بزنید.'
+        )
+        job.current_game = ''
+        job.save(
+            update_fields=[
+                'status',
+                'finished_at',
+                'error',
+                'current_game',
+                'updated_at',
+            ]
+        )
+        n += 1
+    return n
 
 
 def _upsert_game_offers(

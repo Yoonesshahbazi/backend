@@ -684,32 +684,9 @@ class SyncOffersView(views.APIView):
 
     @classmethod
     def _reap_stale_jobs(cls) -> int:
-        cutoff = timezone.now() - timedelta(minutes=cls.STALE_MINUTES)
-        stale = SyncJob.objects.filter(
-            kind='offers',
-            status__in=(SyncJob.STATUS_PENDING, SyncJob.STATUS_RUNNING),
-            updated_at__lt=cutoff,
-        )
-        n = 0
-        for job in stale:
-            job.status = SyncJob.STATUS_FAILED
-            job.finished_at = timezone.now()
-            job.error = (
-                f'جاب پس از {cls.STALE_MINUTES} دقیقه بدون پیشرفت متوقف شد '
-                '(احتمالاً ری‌استارت سرور). دوباره «بروزرسانی همه» را بزنید.'
-            )
-            job.current_game = ''
-            job.save(
-                update_fields=[
-                    'status',
-                    'finished_at',
-                    'error',
-                    'current_game',
-                    'updated_at',
-                ]
-            )
-            n += 1
-        return n
+        from apps.marketplace.services_sync import reap_stale_offer_jobs
+
+        return reap_stale_offer_jobs(cls.STALE_MINUTES)
 
     def get(self, request):
         self._reap_stale_jobs()
