@@ -31,9 +31,34 @@ _STOP = frozenset(
         'ultimate',
         'remastered',
         'definitive',
+        'war',
+        'part',
+        'the',
+        'and',
+        'of',
+        'a',
+        'or',
+        'ii',
+        'iii',
         'بازی',
         'اکانت',
         'قانونی',
+    }
+)
+
+# Two/three-word tails that collide across franchises.
+_WEAK_PHRASES = frozenset(
+    {
+        'of war',
+        'the game',
+        'the war',
+        'a game',
+        'part ii',
+        'part 2',
+        'part iii',
+        'part 3',
+        'war of',
+        'shadow of',
     }
 )
 
@@ -71,14 +96,26 @@ def _needles_for_game(game_id: str, title: str, title_fa: str) -> list[str]:
             # Distinctive tails: "black ops 7", "fc 27", "ghost of yotei"
             words = trimmed.split() if trimmed else n.split()
             for k in (2, 3, 4):
-                if len(words) >= k:
-                    tail = ' '.join(words[-k:])
-                    if len(tail) >= 6 and tail not in _STOP:
-                        out.append(tail)
+                if len(words) < k:
+                    continue
+                tail = ' '.join(words[-k:])
+                if tail in _STOP or tail in _WEAK_PHRASES:
+                    continue
+                parts = tail.split()
+                if any(p in _STOP for p in parts) and not re.search(r'\d', tail):
+                    # Allow "black ops" (ops not stop); block "of war"
+                    if k == 2 and (parts[0] in _STOP or parts[1] in _STOP):
+                        continue
+                if len(tail) >= 6:
+                    out.append(tail)
     core = re.sub(r'^(ps|xb)-', '', game_id or '').replace('-', ' ')
     core_n = normalize_match_text(core)
-    if len(core_n) >= 6 and core_n not in _STOP:
-        out.append(core_n)
+    # Avoid single short id stems ("control", "war") matching random prose.
+    if core_n and core_n not in _STOP and core_n not in _WEAK_PHRASES:
+        if ' ' in core_n and len(core_n) >= 8:
+            out.append(core_n)
+        elif re.search(r'\d', core_n) or len(core_n) >= 14:
+            out.append(core_n)
     # Unique, longest first for callers that sort
     seen: set[str] = set()
     uniq: list[str] = []

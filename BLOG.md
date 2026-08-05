@@ -1,7 +1,20 @@
 # Blog crawl (Trusted Sites → Persian posts)
 
 ## Sources (admin: سایت‌های معتبر)
-Kotaku, IGN, GameSpot, GamesRadar — add more from the admin panel.
+Kotaku, IGN, GameSpot, GamesRadar, **Eurogamer** — add more from the admin panel.
+
+## Catalog filter (important)
+Crawl **only** ingest articles whose title/summary matches a catalog game
+(title / franchise / version). Off-topic hardware/business news is skipped.
+Matched posts get a `/game/{id}` CTA and `is_indexable=True` when quality gates pass.
+
+Backfill existing posts:
+`python manage.py enrich_blog_catalog`
+
+## Original writer (Liara) — next step
+`apps/common/services_blog_writer.draft_original_article` can draft a
+Coremega-branded piece (not a translation) using the same Liara chat API.
+Wire an admin “پیش‌نویس” button when ready.
 
 ## Schedule
 Every **5 hours**:

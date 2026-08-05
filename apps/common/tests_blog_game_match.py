@@ -58,6 +58,18 @@ class BlogGameMatchDbTests(TestCase):
             )
         )
 
+    def test_rejects_weak_of_war_collision(self):
+        Game.objects.create(
+            id='ps-middle-earth-shadow-of-war',
+            title='Middle-earth: Shadow of War',
+            title_fa='Middle-earth Shadow of War',
+            console='playstation',
+            legal_account=True,
+        )
+        clear_catalog_match_cache()
+        # Must not bind God of War news to Shadow of War via "of war"
+        self.assertIsNone(match_catalog_game('God of War Laufey release date announced'))
+
     def test_ingest_skips_without_catalog_match(self):
         site = TrustedSite.objects.create(
             id='eurogamer',
