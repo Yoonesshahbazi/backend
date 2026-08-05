@@ -67,6 +67,18 @@ class BlogPost(models.Model):
     cover_image = models.URLField(blank=True, max_length=1000)
     published_at = models.DateTimeField(null=True, blank=True)
     is_published = models.BooleanField(default=True)
+    # SEO: original guides + catalog-matched crawl news. Weak off-topic news stay False.
+    is_indexable = models.BooleanField(
+        default=False,
+        db_index=True,
+        help_text='Allow Google indexing / sitemap inclusion',
+    )
+    related_game_id = models.SlugField(
+        max_length=64,
+        blank=True,
+        default='',
+        help_text='Catalog game matched from title (crawl enrichment)',
+    )
     crawled_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

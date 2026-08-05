@@ -67,6 +67,8 @@ class BlogPostListSerializer(serializers.ModelSerializer):
             'source_url',
             'published_at',
             'is_published',
+            'is_indexable',
+            'related_game_id',
             'site_id',
             'site_name',
             'site_name_fa',
@@ -103,6 +105,8 @@ class BlogPostAdminSerializer(serializers.ModelSerializer):
             'cover_image',
             'published_at',
             'is_published',
+            'is_indexable',
+            'related_game_id',
             'crawled_at',
             'updated_at',
         )

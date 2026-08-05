@@ -1,0 +1,165 @@
+"""Match crawled blog headlines to catalog games (title / franchise / version)."""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from functools import lru_cache
+from typing import Iterable
+
+from django.utils.html import escape
+
+# Tokens too generic to count as a catalog hit on their own.
+_STOP = frozenset(
+    {
+        'game',
+        'games',
+        'review',
+        'preview',
+        'update',
+        'trailer',
+        'playstation',
+        'xbox',
+        'nintendo',
+        'steam',
+        'pc',
+        'ps4',
+        'ps5',
+        'series',
+        'edition',
+        'standard',
+        'deluxe',
+        'ultimate',
+        'remastered',
+        'definitive',
+        'بازی',
+        'اکانت',
+        'قانونی',
+    }
+)
+
+
+@dataclass(frozen=True)
+class CatalogHit:
+    game_id: str
+    title: str
+    needle: str
+
+
+def normalize_match_text(text: str) -> str:
+    s = (text or '').lower()
+    s = re.sub(r'[®™]', '', s)
+    s = re.sub(r'[^a-z0-9\u0600-\u06ff\s+]', ' ', s)
+    s = re.sub(r'\s+', ' ', s).strip()
+    return s
+
+
+def _needles_for_game(game_id: str, title: str, title_fa: str) -> list[str]:
+    out: list[str] = []
+    for raw in (title, title_fa):
+        n = normalize_match_text(raw)
+        if len(n) >= 5 and n not in _STOP:
+            out.append(n)
+            # Drop trailing edition words for franchise/version matching
+            trimmed = re.sub(
+                r'\b(standard|deluxe|ultimate|definitive|remastered|edition|gold|complete)\b',
+                ' ',
+                n,
+            )
+            trimmed = re.sub(r'\s+', ' ', trimmed).strip()
+            if len(trimmed) >= 5 and trimmed != n:
+                out.append(trimmed)
+            # Distinctive tails: "black ops 7", "fc 27", "ghost of yotei"
+            words = trimmed.split() if trimmed else n.split()
+            for k in (2, 3, 4):
+                if len(words) >= k:
+                    tail = ' '.join(words[-k:])
+                    if len(tail) >= 6 and tail not in _STOP:
+                        out.append(tail)
+    core = re.sub(r'^(ps|xb)-', '', game_id or '').replace('-', ' ')
+    core_n = normalize_match_text(core)
+    if len(core_n) >= 6 and core_n not in _STOP:
+        out.append(core_n)
+    # Unique, longest first for callers that sort
+    seen: set[str] = set()
+    uniq: list[str] = []
+    for n in sorted(out, key=len, reverse=True):
+        if n in seen:
+            continue
+        seen.add(n)
+        uniq.append(n)
+    return uniq
+
+
+@lru_cache(maxsize=1)
+def _catalog_needles() -> tuple[tuple[str, str, str], ...]:
+    """Cached ((needle, game_id, title), ...) longest-first."""
+    from apps.catalog.models import Game
+
+    rows: list[tuple[str, str, str]] = []
+    for g in Game.objects.filter(legal_account=True).only('id', 'title', 'title_fa'):
+        for needle in _needles_for_game(g.id, g.title, g.title_fa):
+            rows.append((needle, g.id, g.title or g.title_fa or g.id))
+    rows.sort(key=lambda r: (-len(r[0]), r[1]))
+    return tuple(rows)
+
+
+def clear_catalog_match_cache() -> None:
+    _catalog_needles.cache_clear()
+
+
+def match_catalog_game(text: str) -> CatalogHit | None:
+    """Return best (longest) catalog game mentioned in title/summary text."""
+    hay = normalize_match_text(text)
+    if len(hay) < 4:
+        return None
+    for needle, game_id, title in _catalog_needles():
+        if len(needle) < 5:
+            continue
+        # Word-boundary-ish: needle as substring with care for short numeric tails
+        if needle in hay:
+            return CatalogHit(game_id=game_id, title=title, needle=needle)
+    return None
+
+
+def match_catalog_game_from_parts(*parts: str) -> CatalogHit | None:
+    return match_catalog_game(' '.join(p for p in parts if p))
+
+
+def game_price_cta_html(hit: CatalogHit) -> str:
+    label = f'مقایسه قیمت اکانت {escape(hit.title)}'
+    return (
+        f'<p class="blog-cta">'
+        f'<a class="blog-cta-link" href="/game/{escape(hit.game_id)}">{label}</a>'
+        f'</p>'
+    )
+
+
+def body_has_game_cta(body_html: str, game_id: str = '') -> bool:
+    body = body_html or ''
+    if game_id and f'/game/{game_id}' in body:
+        return True
+    return 'blog-cta-link' in body and '/game/' in body
+
+
+def should_index_matched_post(
+    *,
+    body_html: str,
+    cover_image: str,
+    hit: CatalogHit | None,
+) -> bool:
+    """Quality gate after a catalog match — avoid indexing empty shells."""
+    if not hit:
+        return False
+    text = re.sub(r'<[^>]+>', ' ', body_html or '')
+    words = len(text.split())
+    if words < 120 and not (cover_image or '').strip():
+        return False
+    return words >= 80 or bool((cover_image or '').strip())
+
+
+def iter_enrichable_posts(qs: Iterable):
+    """Yield posts that look like crawled news (hex slug suffix)."""
+    hex_slug = re.compile(r'-[0-9a-f]{6,}$', re.I)
+    for post in qs:
+        if hex_slug.search(post.slug or ''):
+            yield post

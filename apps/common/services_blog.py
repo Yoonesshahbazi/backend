@@ -32,6 +32,8 @@ DEFAULT_FEEDS = {
     'ign': 'https://www.ign.com/rss/articles/feed',
     'gamespot': 'https://www.gamespot.com/feeds/mashup/',
     'gamesradar': 'https://www.gamesradar.com/feeds.xml',
+    # Eurogamer native RSS (also used when Admin seeds the trusted site).
+    'eurogamer': 'https://www.eurogamer.net/feed',
 }
 
 NS = {
@@ -445,7 +447,25 @@ def repair_blog_covers(
     }
 
 
-def ingest_item(site: TrustedSite, item: dict[str, Any]) -> BlogPost | None:
+def ingest_item(
+    site: TrustedSite,
+    item: dict[str, Any],
+    *,
+    related_hit=None,
+    require_catalog_match: bool = True,
+) -> BlogPost | None:
+    """Create a FA blog post from a feed item.
+
+    When ``require_catalog_match`` is True (default crawl mode), items that do
+    not mention a catalog game / franchise / version are skipped before the
+    expensive translate+voice pass.
+    """
+    from apps.common.blog_game_match import (
+        game_price_cta_html,
+        match_catalog_game_from_parts,
+        should_index_matched_post,
+    )
+
     link = (item.get('link') or '').strip()
     if not link:
         return None
@@ -454,6 +474,10 @@ def ingest_item(site: TrustedSite, item: dict[str, Any]) -> BlogPost | None:
 
     title_raw = clean_title_of_source((item.get('title') or '').strip(), site)
     summary = (item.get('summary') or '').strip()
+    hit = related_hit or match_catalog_game_from_parts(title_raw, summary)
+    if require_catalog_match and hit is None:
+        return None
+
     body_html = item.get('body_html') or ''
     body_text = _article_source_text(body_html)[:4500] or summary
     image = (item.get('image') or '').strip()
@@ -473,6 +497,17 @@ def ingest_item(site: TrustedSite, item: dict[str, Any]) -> BlogPost | None:
     title_fa, excerpt_fa, body_structured = format_zoomg_article(
         title_fa or title_raw, body_plain_fa or summary
     )
+    body_out = body_structured or body_plain_fa or excerpt_fa or title_fa
+    if hit:
+        cta = game_price_cta_html(hit)
+        if cta not in (body_out or ''):
+            body_out = f'{(body_out or "").rstrip()}\n{cta}\n'
+
+    indexable = should_index_matched_post(
+        body_html=body_out or '',
+        cover_image=image or '',
+        hit=hit,
+    )
 
     post = BlogPost.objects.create(
         slug=_unique_slug(title_fa or title_raw, link),
@@ -483,10 +518,12 @@ def ingest_item(site: TrustedSite, item: dict[str, Any]) -> BlogPost | None:
         excerpt=(summary or '')[:2000],
         excerpt_fa=(excerpt_fa or '')[:2000],
         body=body_text,
-        body_fa=body_structured or body_plain_fa or excerpt_fa or title_fa,
+        body_fa=body_out,
         cover_image=image[:1000],
         published_at=item.get('published') or timezone.now(),
         is_published=True,
+        is_indexable=indexable,
+        related_game_id=(hit.game_id if hit else '')[:64],
     )
     return post
 
@@ -795,6 +832,8 @@ def crawl_trusted_sites(
                 continue
 
         taken = 0
+        from apps.common.blog_game_match import match_catalog_game_from_parts
+
         for item in items:
             if taken >= per_site:
                 break
@@ -803,9 +842,21 @@ def crawl_trusted_sites(
             if 'news.google.com' in link:
                 # keep as-is; still unique
                 pass
+            title_peek = (item.get('title') or '').strip()
+            summary_peek = (item.get('summary') or '').strip()
+            hit = match_catalog_game_from_parts(title_peek, summary_peek)
+            if hit is None:
+                skipped += 1
+                emit(f'  · skip (no catalog game): {title_peek[:70]}')
+                continue
             try:
                 with transaction.atomic():
-                    post = ingest_item(site, item)
+                    post = ingest_item(
+                        site,
+                        item,
+                        related_hit=hit,
+                        require_catalog_match=True,
+                    )
             except Exception as exc:
                 errors.append(f'{site.id} item: {exc}')
                 emit(f'  ! item error: {exc}')
@@ -814,7 +865,7 @@ def crawl_trusted_sites(
                 created += 1
                 taken += 1
                 posts.append(post.slug)
-                emit(f'  ✓ {post.slug}')
+                emit(f'  ✓ {post.slug} → {post.related_game_id or hit.game_id}')
             else:
                 skipped += 1
         site.last_crawled_at = timezone.now()
@@ -864,6 +915,14 @@ def ensure_default_trusted_sites() -> int:
             'url': 'https://www.gamesradar.com/',
             'feed_url': DEFAULT_FEEDS['gamesradar'],
             'sort_order': 4,
+        },
+        {
+            'id': 'eurogamer',
+            'name': 'Eurogamer',
+            'name_fa': 'یوروگیمر',
+            'url': 'https://www.eurogamer.net/',
+            'feed_url': DEFAULT_FEEDS['eurogamer'],
+            'sort_order': 5,
         },
     ]
     n = 0

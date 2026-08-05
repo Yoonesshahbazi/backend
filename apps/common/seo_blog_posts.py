@@ -768,6 +768,8 @@ def ensure_seo_blog_posts(*, log=None) -> dict[str, int]:
             'body_fa': item.get('body_fa') or '',
             'cover_image': item.get('cover_image') or '',
             'is_published': True,
+            'is_indexable': True,
+            'related_game_id': (item.get('game_ids') or [''])[0] or '',
             'trusted_site': None,
         }
         obj, was_created = BlogPost.objects.update_or_create(
