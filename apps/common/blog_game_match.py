@@ -59,6 +59,9 @@ _WEAK_PHRASES = frozenset(
         'part 3',
         'war of',
         'shadow of',
+        'game of the year',
+        'of the year',
+        'goty',
     }
 )
 
@@ -83,15 +86,34 @@ def _needles_for_game(game_id: str, title: str, title_fa: str) -> list[str]:
     for raw in (title, title_fa):
         n = normalize_match_text(raw)
         if len(n) >= 5 and n not in _STOP:
-            out.append(n)
+            # Short single-word titles ("Control") collide with English prose.
+            n_words = n.split()
+            if not (
+                len(n_words) == 1 and len(n) < 10 and not re.search(r'\d', n)
+            ):
+                out.append(n)
             # Drop trailing edition words for franchise/version matching
             trimmed = re.sub(
-                r'\b(standard|deluxe|ultimate|definitive|remastered|edition|gold|complete)\b',
+                r'\b(standard|deluxe|ultimate|definitive|remastered|edition|gold|complete|goty)\b',
                 ' ',
                 n,
             )
+            trimmed = re.sub(
+                r'\bgame of the year\b',
+                ' ',
+                trimmed,
+            )
             trimmed = re.sub(r'\s+', ' ', trimmed).strip()
-            if len(trimmed) >= 5 and trimmed != n:
+            if (
+                len(trimmed) >= 5
+                and trimmed != n
+                and trimmed not in _WEAK_PHRASES
+                and not (
+                    len(trimmed.split()) == 1
+                    and len(trimmed) < 10
+                    and not re.search(r'\d', trimmed)
+                )
+            ):
                 out.append(trimmed)
             # Distinctive tails: "black ops 7", "fc 27", "ghost of yotei"
             words = trimmed.split() if trimmed else n.split()
