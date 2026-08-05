@@ -41,6 +41,10 @@ MAX_EDGE = {
     'blog': 1200,
 }
 WEBP_QUALITY = 82
+# Card/list tiles display ~400 CSS px — serve a narrower sibling for srcset.
+BLOG_CARD_WIDTH = 800
+BLOG_CARD_QUALITY = 72
+BLOG_CARD_SUFFIX = '-800'
 
 
 def storage_kind() -> str:
@@ -159,6 +163,85 @@ def _safe_stem(name: str) -> str:
     return safe or 'image'
 
 
+def blog_card_relative_key(relative: str) -> str:
+    """`blog/cover-abc.webp` → `blog/cover-abc-800.webp` (no-op if already card)."""
+    rel = (relative or '').lstrip('/')
+    if rel.startswith('media/'):
+        rel = rel[len('media/') :]
+    path = Path(rel)
+    if not rel:
+        return rel
+    if path.stem.endswith(BLOG_CARD_SUFFIX):
+        return str(path.with_suffix('.webp')) if path.suffix.lower() != '.webp' else rel
+    if path.suffix.lower() not in {'.webp', '.jpg', '.jpeg', '.png'}:
+        return rel
+    return str(path.with_name(f'{path.stem}{BLOG_CARD_SUFFIX}.webp'))
+
+
+def write_blog_card_variant(
+    source_relative: str,
+    *,
+    source_bytes: bytes | None = None,
+) -> str:
+    """Write a ~800w WebP sibling for a blog cover. Returns relative key or ''."""
+    rel = (source_relative or '').lstrip('/')
+    if rel.startswith('media/'):
+        rel = rel[len('media/') :]
+    if not rel.startswith('blog/'):
+        return ''
+    card_rel = blog_card_relative_key(rel)
+    if not card_rel or card_rel == rel:
+        return ''
+    if default_storage.exists(card_rel):
+        return card_rel
+
+    raw = source_bytes
+    if raw is None:
+        try:
+            with default_storage.open(rel, 'rb') as fh:
+                raw = fh.read()
+        except Exception as exc:
+            logger.info('blog card variant open failed %s: %s', rel, exc)
+            return ''
+    if not raw:
+        return ''
+
+    try:
+        from PIL import Image, ImageOps
+    except ImportError:
+        return ''
+
+    try:
+        img = Image.open(io.BytesIO(raw))
+        img = ImageOps.exif_transpose(img)
+        img.load()
+    except Exception as exc:
+        logger.info('blog card variant decode failed %s: %s', rel, exc)
+        return ''
+
+    if img.mode == 'P':
+        img = img.convert('RGBA')
+    elif img.mode not in ('RGB', 'RGBA'):
+        img = img.convert('RGB')
+
+    w, h = img.size
+    if w > BLOG_CARD_WIDTH:
+        ratio = BLOG_CARD_WIDTH / float(w)
+        img = img.resize(
+            (BLOG_CARD_WIDTH, max(1, int(round(h * ratio)))),
+            Image.Resampling.LANCZOS,
+        )
+
+    buf = io.BytesIO()
+    img.save(buf, format='WEBP', quality=BLOG_CARD_QUALITY, method=4)
+    try:
+        default_storage.save(card_rel, ContentFile(buf.getvalue(), name=Path(card_rel).name))
+    except Exception as exc:
+        logger.info('blog card variant save failed %s: %s', card_rel, exc)
+        return ''
+    return card_rel
+
+
 def optimize_image(upload, folder: str = 'covers') -> tuple[ContentFile, str, str, int]:
     """
     Returns (content_file, ext, content_type, byte_size).
@@ -267,7 +350,18 @@ def save_upload(
             Path(str(settings.MEDIA_ROOT)).mkdir(parents=True, exist_ok=True)
         except Exception:
             pass
-    saved = default_storage.save(relative, content)
+    try:
+        content.seek(0)
+    except Exception:
+        pass
+    full_bytes = content.read()
+    saved = default_storage.save(
+        relative, ContentFile(full_bytes, name=Path(relative).name)
+    )
+
+    card_key = ''
+    if folder == 'blog':
+        card_key = write_blog_card_variant(saved, source_bytes=full_bytes)
 
     try:
         storage_url = default_storage.url(saved)
@@ -291,6 +385,7 @@ def save_upload(
         'folder': folder,
         'name': Path(saved).name,
         'bytes': nbytes,
+        'card_path': f'/media/{card_key}' if card_key else '',
     }
 
 
