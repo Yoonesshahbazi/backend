@@ -11,12 +11,18 @@ Matched posts get a `/game/{id}` CTA and `is_indexable=True` when quality gates 
 Backfill existing posts:
 `python manage.py enrich_blog_catalog`
 
-## Original writer (Liara)
-Admin → **دستیار نویسنده** (`/blog-writer`):
+## Blog paths (priority)
+1. **Primary — crawl** (`کراول بلاگ` / Trusted Sites): catalog-matched news only
+   (title/franchise/version). Off-topic skipped. Indexable when quality gates pass.
+2. **Secondary — writer** (`نویسنده دستی` / `/blog-writer`): Liara drafts a
+   Coremega-original piece (not a translation). Shows in the site **news** list;
+   the buying-guide belt stays for seeded SEO guides only.
+
+Writer flow:
 1. موضوع + زمینهٔ خبر (الهام) + اختیاری `gameId`
 2. `POST /api/v1/manage/blog-writer/draft/` → پیش‌نویس با لیارا
-3. ویرایش در پنل → `POST .../blog-writer/publish/` → پست `is_indexable` با
-   `source_url` تحت `https://coremega.ir/original/`
+3. ویرایش → `POST .../blog-writer/publish/` → `source_url` تحت
+   `https://coremega.ir/original/`
 
 Same env as blog voice: `BLOG_VOICE_API_KEY`, `BLOG_VOICE_BASE_URL`, `BLOG_VOICE_MODEL`.
 

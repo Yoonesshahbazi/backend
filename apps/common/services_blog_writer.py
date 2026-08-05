@@ -177,6 +177,15 @@ def publish_original_post(
         return {'ok': False, 'error': 'title_fa and body_fa are required', 'post': None}
 
     gid = (game_id or '').strip()
+    if not gid:
+        try:
+            from apps.common.blog_game_match import match_catalog_game_from_parts
+
+            hit = match_catalog_game_from_parts(title, body)
+            if hit:
+                gid = hit.game_id
+        except Exception:
+            pass
     if gid and f'/game/{gid}' not in body:
         # Resolve a display title if possible
         try:
