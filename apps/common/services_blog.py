@@ -67,6 +67,37 @@ def _article_source_text(html: str = '') -> str:
     return '\n\n'.join(line for line in lines if line)
 
 
+_FETCH_ERROR_MARKERS = (
+    'error 500',
+    'server error)!!',
+    'that’s an error',
+    "that's an error",
+    'there was an error. please try again later',
+    'that’s all we know',
+    "that's all we know",
+    '502 bad gateway',
+    '503 service unavailable',
+    'access denied',
+    'just a moment',  # cloudflare challenge crumbs
+)
+
+
+def looks_like_fetch_error(text: str = '') -> bool:
+    """True when scraped body is an interstitial / HTTP error page, not article copy."""
+    low = re.sub(r'\s+', ' ', (text or '').lower()).strip()
+    if not low:
+        return False
+    hits = sum(1 for m in _FETCH_ERROR_MARKERS if m in low)
+    if hits >= 2:
+        return True
+    if 'error 500' in low or 'server error)!!' in low:
+        return True
+    # Ultra-short English error shells after failed article fetch
+    if len(low) < 220 and ('error' in low and 'try again' in low):
+        return True
+    return False
+
+
 def _first_image(html: str = '', base: str = '') -> str:
     if not html:
         return ''
@@ -480,6 +511,9 @@ def ingest_item(
 
     body_html = item.get('body_html') or ''
     body_text = _article_source_text(body_html)[:4500] or summary
+    if looks_like_fetch_error(body_text) or looks_like_fetch_error(summary):
+        logger.info('skip fetch-error body for %s', link[:120])
+        return None
     image = (item.get('image') or '').strip()
     if image:
         image = persist_remote_cover(image)

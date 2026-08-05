@@ -9,6 +9,7 @@ from apps.common.services_blog import (
     _split_paragraphs,
     _strip_html,
     clean_title_of_source,
+    looks_like_fetch_error,
     parse_feed,
 )
 
@@ -59,3 +60,15 @@ class BlogTextHelperTests(SimpleTestCase):
         cleaned = clean_title_of_source('Title - Zoomg', None)
         self.assertTrue(cleaned)
         self.assertNotIn('<', cleaned)
+
+    def test_looks_like_fetch_error_rejects_google_500_shell(self):
+        junk = (
+            'Error 500 (Server Error)!!1500.That’s an error.'
+            'There was an error. Please try again later.That’s all we know.'
+        )
+        self.assertTrue(looks_like_fetch_error(junk))
+        self.assertFalse(
+            looks_like_fetch_error(
+                "Baldur's Gate 3 mods can make it feel like the next Skyrim."
+            )
+        )
