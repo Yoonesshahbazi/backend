@@ -1673,6 +1673,134 @@ class ReformatBlogView(views.APIView):
         return Response({**summary, 'logs': logs[-100:], 'status': 'completed'})
 
 
+class BlogWriterDraftView(views.APIView):
+    """Staff: draft a Coremega-original article via Liara chat API."""
+
+    permission_classes = [IsStaffUser]
+
+    def post(self, request):
+        from apps.common.blog_game_match import CatalogHit, match_catalog_game_from_parts
+        from apps.common.blog_voice import is_llm_voice_configured
+        from apps.common.services_blog_writer import draft_original_article
+
+        if not is_llm_voice_configured():
+            return Response(
+                {
+                    'ok': False,
+                    'detail': 'BLOG_VOICE_API_KEY روی سرور تنظیم نشده است.',
+                },
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        topic = (
+            request.data.get('topic')
+            or request.data.get('title')
+            or ''
+        ).strip()
+        news = (
+            request.data.get('newsContext')
+            or request.data.get('news_context')
+            or ''
+        ).strip()
+        game_id = (
+            request.data.get('gameId') or request.data.get('game_id') or ''
+        ).strip()
+
+        if not topic and not news:
+            return Response(
+                {'ok': False, 'detail': 'topic یا newsContext لازم است.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        hit = None
+        if game_id:
+            try:
+                from apps.catalog.models import Game
+
+                g = Game.objects.filter(id=game_id).only('id', 'title', 'title_fa').first()
+                if g:
+                    hit = CatalogHit(
+                        game_id=g.id,
+                        title=g.title_fa or g.title or g.id,
+                        needle=g.id,
+                    )
+            except Exception:
+                hit = CatalogHit(game_id=game_id, title=game_id, needle=game_id)
+        if hit is None:
+            hit = match_catalog_game_from_parts(topic, news)
+
+        result = draft_original_article(
+            topic=topic or (hit.title if hit else 'خبر بازی'),
+            news_context=news,
+            hit=hit,
+        )
+        if not result.get('ok'):
+            return Response(
+                {
+                    'ok': False,
+                    'detail': result.get('error') or 'پیش‌نویس ناموفق بود',
+                    **{k: result.get(k) for k in ('title_fa', 'body_fa', 'raw')},
+                },
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+        return Response(
+            {
+                'ok': True,
+                'titleFa': result.get('title_fa') or '',
+                'bodyFa': result.get('body_fa') or '',
+                'gameId': hit.game_id if hit else '',
+                'gameTitle': hit.title if hit else '',
+            }
+        )
+
+
+class BlogWriterPublishView(views.APIView):
+    """Staff: publish a drafted Coremega-original blog post."""
+
+    permission_classes = [IsStaffUser]
+
+    def post(self, request):
+        from apps.common.services_blog_writer import publish_original_post
+
+        title_fa = (
+            request.data.get('titleFa') or request.data.get('title_fa') or ''
+        ).strip()
+        body_fa = (
+            request.data.get('bodyFa') or request.data.get('body_fa') or ''
+        ).strip()
+        excerpt_fa = (
+            request.data.get('excerptFa') or request.data.get('excerpt_fa') or ''
+        ).strip()
+        game_id = (
+            request.data.get('gameId') or request.data.get('game_id') or ''
+        ).strip()
+        cover = (
+            request.data.get('coverImage') or request.data.get('cover_image') or ''
+        ).strip()
+        slug = (request.data.get('slug') or '').strip()
+        is_published = request.data.get('isPublished')
+        if is_published is None:
+            is_published = request.data.get('is_published')
+        if is_published is None:
+            is_published = True
+
+        result = publish_original_post(
+            title_fa=title_fa,
+            body_fa=body_fa,
+            excerpt_fa=excerpt_fa,
+            game_id=game_id,
+            cover_image=cover,
+            slug=slug,
+            is_published=bool(is_published),
+        )
+        if not result.get('ok'):
+            return Response(
+                {'ok': False, 'detail': result.get('error') or 'انتشار ناموفق'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response({'ok': True, 'post': result['post']}, status=status.HTTP_201_CREATED)
+
+
 class RepairBlogCoversView(views.APIView):
     """Staff: replace dead /media blog covers with remote og:image URLs."""
 

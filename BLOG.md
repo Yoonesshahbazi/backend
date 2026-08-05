@@ -11,10 +11,14 @@ Matched posts get a `/game/{id}` CTA and `is_indexable=True` when quality gates 
 Backfill existing posts:
 `python manage.py enrich_blog_catalog`
 
-## Original writer (Liara) — next step
-`apps/common/services_blog_writer.draft_original_article` can draft a
-Coremega-branded piece (not a translation) using the same Liara chat API.
-Wire an admin “پیش‌نویس” button when ready.
+## Original writer (Liara)
+Admin → **دستیار نویسنده** (`/blog-writer`):
+1. موضوع + زمینهٔ خبر (الهام) + اختیاری `gameId`
+2. `POST /api/v1/manage/blog-writer/draft/` → پیش‌نویس با لیارا
+3. ویرایش در پنل → `POST .../blog-writer/publish/` → پست `is_indexable` با
+   `source_url` تحت `https://coremega.ir/original/`
+
+Same env as blog voice: `BLOG_VOICE_API_KEY`, `BLOG_VOICE_BASE_URL`, `BLOG_VOICE_MODEL`.
 
 ## Schedule
 Every **5 hours**:

@@ -135,4 +135,99 @@ def _parse_writer_payload(content: str) -> tuple[str, str]:
     lines = [ln.strip() for ln in raw.splitlines() if ln.strip()]
     if not lines:
         return '', ''
-    return lines[0][:400], '\n'.join(f'<p>{ln}</p>' if not ln.startswith('<') else ln for ln in lines[1:])
+    return lines[0][:400], '\n'.join(
+        f'<p>{ln}</p>' if not ln.startswith('<') else ln for ln in lines[1:]
+    )
+
+
+def _unique_original_slug(base: str) -> str:
+    from django.utils.text import slugify
+
+    from apps.common.models import BlogPost
+
+    root = slugify(base)[:70] or 'coremega-post'
+    candidate = root
+    n = 2
+    while BlogPost.objects.filter(slug=candidate).exists():
+        candidate = f'{root}-{n}'
+        n += 1
+    return candidate
+
+
+def publish_original_post(
+    *,
+    title_fa: str,
+    body_fa: str,
+    excerpt_fa: str = '',
+    game_id: str = '',
+    cover_image: str = '',
+    slug: str = '',
+    is_published: bool = True,
+) -> dict[str, Any]:
+    """Persist a Coremega-original post (indexable, source under /original/)."""
+    from django.utils import timezone
+
+    from apps.common.blog_game_match import CatalogHit, game_price_cta_html
+    from apps.common.models import BlogPost
+    from apps.common.seo_blog_posts import ORIGINAL_SOURCE_PREFIX
+
+    title = (title_fa or '').strip()
+    body = (body_fa or '').strip()
+    if not title or not body:
+        return {'ok': False, 'error': 'title_fa and body_fa are required', 'post': None}
+
+    gid = (game_id or '').strip()
+    if gid and f'/game/{gid}' not in body:
+        # Resolve a display title if possible
+        try:
+            from apps.catalog.models import Game
+
+            g = Game.objects.filter(id=gid).only('id', 'title', 'title_fa').first()
+            label = (g.title_fa or g.title or gid) if g else gid
+        except Exception:
+            label = gid
+        body = f'{body.rstrip()}\n{game_price_cta_html(CatalogHit(gid, label, gid))}\n'
+
+    excerpt = (excerpt_fa or '').strip()
+    if not excerpt:
+        plain = re.sub(r'<[^>]+>', ' ', body)
+        excerpt = re.sub(r'\s+', ' ', plain).strip()[:280]
+
+    final_slug = (slug or '').strip() or _unique_original_slug(title)
+    source_url = f'{ORIGINAL_SOURCE_PREFIX}{final_slug}'
+    if BlogPost.objects.filter(source_url=source_url).exists():
+        return {
+            'ok': False,
+            'error': f'post already exists: {final_slug}',
+            'post': None,
+        }
+
+    post = BlogPost.objects.create(
+        slug=final_slug,
+        trusted_site=None,
+        source_url=source_url,
+        title=title[:400],
+        title_fa=title[:400],
+        excerpt=excerpt[:2000],
+        excerpt_fa=excerpt[:2000],
+        body='',
+        body_fa=body,
+        cover_image=(cover_image or '')[:1000],
+        published_at=timezone.now(),
+        is_published=bool(is_published),
+        is_indexable=True,
+        related_game_id=gid[:64],
+    )
+    return {
+        'ok': True,
+        'error': '',
+        'post': {
+            'slug': post.slug,
+            'title_fa': post.title_fa,
+            'source_url': post.source_url,
+            'is_published': post.is_published,
+            'is_indexable': post.is_indexable,
+            'related_game_id': post.related_game_id,
+            'path': f'/blog/{post.slug}',
+        },
+    }
