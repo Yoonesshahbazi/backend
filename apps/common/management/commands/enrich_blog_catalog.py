@@ -50,12 +50,23 @@ class Command(BaseCommand):
                 post.excerpt_fa or '',
             )
             if not hit:
-                if post.is_indexable or post.related_game_id:
+                if post.is_indexable or post.related_game_id or 'blog-cta' in (
+                    post.body_fa or ''
+                ):
                     if not dry:
+                        import re
+
+                        body = re.sub(
+                            r'<p class="blog-cta">[\s\S]*?</p>\s*',
+                            '',
+                            post.body_fa or '',
+                        )
+                        post.body_fa = body
                         post.is_indexable = False
                         post.related_game_id = ''
                         post.save(
                             update_fields=[
+                                'body_fa',
                                 'is_indexable',
                                 'related_game_id',
                                 'updated_at',
