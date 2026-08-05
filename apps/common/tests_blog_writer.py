@@ -25,6 +25,7 @@ class BlogWriterPublishTests(TestCase):
             title_fa='آسترو بات؛ قبل خرید چی چک کنیم؟',
             body_fa='<p>ظرفیت و قیمت را مقایسه کن.</p>',
             game_id='ps-astro',
+            cover_image='/media/blog/astro.webp',
         )
         self.assertTrue(result['ok'])
         post = BlogPost.objects.get(slug=result['post']['slug'])
@@ -32,6 +33,7 @@ class BlogWriterPublishTests(TestCase):
         self.assertTrue(post.is_published)
         self.assertTrue(post.source_url.startswith(ORIGINAL_SOURCE_PREFIX))
         self.assertEqual(post.related_game_id, 'ps-astro')
+        self.assertEqual(post.cover_image, '/media/blog/astro.webp')
         self.assertIn('/game/ps-astro', post.body_fa)
 
     def test_publish_api_requires_staff(self):

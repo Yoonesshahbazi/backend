@@ -9,7 +9,7 @@ from apps.common.permissions import IsStaffUser
 
 
 class MediaUploadView(views.APIView):
-    """POST multipart/form-data: file + optional folder (covers|banners|stores|sponsors)."""
+    """POST multipart/form-data: file + optional folder (covers|banners|stores|sponsors|blog)."""
 
     permission_classes = [IsStaffUser]
     parser_classes = [parsers.MultiPartParser, parsers.FormParser]
