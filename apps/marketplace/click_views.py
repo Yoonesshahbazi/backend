@@ -67,9 +67,13 @@ def public_go_url(token: uuid.UUID | str) -> str:
 
 
 class OutboundClickCreateView(views.APIView):
-    """Create a pending outbound intent; counting happens on GET /go/<token>/."""
+    """Create a pending outbound intent; counting happens on GET /go/<token>/.
 
-    permission_classes = [permissions.IsAuthenticated]
+    Guests are allowed (attributed=False). Logged-in users still get username/phone
+    snapshots when the session cookie is present.
+    """
+
+    permission_classes = [permissions.AllowAny]
 
     def post(self, request):
         store_id = (
