@@ -87,6 +87,18 @@ class ColloquialMapTests(SimpleTestCase):
         self.assertFalse(t4.endswith('پس'))
         self.assertIn('Lies of P', t4)
 
+        t5 = _punch_up_title(
+            'Alan Wake 2 بعد از شروع کند بالاخره جواب داد بعد از یک'
+        )
+        self.assertFalse(t5.endswith('یک'))
+        self.assertIn('Alan Wake 2', t5)
+
+        t6 = _punch_up_title(
+            'سازنده‌ها مود محبوب Battlefield 6 را حذف کردند مودی'
+        )
+        self.assertFalse(t6.endswith('مودی'))
+        self.assertIn('Battlefield 6', t6)
+
     def test_detects_english_quotes_and_prose(self):
         self.assertTrue(
             has_untranslated_english(

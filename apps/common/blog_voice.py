@@ -298,7 +298,11 @@ def has_untranslated_english(text: str, *, kind: Kind = 'body') -> bool:
 
 
 _TITLE_TAIL_FILLER = re.compile(
-    r'(?:\s+(?:که|و|از|با|برای|در|به|را|این|آن|تا|یه|دیگه|پس|هم|رو))\s*$'
+    r'(?:'
+    r'\s+بعد\s+از\s+یک'
+    r'|\s+گزارش[\s\-‌]*ها\s+می‌گه'
+    r'|\s+(?:که|و|از|با|برای|در|به|را|این|آن|تا|یه|دیگه|پس|هم|رو|یک|یکی)'
+    r')\s*$'
 )
 
 
@@ -312,6 +316,10 @@ def _drop_repeated_title_tail(title: str) -> str:
         head = ' '.join(words[:-k])
         if tail.lower() in head.lower():
             return head.strip()
+    last = words[-1]
+    stem = last[:-1] if last.endswith('ی') and len(last) > 3 else ''
+    if stem and stem in ' '.join(words[:-1]):
+        return ' '.join(words[:-1]).strip()
     return title
 
 
