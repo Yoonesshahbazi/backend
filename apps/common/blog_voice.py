@@ -84,6 +84,11 @@ _COLLOQUIAL_REPLACEMENTS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r'مشاهده\s+کنند'), 'ببینن'),
     (re.compile(r'مشاهده\s+کنید'), 'ببین'),
     (re.compile(r'توجه\s+کنید'), 'حواست باشه'),
+    (re.compile(r'نمی\s+شود'), 'نمی‌شه'),
+    (re.compile(r'نمی\s+کنند'), 'نمی‌کنن'),
+    (re.compile(r'نمی\s+کند'), 'نمی‌کنه'),
+    (re.compile(r'بهینه\s*سازی'), 'بهینه‌سازی'),
+    (re.compile(r'طبقه\s*بندی'), 'رده‌بندی'),
     (re.compile(r'لطفاً?\s*'), ''),
 ]
 
@@ -119,8 +124,11 @@ _VOICE_SYSTEM = """تو دبیر ارشد فارسی بلاگ گیمینگ Corem
 _KIND_HINTS = {
     'title': (
         'این تیتر است. خیلی کوتاه (هدف ۴۰–۵۵ کاراکتر، حداکثر ۶۰). '
-        'فارسی، دوستانه، یک ایده؛ بدون کلیک‌بیت، بدون منبع، بدون نقل‌قول '
-        'انگلیسی، بدون جملهٔ بلند خبری. فقط یک خط تیتر.'
+        'فارسی، دوستانه، سوم‌شخص، یک ایدهٔ کامل. '
+        'با «من» شروع نکن؛ آخر تیتر را کامل ببند '
+        '(بدون «یه»، بدون «پس»، بدون تکرار اسم بازی). '
+        'بدون کلیک‌بیت، بدون منبع، بدون نقل‌قول انگلیسی، بدون جملهٔ بلند خبری. '
+        'فقط یک خط تیتر.'
     ),
     'excerpt': (
         'این لید/خلاصه است. حداکثر ۲ جملهٔ کوتاه فارسی (نسل‌Z). '
@@ -289,6 +297,24 @@ def has_untranslated_english(text: str, *, kind: Kind = 'body') -> bool:
     return False
 
 
+_TITLE_TAIL_FILLER = re.compile(
+    r'(?:\s+(?:که|و|از|با|برای|در|به|را|این|آن|تا|یه|دیگه|پس|هم|رو))\s*$'
+)
+
+
+def _drop_repeated_title_tail(title: str) -> str:
+    """Drop a trailing token/phrase that already appeared earlier in the title."""
+    words = (title or '').split()
+    if len(words) < 4:
+        return title
+    for k in range(min(4, len(words) // 2), 0, -1):
+        tail = ' '.join(words[-k:])
+        head = ' '.join(words[:-k])
+        if tail.lower() in head.lower():
+            return head.strip()
+    return title
+
+
 def _punch_up_title(title: str) -> str:
     t = (title or '').strip()
     if not t:
@@ -302,9 +328,12 @@ def _punch_up_title(title: str) -> str:
         t,
         flags=re.I,
     )
+    t = re.sub(r'^من\s+', '', t)
     # Soften trailing formal dots / quotes / ellipsis leftovers
     t = t.strip(' «»"\'…')
     t = re.sub(r'\s*[.…]{2,}\s*$', '', t)
+    t = _drop_repeated_title_tail(t)
+    t = _TITLE_TAIL_FILLER.sub('', t).strip('،,;؛:：—–- «»"\'…')
     # Keep titles scannable on mobile / card grids (hard cap ~60).
     max_len = 60
     if len(t) > max_len:
@@ -318,12 +347,25 @@ def _punch_up_title(title: str) -> str:
             sp = cut.rfind(' ')
             cut = cut[:sp] if sp > 28 else cut
         t = cut.rstrip('،,;؛:：—–- «»"\'…')
-    # Drop dangling conjunctions left by truncation / weak model titles.
-    t = re.sub(
-        r'(?:\s+(?:که|و|از|با|برای|در|به|را|این|آن|تا))\s*$',
-        '',
-        t,
-    ).strip('،,;؛:：—–- «»"\'…')
+    t = _TITLE_TAIL_FILLER.sub('', t).strip('،,;؛:：—–- «»"\'…')
+    t = _drop_repeated_title_tail(t)
+    t = _TITLE_TAIL_FILLER.sub('', t).strip('،,;؛:：—–- «»"\'…')
+    return t
+
+
+def _polish_lead(text: str) -> str:
+    """Keep the ZoomG lead to one or two clean sentences."""
+    t = (text or '').strip()
+    if not t:
+        return ''
+    t = re.sub(r'\s+همچنان\s*$', '', t)
+    t = re.sub(r'[\s\-–—.]+$', '', t)
+    parts = [p.strip() for p in re.split(r'(?<=[.!?؟۔])\s+', t) if p.strip()]
+    t = ' '.join(parts[:2]).strip()
+    if len(t) > 220:
+        cut = t[:220]
+        sp = cut.rfind(' ')
+        t = (cut[:sp] if sp > 80 else cut).rstrip('،,;؛:：—–- ')
     return t
 
 
@@ -481,7 +523,7 @@ def rewrite_fa_genz_ux(
         # Keep excerpt as one or two short sentences, not a wall of text.
         joined = ' '.join(p.strip() for p in re.split(r'\n+', raw) if p.strip())
         out = _voice_paragraph(joined, is_lead=True)
-        return out.strip()
+        return _polish_lead(out)
 
     paras = [p.strip() for p in re.split(r'\n+', raw) if p.strip()]
     if not paras:

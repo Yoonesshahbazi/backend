@@ -294,12 +294,14 @@ def format_zoomg_article(title_fa: str, body_fa: str) -> tuple[str, str, str]:
 
     Returns (clean_title, excerpt/lead, body_html).
     """
+    from apps.common.blog_voice import _polish_lead
+
     title = clean_title_of_source(title_fa)
     paras = _split_paragraphs(body_fa)
     if not paras:
         paras = [title] if title else ['']
 
-    lead = paras[0]
+    lead = _polish_lead(paras[0]) or paras[0]
     rest = paras[1:]
 
     # Mid-section headings every ~3 paragraphs (listicle / long news feel like ZoomG)
@@ -713,6 +715,7 @@ def reformat_existing_posts(
     limit: int = 200,
     retranslate: bool = False,
     persist_covers: bool = True,
+    published_only: bool = False,
     log=None,
 ) -> dict:
     """Re-voice crawled posts into Gen Z gaming Persian + ZoomG HTML.
@@ -729,11 +732,10 @@ def reformat_existing_posts(
     seo_excluded = BlogPost.objects.filter(
         source_url__startswith=ORIGINAL_SOURCE_PREFIX
     ).count()
-    qs = list(
-        BlogPost.objects.exclude(source_url__startswith=ORIGINAL_SOURCE_PREFIX)
-        .select_related('trusted_site')
-        .order_by('-crawled_at')[:limit]
-    )
+    qs = BlogPost.objects.exclude(source_url__startswith=ORIGINAL_SOURCE_PREFIX)
+    if published_only:
+        qs = qs.filter(is_published=True)
+    qs = list(qs.select_related('trusted_site').order_by('-published_at', '-crawled_at')[:limit])
     updated = 0
     covers = 0
     for post in qs:
@@ -770,6 +772,9 @@ def reformat_existing_posts(
             )
 
         title_fa, excerpt_fa, body_html = format_zoomg_article(title_fa, plain)
+        if is_low_quality_fa(title_fa) or is_low_quality_fa(excerpt_fa):
+            emit(f'  · skip low-quality rewrite {post.slug}')
+            continue
         post.title_fa = title_fa[:400]
         post.title = clean_title_of_source(post.title, site)[:400]
         post.excerpt_fa = excerpt_fa[:2000]

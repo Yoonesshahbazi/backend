@@ -62,6 +62,31 @@ class ColloquialMapTests(SimpleTestCase):
         self.assertFalse(title.endswith('که'))
         self.assertLessEqual(len(title), 60)
 
+    def test_title_drops_filler_repeat_and_first_person(self):
+        t = _punch_up_title(
+            'بعد از ۴۷۰ ساعت؛ بازپرداخت غیرمنتظره برای Battlefield 6 یه'
+        )
+        self.assertFalse(t.endswith('یه'))
+        self.assertIn('Battlefield 6', t)
+        self.assertLessEqual(len(t), 60)
+
+        t2 = _punch_up_title(
+            'Lies of P به‌خاطر سختی، حالا تنظیمات جدید گرفت Lies of P'
+        )
+        self.assertFalse(t2.rstrip().endswith('Lies of P'))
+        self.assertIn('Lies of P', t2)
+
+        t3 = _punch_up_title(
+            'من RPG Larian را برای بیش از 1000 ساعت بازی کرده‌ام'
+        )
+        self.assertFalse(t3.startswith('من '))
+
+        t4 = _punch_up_title(
+            'سه سال بعد از Lies of P؛ تیم سازنده زیر فشار سه سال پس'
+        )
+        self.assertFalse(t4.endswith('پس'))
+        self.assertIn('Lies of P', t4)
+
     def test_detects_english_quotes_and_prose(self):
         self.assertTrue(
             has_untranslated_english(
@@ -260,6 +285,15 @@ class ZoomgFormatTests(SimpleTestCase):
         self.assertNotIn('<script', html)
         self.assertGreaterEqual(html.count('<p'), 3)
 
+    def test_format_trims_trailing_lead_junk(self):
+        _, excerpt, html = format_zoomg_article(
+            'تیتر نمونه',
+            'مشکلات زیادی روی PC داشت - برخی هنوز از عدم بهینه سازی شکایت دارند -. همچنان\n\nجزئیات.',
+        )
+        self.assertNotIn('همچنان', excerpt)
+        self.assertNotRegex(excerpt, r'-\s*$')
+        self.assertIn('blog-lead', html)
+
     def test_format_turns_explicit_structure_marker_into_h2(self):
         _, _, html = format_zoomg_article(
             'تیتر نمونه',
@@ -315,3 +349,41 @@ class ReformatSkipsSeoTests(TestCase):
             crawled.body_fa, '<p>در این خبر کاربران می‌توانند مشاهده کنند.</p>'
         )
         self.assertIn('blog-lead', crawled.body_fa)
+
+    def test_reformat_published_only_skips_unpublished(self):
+        BlogPost.objects.create(
+            slug='pub-news-aaaaaa1',
+            source_url='https://example.com/news/pub',
+            title='Published',
+            title_fa='تیتر منتشرشده کاربران',
+            excerpt_fa='خلاصه',
+            body_fa='<p>در این خبر کاربران می‌توانند مشاهده کنند.</p>',
+            body='Players can see the trailer on PS5 next week.',
+            is_published=True,
+        )
+        BlogPost.objects.create(
+            slug='hidden-news-aaaaaa2',
+            source_url='https://example.com/news/hidden',
+            title='Hidden',
+            title_fa='تیتر مخفی کاربران',
+            excerpt_fa='خلاصه مخفی',
+            body_fa='<p>در این خبر کاربران می‌توانند مشاهده کنند.</p>',
+            body='Hidden English body for unpublished post.',
+            is_published=False,
+        )
+        with patch(
+            'apps.common.services_blog.localize_blog_fa',
+            side_effect=lambda text, kind='body', **kw: f'بازنویسی‌شده:{text[:40]}',
+        ):
+            summary = reformat_existing_posts(
+                limit=50,
+                persist_covers=False,
+                published_only=True,
+                log=lambda *_: None,
+            )
+        self.assertEqual(summary['updated'], 1)
+        self.assertIn('blog-lead', BlogPost.objects.get(slug='pub-news-aaaaaa1').body_fa)
+        self.assertEqual(
+            BlogPost.objects.get(slug='hidden-news-aaaaaa2').title_fa,
+            'تیتر مخفی کاربران',
+        )

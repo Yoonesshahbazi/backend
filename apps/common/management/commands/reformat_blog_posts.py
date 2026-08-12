@@ -30,11 +30,18 @@ class Command(BaseCommand):
             help='Skip downloading remote covers into /media/blog/',
         )
 
+        parser.add_argument(
+            '--published',
+            action='store_true',
+            help='Only rewrite currently published crawled posts',
+        )
+
     def handle(self, *args, **options):
         summary = reformat_existing_posts(
             limit=max(1, int(options['limit'] or 200)),
             retranslate=bool(options['retranslate']),
             persist_covers=not bool(options['no_persist_covers']),
+            published_only=bool(options['published']),
             log=lambda m: self.stdout.write(str(m)),
         )
         self.stdout.write(self.style.SUCCESS(str(summary)))
