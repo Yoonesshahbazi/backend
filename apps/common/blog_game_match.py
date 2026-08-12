@@ -166,6 +166,38 @@ def clear_catalog_match_cache() -> None:
     _catalog_needles.cache_clear()
 
 
+_OFF_TOPIC_RE = re.compile(
+    r"""
+    \b(?:rtx|geforce|laptop|notebook|cyberpower|ibuypower|prebuilt|pre-built)\b
+    |prime\s+video
+    |comic[\s-]?con
+    |\bmcu\b
+    |doctor\s+doom
+    |avengers
+    |\btcg\b
+    |amazon\s+deal
+    |graphics?\s+card
+    |کارت\s+گرافیک
+    |بدون\s+درایو
+    |disc[\s-]?free
+    |tom\s+holland
+    |zendaya
+    """,
+    re.I | re.VERBOSE,
+)
+
+
+def is_off_topic_blog(title: str = '', summary: str = '') -> bool:
+    """Hardware / movie / merch news even if a catalog name is mentioned."""
+    blob = f'{title or ""} {summary or ""}'
+    return bool(_OFF_TOPIC_RE.search(blob))
+
+
+def _version_digit(title: str) -> str:
+    m = re.search(r'\b(\d{1,4})\b', normalize_match_text(title))
+    return m.group(1) if m else ''
+
+
 def match_catalog_game(text: str) -> CatalogHit | None:
     """Return best (longest) catalog game mentioned in title/summary text."""
     hay = normalize_match_text(text)
@@ -175,8 +207,13 @@ def match_catalog_game(text: str) -> CatalogHit | None:
         if len(needle) < 5:
             continue
         # Word-boundary-ish: needle as substring with care for short numeric tails
-        if needle in hay:
-            return CatalogHit(game_id=game_id, title=title, needle=needle)
+        if needle not in hay:
+            continue
+        # Spider-Man 2 ≠ Tom Holland Spider-Man; FC 27 ≠ FC 25
+        ver = _version_digit(title)
+        if ver and ver not in hay:
+            continue
+        return CatalogHit(game_id=game_id, title=title, needle=needle)
     return None
 
 

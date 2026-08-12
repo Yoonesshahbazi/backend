@@ -98,6 +98,25 @@ def looks_like_fetch_error(text: str = '') -> bool:
     return False
 
 
+_URDU_ONLY = re.compile(r'[\u0679\u0688\u0691\u06BA\u06BE\u06C1\u06D2]')  # ٹ ڈ ڑ ں ھ ہ ے
+
+
+def is_low_quality_fa(text: str = '') -> bool:
+    """Reject mixed-script / untranslated / error-page Persian copy."""
+    raw = (text or '').strip()
+    if not raw:
+        return True
+    if looks_like_fetch_error(raw):
+        return True
+    if _URDU_ONLY.search(raw):
+        return True
+    from apps.common.blog_voice import has_untranslated_english
+
+    if has_untranslated_english(raw, kind='body'):
+        return True
+    return False
+
+
 def _first_image(html: str = '', base: str = '') -> str:
     if not html:
         return ''
@@ -493,6 +512,7 @@ def ingest_item(
     """
     from apps.common.blog_game_match import (
         game_price_cta_html,
+        is_off_topic_blog,
         match_catalog_game_from_parts,
         should_index_matched_post,
     )
@@ -505,6 +525,9 @@ def ingest_item(
 
     title_raw = clean_title_of_source((item.get('title') or '').strip(), site)
     summary = (item.get('summary') or '').strip()
+    if is_off_topic_blog(title_raw, summary):
+        logger.info('skip off-topic blog for %s', link[:120])
+        return None
     hit = related_hit or match_catalog_game_from_parts(title_raw, summary)
     if require_catalog_match and hit is None:
         return None
@@ -532,6 +555,11 @@ def ingest_item(
         title_fa or title_raw, body_plain_fa or summary
     )
     body_out = body_structured or body_plain_fa or excerpt_fa or title_fa
+    if is_low_quality_fa(title_fa) or is_low_quality_fa(excerpt_fa) or is_low_quality_fa(
+        re.sub(r'<[^>]+>', ' ', body_out or '')
+    ):
+        logger.info('skip low-quality FA for %s', link[:120])
+        return None
     if hit:
         cta = game_price_cta_html(hit)
         if cta not in (body_out or ''):
@@ -560,6 +588,82 @@ def ingest_item(
         related_game_id=(hit.game_id if hit else '')[:64],
     )
     return post
+
+
+def prune_crawled_blog_posts(*, keep: int = 28, log=None) -> int:
+    """Unpublish old crawled news so /blog stays a short, fresh list.
+
+    Original Coremega posts (SEO + writer) are never touched.
+    """
+    from apps.common.seo_blog_posts import ORIGINAL_SOURCE_PREFIX
+
+    emit = log or (lambda msg: logger.info(msg))
+    crawled = (
+        BlogPost.objects.exclude(source_url__startswith=ORIGINAL_SOURCE_PREFIX)
+        .filter(is_published=True)
+        .order_by('-published_at', '-crawled_at')
+    )
+    keep_ids = list(crawled.values_list('pk', flat=True)[: max(1, int(keep))])
+    extra = crawled.exclude(pk__in=keep_ids)
+    n = extra.update(is_published=False)
+    if n:
+        emit(f'  prune: unpublished {n} old crawled posts (kept {len(keep_ids)})')
+    return n
+
+
+def unpublish_junk_crawled_posts(*, log=None) -> int:
+    """Hide fetch-error / off-topic crawled posts already in the DB."""
+    from django.db.models import Q
+
+    from apps.common.blog_game_match import is_off_topic_blog
+    from apps.common.seo_blog_posts import ORIGINAL_SOURCE_PREFIX
+
+    emit = log or (lambda msg: logger.info(msg))
+    qs = BlogPost.objects.exclude(
+        source_url__startswith=ORIGINAL_SOURCE_PREFIX
+    ).filter(is_published=True)
+    n = 0
+    error_q = (
+        Q(excerpt_fa__icontains='Error 500')
+        | Q(body_fa__icontains='Error 500')
+        | Q(excerpt_fa__icontains='Server Error')
+        | Q(body_fa__icontains='Server Error')
+    )
+    n += qs.filter(error_q).update(is_published=False)
+    leftover = []
+    for post in qs.exclude(error_q).iterator():
+        if is_off_topic_blog(post.title or '', post.excerpt or post.excerpt_fa or ''):
+            leftover.append(post.pk)
+        elif not (post.related_game_id or '').strip():
+            leftover.append(post.pk)
+        elif is_low_quality_fa(post.title_fa or '') or is_low_quality_fa(
+            post.excerpt_fa or post.body_fa or ''
+        ):
+            leftover.append(post.pk)
+    if leftover:
+        n += BlogPost.objects.filter(pk__in=leftover).update(is_published=False)
+    emit(f'  junk: unpublished {n} crawled posts')
+    return n
+
+
+def public_blog_list_qs():
+    """Published posts fit for the public /blog list (not junk crawl)."""
+    from django.db.models import Q
+
+    from apps.common.seo_blog_posts import ORIGINAL_SOURCE_PREFIX, SEO_CAMPAIGN_SLUGS
+
+    return (
+        BlogPost.objects.filter(is_published=True)
+        .exclude(slug__in=SEO_CAMPAIGN_SLUGS)
+        .filter(
+            Q(source_url__startswith=ORIGINAL_SOURCE_PREFIX)
+            | Q(related_game_id__gt='')
+        )
+        .exclude(excerpt_fa__icontains='Error 500')
+        .exclude(body_fa__icontains='Error 500')
+        .select_related('trusted_site')
+        .order_by('-published_at', '-crawled_at')
+    )
 
 
 def reformat_existing_posts(
@@ -878,6 +982,12 @@ def crawl_trusted_sites(
                 pass
             title_peek = (item.get('title') or '').strip()
             summary_peek = (item.get('summary') or '').strip()
+            from apps.common.blog_game_match import is_off_topic_blog
+
+            if is_off_topic_blog(title_peek, summary_peek):
+                skipped += 1
+                emit(f'  · skip (off-topic): {title_peek[:70]}')
+                continue
             hit = match_catalog_game_from_parts(title_peek, summary_peek)
             if hit is None:
                 skipped += 1
@@ -906,6 +1016,8 @@ def crawl_trusted_sites(
         site.save(update_fields=['last_crawled_at', 'updated_at'])
 
     cover_repair = repair_blog_covers(limit=80, log=emit)
+    junk = unpublish_junk_crawled_posts(log=emit)
+    pruned = prune_crawled_blog_posts(keep=28, log=emit)
     return {
         'created': created,
         'skipped': skipped,
@@ -913,6 +1025,8 @@ def crawl_trusted_sites(
         'posts': posts,
         'sites': qs.count(),
         'cover_repair': cover_repair,
+        'junk': junk,
+        'pruned': pruned,
     }
 
 

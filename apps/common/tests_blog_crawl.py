@@ -72,3 +72,10 @@ class BlogTextHelperTests(SimpleTestCase):
                 "Baldur's Gate 3 mods can make it feel like the next Skyrim."
             )
         )
+
+    def test_low_quality_fa_rejects_urdu_and_error(self):
+        from apps.common.services_blog import is_low_quality_fa
+
+        self.assertTrue(is_low_quality_fa('Error 500 (Server Error)!!1500'))
+        self.assertTrue(is_low_quality_fa('سینڈی تام هالند تمرین کرد'))
+        self.assertFalse(is_low_quality_fa('قیمت اکانت قانونی را قبل خرید مقایسه کن.'))

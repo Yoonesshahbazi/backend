@@ -30,21 +30,16 @@ class SitePageDetailView(generics.RetrieveAPIView):
 
 
 class BlogPostListView(generics.ListAPIView):
-    """Public published blog posts (newest first). Posts are kept; never auto-pruned."""
+    """Public published blog posts (newest first). Junk crawl is unpublished."""
 
     serializer_class = BlogPostListSerializer
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
 
     def get_queryset(self):
-        from apps.common.seo_blog_posts import SEO_CAMPAIGN_SLUGS
+        from apps.common.services_blog import public_blog_list_qs
 
-        return (
-            BlogPost.objects.filter(is_published=True)
-            .exclude(slug__in=SEO_CAMPAIGN_SLUGS)
-            .select_related('trusted_site')
-            .order_by('-published_at', '-crawled_at')
-        )
+        return public_blog_list_qs()
 
 
 class BlogPostDetailView(generics.RetrieveAPIView):
@@ -65,12 +60,10 @@ class BlogHomeTeaserView(views.APIView):
 
     def get(self, request):
         # Homepage teaser stays crawl news — SEO pillars live under /blog guides.
+        from apps.common.services_blog import public_blog_list_qs
         from apps.common.seo_blog_posts import ORIGINAL_SOURCE_PREFIX
 
-        qs = (
-            BlogPost.objects.filter(is_published=True)
-            .exclude(source_url__startswith=ORIGINAL_SOURCE_PREFIX)
-            .select_related('trusted_site')
-            .order_by('-published_at', '-crawled_at')[:4]
-        )
+        qs = public_blog_list_qs().exclude(
+            source_url__startswith=ORIGINAL_SOURCE_PREFIX
+        )[:4]
         return Response(BlogPostListSerializer(qs, many=True).data)

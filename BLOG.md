@@ -50,7 +50,8 @@ Re-voice existing posts:
 `python manage.py reformat_blog_posts` (add `--retranslate` to pull English again)
 
 ## Archive prune
-After each crawl: if `BlogPost` count ≥ **60**, the **50 oldest** (by `crawled_at`) are deleted automatically (~10 remain).
+After each crawl: crawled news (not `original/`) is unpublished down to the **28 newest**.
+Off-topic hardware/MCU and Error-500 shells are unpublished.
 
 **Original SEO posts** (`source_url` starting with `https://coremega.ir/original/`) are **never pruned**.
 

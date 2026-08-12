@@ -58,6 +58,38 @@ class BlogGameMatchDbTests(TestCase):
             )
         )
 
+    def test_numbered_game_requires_version_in_text(self):
+        Game.objects.create(
+            id='ps-spiderman2',
+            title="Marvel's Spider-Man 2",
+            title_fa='اسپایدرمن ۲',
+            console='playstation',
+            legal_account=True,
+        )
+        clear_catalog_match_cache()
+        self.assertIsNone(
+            match_catalog_game(
+                "Tom Holland's wild Spider-Man workout went viral"
+            )
+        )
+        hit = match_catalog_game("Marvel's Spider-Man 2 New Game Plus tips")
+        self.assertIsNotNone(hit)
+        self.assertEqual(hit.game_id, 'ps-spiderman2')
+
+    def test_off_topic_hardware_and_mcu(self):
+        from apps.common.blog_game_match import is_off_topic_blog
+
+        self.assertTrue(
+            is_off_topic_blog(
+                'CyberPowerPC RTX 5070 prebuilt drops to $1399',
+                '',
+            )
+        )
+        self.assertTrue(is_off_topic_blog('Doctor Doom MCU Comic-Con panel', ''))
+        self.assertFalse(
+            is_off_topic_blog('Beast of Reincarnation review', 'boss fights')
+        )
+
     def test_rejects_weak_of_war_collision(self):
         Game.objects.create(
             id='ps-middle-earth-shadow-of-war',
@@ -103,7 +135,7 @@ class BlogGameMatchDbTests(TestCase):
 
         with patch(
             'apps.common.services_blog.localize_blog_fa',
-            side_effect=lambda text, kind='body', **kw: text,
+            side_effect=lambda text, kind='body', **kw: 'نقد بازی و ظرفیت اکانت را قبل خرید ببین. ' * 20,
         ):
             post = ingest_item(
                 site,
@@ -125,6 +157,97 @@ class BlogGameMatchDbTests(TestCase):
                 hit=match_catalog_game(post.title),
             )
         )
+
+    def test_prune_keeps_newest_crawled_only(self):
+        from django.utils import timezone
+
+        from apps.common.models import BlogPost
+        from apps.common.seo_blog_posts import ORIGINAL_SOURCE_PREFIX
+        from apps.common.services_blog import prune_crawled_blog_posts
+
+        now = timezone.now()
+        BlogPost.objects.create(
+            slug='keep-seo',
+            source_url=f'{ORIGINAL_SOURCE_PREFIX}keep-seo',
+            title='SEO',
+            title_fa='راهنما',
+            is_published=True,
+            is_indexable=True,
+            published_at=now,
+        )
+        for i in range(5):
+            BlogPost.objects.create(
+                slug=f'news-{i}-aaaaaa{i}',
+                source_url=f'https://www.eurogamer.net/n-{i}',
+                title=f'News {i}',
+                title_fa=f'خبر {i}',
+                related_game_id='ps-beast-of-reincarnation',
+                is_published=True,
+                published_at=now,
+            )
+        n = prune_crawled_blog_posts(keep=2)
+        self.assertEqual(n, 3)
+        self.assertTrue(BlogPost.objects.get(slug='keep-seo').is_published)
+        self.assertEqual(
+            BlogPost.objects.filter(
+                is_published=True, source_url__startswith='https://www.eurogamer.net/'
+            ).count(),
+            2,
+        )
+
+    def test_unpublish_junk_hides_english_and_offtopic(self):
+        from django.utils import timezone
+
+        from apps.common.models import BlogPost
+        from apps.common.seo_blog_posts import ORIGINAL_SOURCE_PREFIX
+        from apps.common.services_blog import unpublish_junk_crawled_posts
+
+        now = timezone.now()
+        BlogPost.objects.create(
+            slug='keep-original',
+            source_url=f'{ORIGINAL_SOURCE_PREFIX}keep-original',
+            title='Guide',
+            title_fa='راهنمای خرید اکانت قانونی',
+            excerpt_fa='قبل خرید قیمت را مقایسه کن.',
+            is_published=True,
+            published_at=now,
+        )
+        BlogPost.objects.create(
+            slug='keep-fa-news',
+            source_url='https://www.eurogamer.net/beast-ok',
+            title='Beast of Reincarnation review',
+            title_fa='نقد بازی و قیمت اکانت قانونی قبل خرید',
+            excerpt_fa='قبل خرید ظرفیت و قیمت را ببین.',
+            related_game_id='ps-beast-of-reincarnation',
+            is_published=True,
+            published_at=now,
+        )
+        BlogPost.objects.create(
+            slug='junk-english',
+            source_url='https://www.eurogamer.net/english-leftover',
+            title='Alan Wake 2 sales numbers',
+            title_fa="After a slow start, Alan Wake 2 is finally doing the numbers",
+            excerpt_fa='Remedy hit another milestone this week.',
+            related_game_id='ps-alan-wake-2',
+            is_published=True,
+            published_at=now,
+        )
+        BlogPost.objects.create(
+            slug='junk-pc',
+            source_url='https://www.ign.com/cyberpower',
+            title='CyberPowerPC RTX 5070 prebuilt',
+            title_fa='کیس گیمینگ با RTX',
+            excerpt_fa='لپ‌تاپ و کارت گرافیک.',
+            related_game_id='ps-alan-wake-2',
+            is_published=True,
+            published_at=now,
+        )
+        n = unpublish_junk_crawled_posts()
+        self.assertGreaterEqual(n, 2)
+        self.assertTrue(BlogPost.objects.get(slug='keep-original').is_published)
+        self.assertTrue(BlogPost.objects.get(slug='keep-fa-news').is_published)
+        self.assertFalse(BlogPost.objects.get(slug='junk-english').is_published)
+        self.assertFalse(BlogPost.objects.get(slug='junk-pc').is_published)
 
     def test_ensure_default_trusted_sites_includes_eurogamer(self):
         n = ensure_default_trusted_sites()
