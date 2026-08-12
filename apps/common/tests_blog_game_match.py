@@ -343,6 +343,48 @@ class BlogGameMatchDbTests(TestCase):
         self.assertIsNotNone(hit)
         self.assertEqual(hit.game_id, 'ps-baldurs-gate-3')
 
+    def test_unpublish_near_duplicates_same_game(self):
+        from django.utils import timezone
+
+        from apps.common.models import BlogPost
+        from apps.common.services_blog import unpublish_near_duplicate_crawled_posts
+
+        now = timezone.now()
+        for i, title in enumerate(
+            (
+                "Newly discovered Demon's Souls prototype footage reveals a scrapped first-person mode",
+                "Newly Discovered Demon's Souls Prototype Footage Shows Scrapped First-Person Option",
+                "Demon's Souls Prototype Video Reveals Game's Original First-Person Perspective",
+            )
+        ):
+            BlogPost.objects.create(
+                slug=f'demon-dupe-{i}-aaaaaa{i}',
+                source_url=f'https://www.ign.com/demon-{i}',
+                title=title,
+                title_fa='نمونه اولیه',
+                related_game_id='ps-demon',
+                is_published=True,
+                published_at=now,
+            )
+        BlogPost.objects.create(
+            slug='bf6-mode-aaaaaa9',
+            source_url='https://www.ign.com/bf6-mode',
+            title='Battlefield 6 Removed A Fan-Favorite Mode',
+            title_fa='حالت محبوب حذف شد',
+            related_game_id='ps-battlefield-6',
+            is_published=True,
+            published_at=now,
+        )
+        n = unpublish_near_duplicate_crawled_posts()
+        self.assertEqual(n, 2)
+        self.assertEqual(
+            BlogPost.objects.filter(
+                is_published=True, related_game_id='ps-demon'
+            ).count(),
+            1,
+        )
+        self.assertTrue(BlogPost.objects.get(slug='bf6-mode-aaaaaa9').is_published)
+
     def test_ensure_default_trusted_sites_includes_eurogamer(self):
         n = ensure_default_trusted_sites()
         self.assertGreaterEqual(n, 1)

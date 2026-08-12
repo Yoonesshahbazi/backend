@@ -652,6 +652,42 @@ def unpublish_junk_crawled_posts(*, log=None) -> int:
     return n
 
 
+def unpublish_near_duplicate_crawled_posts(*, log=None) -> int:
+    """Keep one crawled story per game when headlines are almost the same."""
+    from difflib import SequenceMatcher
+
+    from apps.common.blog_game_match import normalize_match_text
+    from apps.common.seo_blog_posts import ORIGINAL_SOURCE_PREFIX
+
+    emit = log or (lambda msg: logger.info(msg))
+    qs = (
+        BlogPost.objects.exclude(source_url__startswith=ORIGINAL_SOURCE_PREFIX)
+        .filter(is_published=True)
+        .order_by('-published_at', '-crawled_at')
+    )
+    kept: list[tuple[str, str]] = []
+    drop: list[int] = []
+    for post in qs.iterator():
+        gid = (post.related_game_id or '').strip()
+        hay = normalize_match_text(post.title or post.title_fa or '')
+        if not hay:
+            continue
+        dup = False
+        for kgid, khay in kept:
+            if gid and gid == kgid and SequenceMatcher(None, hay, khay).ratio() >= 0.6:
+                dup = True
+                break
+        if dup:
+            drop.append(post.pk)
+        else:
+            kept.append((gid, hay))
+    n = 0
+    if drop:
+        n = BlogPost.objects.filter(pk__in=drop).update(is_published=False)
+    emit(f'  dupes: unpublished {n} near-duplicate crawled posts')
+    return n
+
+
 def public_blog_list_qs():
     """Published posts fit for the public /blog list (not junk crawl)."""
     from django.db.models import Q
@@ -1023,6 +1059,7 @@ def crawl_trusted_sites(
 
     cover_repair = repair_blog_covers(limit=80, log=emit)
     junk = unpublish_junk_crawled_posts(log=emit)
+    dupes = unpublish_near_duplicate_crawled_posts(log=emit)
     pruned = prune_crawled_blog_posts(keep=28, log=emit)
     return {
         'created': created,
@@ -1032,6 +1069,7 @@ def crawl_trusted_sites(
         'sites': qs.count(),
         'cover_repair': cover_repair,
         'junk': junk,
+        'dupes': dupes,
         'pruned': pruned,
     }
 
