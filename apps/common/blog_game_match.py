@@ -217,11 +217,13 @@ def match_catalog_game(text: str) -> CatalogHit | None:
     hay = normalize_match_text(text)
     if len(hay) < 4:
         return None
+    # Trailing studio/joke clauses ("revealed by Crimson Desert studio")
+    # must not steal the headline's subject.
     for needle, game_id, title in _catalog_needles():
         if len(needle) < 5:
             continue
-        # Word-boundary-ish: needle as substring with care for short numeric tails
-        if needle not in hay:
+        idx = hay.find(needle)
+        if idx < 0 or idx >= 90:
             continue
         # Spider-Man 2 ≠ Tom Holland Spider-Man; FC 27 ≠ FC 25
         ver = _version_digit(title)

@@ -301,6 +301,48 @@ class BlogGameMatchDbTests(TestCase):
         )
         self.assertIsNone(post)
 
+    def test_match_ignores_trailing_studio_name_drop(self):
+        Game.objects.create(
+            id='ps-crimson-desert',
+            title='Crimson Desert',
+            title_fa='کریمسون دزرت',
+            console='playstation',
+            legal_account=True,
+        )
+        Game.objects.create(
+            id='ps-borderlands4',
+            title='Borderlands 4',
+            title_fa='بوردرلندز ۴',
+            console='playstation',
+            legal_account=True,
+        )
+        Game.objects.create(
+            id='ps-baldurs-gate-3',
+            title="Baldur's Gate 3",
+            title_fa='بالدورز گیت ۳',
+            console='playstation',
+            legal_account=True,
+        )
+        clear_catalog_match_cache()
+        self.assertIsNone(
+            match_catalog_game(
+                'Pokemon-like DokeV is "targeting a launch in the second half of 2028," '
+                'nearly 10 years after it was revealed by Crimson Desert studio Pearl Abyss'
+            )
+        )
+        self.assertIsNone(
+            match_catalog_game(
+                "Saber CEO Confirms New Game Trailer Contains A Shot At Gearbox's "
+                'Randy Pitchford As Payback Over A Borderlands 4 Joke'
+            )
+        )
+        hit = match_catalog_game(
+            "I've played Larian's RPG for over 1000 hours, "
+            "and these are the 5 best ways to replay Baldur's Gate 3"
+        )
+        self.assertIsNotNone(hit)
+        self.assertEqual(hit.game_id, 'ps-baldurs-gate-3')
+
     def test_ensure_default_trusted_sites_includes_eurogamer(self):
         n = ensure_default_trusted_sites()
         self.assertGreaterEqual(n, 1)
