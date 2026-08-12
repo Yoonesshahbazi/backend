@@ -4,8 +4,9 @@
 Kotaku, IGN, GameSpot, GamesRadar, **Eurogamer** — add more from the admin panel.
 
 ## Catalog filter (important)
-Crawl **only** ingest articles whose title/summary matches a catalog game
-(title / franchise / version). Off-topic hardware/business news is skipped.
+Crawl **only** ingest articles whose **title** matches a catalog game
+(title / franchise / version). Summary-only mentions are ignored.
+Off-topic hardware / movie / business news is skipped.
 Matched posts get a `/game/{id}` CTA and `is_indexable=True` when quality gates pass.
 
 Backfill existing posts:

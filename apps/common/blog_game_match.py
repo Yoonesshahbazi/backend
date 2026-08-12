@@ -62,6 +62,9 @@ _WEAK_PHRASES = frozenset(
         'game of the year',
         'of the year',
         'goty',
+        'spider man',
+        'spiderman',
+        'marvels spider man',
     }
 )
 
@@ -182,6 +185,17 @@ _OFF_TOPIC_RE = re.compile(
     |disc[\s-]?free
     |tom\s+holland
     |zendaya
+    |sadie\s+sink
+    |brand\s+new\s+day
+    |box[\s-]?office
+    |won['’]?t\s+play\s+discs
+    |sinister\s+six
+    |cancelled\s+.{0,40}movie
+    |letters?\s+to\s+spider
+    |airpods
+    |the\s+best\s+deals
+    |labor\s+expense
+    |all-?digital\s+playstation
     """,
     re.I | re.VERBOSE,
 )
@@ -218,7 +232,9 @@ def match_catalog_game(text: str) -> CatalogHit | None:
 
 
 def match_catalog_game_from_parts(*parts: str) -> CatalogHit | None:
-    return match_catalog_game(' '.join(p for p in parts if p))
+    """Match the headline only — summary/body names attach the wrong game."""
+    title = parts[0] if parts else ''
+    return match_catalog_game(title)
 
 
 def game_price_cta_html(hit: CatalogHit) -> str:

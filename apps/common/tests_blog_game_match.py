@@ -66,10 +66,22 @@ class BlogGameMatchDbTests(TestCase):
             console='playstation',
             legal_account=True,
         )
+        Game.objects.create(
+            id='ps-marvels-spider-man-game-of-the-year-edition',
+            title="Marvel's Spider-Man Game of the Year Edition",
+            title_fa='اسپایدرمن GOTY',
+            console='playstation',
+            legal_account=True,
+        )
         clear_catalog_match_cache()
         self.assertIsNone(
             match_catalog_game(
                 "Tom Holland's wild Spider-Man workout went viral"
+            )
+        )
+        self.assertIsNone(
+            match_catalog_game(
+                'New York citizen receives letters to Spider-Man'
             )
         )
         hit = match_catalog_game("Marvel's Spider-Man 2 New Game Plus tips")
@@ -86,6 +98,18 @@ class BlogGameMatchDbTests(TestCase):
             )
         )
         self.assertTrue(is_off_topic_blog('Doctor Doom MCU Comic-Con panel', ''))
+        self.assertTrue(
+            is_off_topic_blog(
+                "Sony Announces Wolverine PS5 Console, But It Won't Play Discs",
+                'بدون درایو',
+            )
+        )
+        self.assertTrue(
+            is_off_topic_blog(
+                "Brand New Day is giving Marvel's Spider-Man 2 a box office boost",
+                '',
+            )
+        )
         self.assertFalse(
             is_off_topic_blog('Beast of Reincarnation review', 'boss fights')
         )
@@ -248,6 +272,34 @@ class BlogGameMatchDbTests(TestCase):
         self.assertTrue(BlogPost.objects.get(slug='keep-fa-news').is_published)
         self.assertFalse(BlogPost.objects.get(slug='junk-english').is_published)
         self.assertFalse(BlogPost.objects.get(slug='junk-pc').is_published)
+
+    def test_ingest_ignores_summary_only_catalog_mention(self):
+        Game.objects.create(
+            id='ps-crimson-desert',
+            title='Crimson Desert',
+            title_fa='کریمسون دزرت',
+            console='playstation',
+            legal_account=True,
+        )
+        clear_catalog_match_cache()
+        site = TrustedSite.objects.create(
+            id='eurogamer-summary',
+            name='Eurogamer',
+            url='https://www.eurogamer.net/',
+            feed_url='https://www.eurogamer.net/feed',
+            is_active=True,
+        )
+        post = ingest_item(
+            site,
+            {
+                'title': 'Pokemon-like DokeV is targeting a 2028 launch',
+                'link': 'https://www.eurogamer.net/articles/dokev-summary-only',
+                'summary': 'Pearl Abyss, maker of Crimson Desert, is still working on it.',
+                'body_html': '<p>Studio news only.</p>',
+            },
+            require_catalog_match=True,
+        )
+        self.assertIsNone(post)
 
     def test_ensure_default_trusted_sites_includes_eurogamer(self):
         n = ensure_default_trusted_sites()

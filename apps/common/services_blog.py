@@ -513,7 +513,7 @@ def ingest_item(
     from apps.common.blog_game_match import (
         game_price_cta_html,
         is_off_topic_blog,
-        match_catalog_game_from_parts,
+        match_catalog_game,
         should_index_matched_post,
     )
 
@@ -528,7 +528,7 @@ def ingest_item(
     if is_off_topic_blog(title_raw, summary):
         logger.info('skip off-topic blog for %s', link[:120])
         return None
-    hit = related_hit or match_catalog_game_from_parts(title_raw, summary)
+    hit = related_hit or match_catalog_game(title_raw)
     if require_catalog_match and hit is None:
         return None
 
@@ -615,7 +615,7 @@ def unpublish_junk_crawled_posts(*, log=None) -> int:
     """Hide fetch-error / off-topic crawled posts already in the DB."""
     from django.db.models import Q
 
-    from apps.common.blog_game_match import is_off_topic_blog
+    from apps.common.blog_game_match import is_off_topic_blog, match_catalog_game
     from apps.common.seo_blog_posts import ORIGINAL_SOURCE_PREFIX
 
     emit = log or (lambda msg: logger.info(msg))
@@ -632,9 +632,15 @@ def unpublish_junk_crawled_posts(*, log=None) -> int:
     n += qs.filter(error_q).update(is_published=False)
     leftover = []
     for post in qs.exclude(error_q).iterator():
-        if is_off_topic_blog(post.title or '', post.excerpt or post.excerpt_fa or ''):
+        title = post.title or ''
+        fa_blob = ' '.join(
+            p for p in (post.title_fa, post.excerpt, post.excerpt_fa) if p
+        )
+        if is_off_topic_blog(title, fa_blob):
             leftover.append(post.pk)
         elif not (post.related_game_id or '').strip():
+            leftover.append(post.pk)
+        elif match_catalog_game(title) is None:
             leftover.append(post.pk)
         elif is_low_quality_fa(post.title_fa or '') or is_low_quality_fa(
             post.excerpt_fa or post.body_fa or ''
