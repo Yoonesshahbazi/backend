@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 
 from apps.common.auth_cookies import SCOPE_USER, clear_auth_cookie, set_auth_cookie
+from apps.common.authentication import OptionalTokenAuthentication
 
 from .models import Profile, generate_referral_code, random_avatar_path
 
@@ -194,10 +195,16 @@ class LoginView(views.APIView):
 
 
 class MeView(views.APIView):
-    permission_classes = [permissions.IsAuthenticated]
+    """Public session probe — guests get 200 + null so the SPA console is not a 401."""
+
+    authentication_classes = [OptionalTokenAuthentication]
+    permission_classes = [permissions.AllowAny]
 
     def get(self, request):
-        return Response(user_payload(request.user))
+        user = request.user
+        if not user or not getattr(user, 'is_authenticated', False):
+            return Response({})
+        return Response(user_payload(user))
 
 
 class LogoutView(views.APIView):

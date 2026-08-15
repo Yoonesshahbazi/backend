@@ -70,6 +70,12 @@ class SeoBlogPostsTests(TestCase):
         self.assertNotIn('مسیر شفاف', post.body_fa)
         self.assertIn('blog-faq', post.body_fa)
         self.assertIn('/game/ps-gta6', post.body_fa)
+        self.assertIn('gta6-collage', post.body_fa)
+        summary_at = post.body_fa.index('خلاصهٔ ماجرا')
+        art_at = post.body_fa.index('gta6-collage')
+        faq_at = post.body_fa.index('سوالات پرتکرار')
+        self.assertLess(summary_at, art_at)
+        self.assertLess(art_at, faq_at)
 
     def test_hot_game_pillars_have_faq_cta_and_depth(self):
         ensure_seo_blog_posts()
@@ -91,6 +97,10 @@ class SeoBlogPostsTests(TestCase):
             self.assertIn('اشتباهات رایج', post.body_fa, slug)
             self.assertIn('/guides/legal-ps-accounts', post.body_fa, slug)
             self.assertIn('/guides/ps-account-capacities', post.body_fa, slug)
+        fc = BlogPost.objects.get(slug='gheymat-account-fc-27')
+        self.assertIn('فیفا ۲۷', fc.title_fa)
+        self.assertIn('فیفا ۲۷', fc.body_fa)
+        self.assertIn('/guides/fc-27', fc.body_fa)
         self.assertEqual(
             list(SEO_GUIDE_PRIORITY_SLUGS[:3]),
             [
@@ -114,6 +124,7 @@ class SeoBlogPostsTests(TestCase):
             excerpt_fa='متن',
             body_fa='بدنه',
             is_published=True,
+            related_game_id='ps-astro',
         )
         res = self.client.get(reverse('blog-home'))
         self.assertEqual(res.status_code, 200)

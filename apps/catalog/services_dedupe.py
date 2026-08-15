@@ -1,0 +1,175 @@
+"""Collapse catalog Game rows that are the same title after normalize()."""
+from __future__ import annotations
+
+import logging
+import re
+from collections import defaultdict
+
+from django.db import transaction
+
+from apps.catalog.models import Game
+from apps.marketplace.scraper.matching import normalize, version_mismatch
+
+logger = logging.getLogger(__name__)
+
+_SUFFIX_RE = re.compile(r'-\d+$')
+
+
+def catalog_fold_key(game: Game) -> str:
+    return f'{game.console}:{normalize(game.title)}'
+
+
+def pick_canonical_game(games: list[Game]) -> Game:
+    """Prefer unsuffixed slug (ps-ghost-of-yotei over …-2), then more stock."""
+
+    def score(g: Game) -> tuple:
+        suffixed = 1 if _SUFFIX_RE.search(g.id or '') else 0
+        in_stock = sum(1 for o in g.offers.all() if o.in_stock)
+        has_cover = 0 if (g.cover or '').strip() else 1
+        return (suffixed, -in_stock, has_cover, len(g.id or ''), g.id)
+
+    return sorted(games, key=score)[0]
+
+
+def _better_offer(a, b):
+    """Keep the listing that is in stock, else the newer sync, else cheaper."""
+    if bool(a.in_stock) != bool(b.in_stock):
+        return a if a.in_stock else b
+    a_ts = a.synced_at.timestamp() if a.synced_at else 0
+    b_ts = b.synced_at.timestamp() if b.synced_at else 0
+    if a_ts != b_ts:
+        return a if a_ts >= b_ts else b
+    return a if int(a.price or 0) <= int(b.price or 0) else b
+
+
+def _reassign_fk(model, dup: Game, keeper: Game, field: str = 'game') -> int:
+    qs = model.objects.filter(**{field: dup})
+    n = qs.count()
+    if n:
+        qs.update(**{field: keeper})
+    return n
+
+
+def _merge_pair(keeper: Game, dup: Game) -> dict:
+    from apps.marketplace.models import Offer, OutboundClick, StoreGame
+    from apps.orders.models import OrderItem
+    from apps.reviews.models import StoreReview
+
+    stats = {
+        'keeper': keeper.id,
+        'removed': dup.id,
+        'offers_moved': 0,
+        'offers_dropped': 0,
+        'order_items': 0,
+        'reviews': 0,
+        'clicks': 0,
+    }
+
+    if not (keeper.cover or '').strip() and (dup.cover or '').strip():
+        keeper.cover = dup.cover
+        keeper.save(update_fields=['cover', 'updated_at'])
+    if (not (keeper.description or '').strip() or 'کشف‌شده از فروشگاه' in (keeper.description or '')) and (
+        dup.description or ''
+    ).strip() and 'کشف‌شده از فروشگاه' not in (dup.description or ''):
+        keeper.description = dup.description
+        keeper.save(update_fields=['description', 'updated_at'])
+
+    stats['order_items'] = _reassign_fk(OrderItem, dup, keeper)
+    stats['reviews'] = _reassign_fk(StoreReview, dup, keeper)
+    stats['clicks'] = _reassign_fk(OutboundClick, dup, keeper)
+
+    for sg in list(StoreGame.objects.filter(game=dup).select_related('store')):
+        keeper_sg, _ = StoreGame.objects.get_or_create(
+            store=sg.store,
+            game=keeper,
+            defaults={'is_active': sg.is_active},
+        )
+        if sg.is_active and not keeper_sg.is_active:
+            keeper_sg.is_active = True
+            keeper_sg.save(update_fields=['is_active', 'updated_at'])
+        for offer in list(sg.capacities.all()):
+            conflict = Offer.objects.filter(
+                game=keeper,
+                store=sg.store,
+                capacity_id=offer.capacity_id,
+            ).exclude(pk=offer.pk).first()
+            if conflict:
+                winner = _better_offer(conflict, offer)
+                if winner.pk == offer.pk:
+                    conflict.delete()
+                    offer.store_game = keeper_sg
+                    offer.game = keeper
+                    offer.save()
+                    stats['offers_moved'] += 1
+                else:
+                    offer.delete()
+                    stats['offers_dropped'] += 1
+            else:
+                offer.store_game = keeper_sg
+                offer.game = keeper
+                offer.save()
+                stats['offers_moved'] += 1
+        sg.delete()
+
+    dup.delete()
+    return stats
+
+
+def merge_duplicate_catalog_games(*, apply: bool = True) -> list[dict]:
+    """
+    Merge Game rows that fold to the same console+title (Yōtei / Yotei).
+
+    Skips pairs that fail version_mismatch (different sequels).
+    """
+    groups: dict[str, list[Game]] = defaultdict(list)
+    games = list(Game.objects.all().prefetch_related('offers'))
+    for game in games:
+        groups[catalog_fold_key(game)].append(game)
+
+    planned: list[dict] = []
+    for key, rows in groups.items():
+        if len(rows) < 2:
+            continue
+        # Safety: do not merge different numbered sequels if normalize collided
+        skip = False
+        for i, a in enumerate(rows):
+            for b in rows[i + 1 :]:
+                if version_mismatch(a.title, b.title):
+                    skip = True
+                    break
+            if skip:
+                break
+        if skip:
+            continue
+        keeper = pick_canonical_game(rows)
+        for dup in rows:
+            if dup.id == keeper.id:
+                continue
+            planned.append(
+                {
+                    'key': key,
+                    'keeper': keeper.id,
+                    'removed': dup.id,
+                    'keeper_title': keeper.title,
+                    'removed_title': dup.title,
+                }
+            )
+
+    if not apply:
+        return planned
+
+    merged: list[dict] = []
+    for item in planned:
+        keeper = Game.objects.filter(pk=item['keeper']).first()
+        dup = Game.objects.filter(pk=item['removed']).first()
+        if not keeper or not dup:
+            continue
+        with transaction.atomic():
+            stats = _merge_pair(keeper, dup)
+        logger.info(
+            'Merged duplicate catalog game %s → %s',
+            stats['removed'],
+            stats['keeper'],
+        )
+        merged.append({**item, **stats})
+    return merged

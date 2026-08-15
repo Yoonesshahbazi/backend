@@ -34,6 +34,10 @@ from .partner_admin_views import (
     StorePartnerAccessDisableView,
     StorePartnerAccessView,
 )
+from apps.common.analytics_views import (
+    AnalyticsExcludeMyIpView,
+    AnalyticsSummaryView,
+)
 
 router = DefaultRouter()
 router.register('games', GameAdminViewSet, basename='admin-games')
@@ -81,6 +85,12 @@ urlpatterns = [
     path('sync/covers/repair/', RepairGameCoversView.as_view(), name='admin-repair-game-covers'),
     path('synced-games/', SyncedGameAdminView.as_view(), name='admin-synced-games'),
     path('clicks/summary/', OutboundClickSummaryView.as_view(), name='admin-clicks-summary'),
+    path('analytics/summary/', AnalyticsSummaryView.as_view(), name='admin-analytics-summary'),
+    path(
+        'analytics/exclude-ip/',
+        AnalyticsExcludeMyIpView.as_view(),
+        name='admin-analytics-exclude-ip',
+    ),
     path('media/upload/', MediaUploadView.as_view(), name='admin-media-upload'),
     path(
         'stores/<slug:id>/partner-access/',

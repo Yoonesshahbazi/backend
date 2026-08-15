@@ -134,6 +134,13 @@ SEO_PILLAR_POSTS: list[dict] = [
 <h2>خلاصهٔ ماجرا</h2>
 <p>GTA 6 در <strong>۱۹ نوامبر ۲۰۲۶</strong> برای PS5 و Xbox Series X|S می‌آد. برای خرید عجله نکن؛ اول ادیشن و ظرفیت مناسب خودت رو انتخاب کن، بعد <a href="/game/ps-gta6">قیمت فروشگاه‌ها رو کنار هم ببین</a>.</p>
 
+<figure class="blog-inline-art">
+  <picture>
+    <source type="image/webp" srcset="/blog-media/gta6-collage.webp" />
+    <img src="/blog-media/gta6-collage.jpg" width="1024" height="576" alt="آرتورک Grand Theft Auto VI" loading="lazy" />
+  </picture>
+</figure>
+
 <section class="blog-faq" aria-label="سوالات پرتکرار">
 <h2>سوالات پرتکرار</h2>
 <details class="blog-faq-item">
@@ -158,15 +165,15 @@ SEO_PILLAR_POSTS: list[dict] = [
     {
         'slug': 'gheymat-account-fc-27',
         'title': 'EA Sports FC 27 legal account price guide',
-        'title_fa': 'قیمت اکانت قانونی FC 27 — ظرفیت، ادیشن و مقایسه فروشگاه',
+        'title_fa': 'فیفا ۲۷ (FC 27) — قیمت اکانت قانونی، ظرفیت و ادیشن',
         'excerpt_fa': (
-            'قبل از خرید اکانت قانونی FC 27 ببین Ultimate Team و آنلاین می‌خوای یا نه، '
-            'کدام ظرفیت و ادیشن به دردت می‌خوره، بعد قیمت فروشگاه‌ها را مقایسه کن.'
+            'فیفا ۲۷ همان FC 27 و FIFA 27 است. قبل از خرید اکانت قانونی ببین '
+            'Ultimate Team می‌خوای یا نه، کدام ظرفیت و ادیشن به دردت می‌خوره، بعد قیمت فروشگاه‌ها را مقایسه کن.'
         ),
-        'cover_image': 'https://coremega.ir/covers/ps-ea-fc-27.jpg',
+        'cover_image': 'https://coremega.ir/covers/ps-ea-fc-27-v2.webp',
         'game_ids': ['ps-ea-fc-27'],
         'body_fa': f"""
-<p class="blog-lead">سرچ «<strong>قیمت اکانت FC 27</strong>» معمولاً یعنی فصل جدید فوتبال آمده و می‌خوای بدون سردرگمی بخری. ارزان‌ترین عدد اگر ظرفیت یا ادیشن اشتباه باشد، خرید بدی است — اول سبک بازی‌ات را مشخص کن.</p>
+<p class="blog-lead">سرچ «<strong>فیفا ۲۷</strong>»، «<strong>FC 27</strong>» یا «<strong>FIFA 27</strong>» معمولاً یعنی فصل جدید فوتبال آمده و می‌خوای بدون سردرگمی بخری. فیفا و FC 27 یکی هستند — ارزان‌ترین عدد اگر ظرفیت یا ادیشن اشتباه باشد، خرید بدی است. اول سبک بازی‌ات را مشخص کن. نقطهٔ شروع: <a href="/guides/fc-27">راهنمای فیفا ۲۷</a>.</p>
 
 <h2>اکانت قانونی یعنی چه؟</h2>
 <p>یعنی فروشگاه واقعی، ظرفیت مشخص و خرید در همان صفحهٔ محصول فروشگاه — نه وعدهٔ مبهم در چت. توضیح کامل: <a href="/guides/legal-ps-accounts">اکانت قانونی چیست؟</a></p>

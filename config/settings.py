@@ -281,6 +281,7 @@ REST_FRAMEWORK = {
         'login': os.environ.get('THROTTLE_LOGIN', '10/min'),
         'like': os.environ.get('THROTTLE_LIKE', '60/min'),
         'postback': os.environ.get('THROTTLE_POSTBACK', '120/min'),
+        'analytics': os.environ.get('THROTTLE_ANALYTICS', '60/min'),
     },
     'JSON_UNDERSCOREIZE': {
         'no_underscore_before_number': True,

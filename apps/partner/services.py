@@ -102,6 +102,9 @@ def find_or_create_game(title: str, console: str) -> Game:
                 return g
 
     gid = _make_game_id(title, console)
+    hit = Game.objects.filter(pk=gid).first()
+    if hit:
+        return hit
     original = gid
     n = 2
     while Game.objects.filter(pk=gid).exists():

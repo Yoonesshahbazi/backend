@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import html
 import re
+import unicodedata
 from typing import Any
 
 
@@ -214,7 +215,10 @@ def strip_tags(html_str: str = '') -> str:
 
 
 def normalize(s: str = '') -> str:
+    """Fold titles for matching: case, digits, and Latin diacritics (Yōtei=Yotei)."""
     s = decode_html(s).lower().translate(_PERSIAN_DIGITS)
+    s = unicodedata.normalize('NFKD', s)
+    s = ''.join(ch for ch in s if not unicodedata.combining(ch))
     s = re.sub(r"['’:]", ' ', s)
     s = re.sub(r'[^a-z0-9\u0600-\u06ff\s]+', ' ', s, flags=re.I)
     return re.sub(r'\s+', ' ', s).strip()

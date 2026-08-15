@@ -92,3 +92,71 @@ class BlogPost(models.Model):
 
     def __str__(self):
         return self.title_fa or self.title or self.slug
+
+
+class AnalyticsExcludedIp(models.Model):
+    """Owner/admin IPs omitted from public visit stats."""
+
+    ip = models.GenericIPAddressField(unique=True)
+    label = models.CharField(max_length=80, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'excluded analytics IP'
+
+    def __str__(self):
+        return self.ip
+
+
+class SiteVisit(models.Model):
+    """First-party pageview (GA4 alternative — works from Iran)."""
+
+    SOURCE_GOOGLE_ORGANIC = 'google_organic'
+    SOURCE_GOOGLE_PAID = 'google_paid'
+    SOURCE_DIRECT = 'direct'
+    SOURCE_REFERRAL = 'referral'
+    SOURCE_CHOICES = (
+        (SOURCE_GOOGLE_ORGANIC, 'Google organic'),
+        (SOURCE_GOOGLE_PAID, 'Google paid'),
+        (SOURCE_DIRECT, 'Direct'),
+        (SOURCE_REFERRAL, 'Referral'),
+    )
+
+    DEVICE_DESKTOP = 'desktop'
+    DEVICE_MOBILE = 'mobile'
+    DEVICE_TABLET = 'tablet'
+    DEVICE_CHOICES = (
+        (DEVICE_DESKTOP, 'Desktop'),
+        (DEVICE_MOBILE, 'Mobile'),
+        (DEVICE_TABLET, 'Tablet'),
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    path = models.CharField(max_length=300, db_index=True)
+    referrer = models.CharField(max_length=500, blank=True)
+    source = models.CharField(
+        max_length=24, choices=SOURCE_CHOICES, default=SOURCE_DIRECT, db_index=True
+    )
+    visitor_key = models.CharField(max_length=64, db_index=True)
+    is_new_visitor = models.BooleanField(default=False)
+    device = models.CharField(
+        max_length=16, choices=DEVICE_CHOICES, default=DEVICE_DESKTOP
+    )
+    city = models.CharField(max_length=80, blank=True, db_index=True)
+    country = models.CharField(max_length=64, blank=True)
+    ip_hash = models.CharField(max_length=40, blank=True, db_index=True)
+    is_internal = models.BooleanField(default=False, db_index=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(
+                fields=['-created_at', 'is_internal', 'source'],
+                name='common_sitevisit_stats_idx',
+            ),
+        ]
+        verbose_name = 'site visit'
+
+    def __str__(self):
+        return f'{self.path} @ {self.created_at}'

@@ -255,6 +255,18 @@ def _update_store_health(
         )
 
 
+def _collapse_duplicate_games(emit) -> list[dict]:
+    """Same folded title (Yōtei/Yotei) must not stay as two catalog rows."""
+    from apps.catalog.services_dedupe import merge_duplicate_catalog_games
+
+    merged = merge_duplicate_catalog_games(apply=True)
+    if merged:
+        emit(f'Merged {len(merged)} duplicate catalog game(s)')
+        for row in merged:
+            emit(f'  · {row.get("removed")} → {row.get("keeper")}')
+    return merged
+
+
 def run_discovery_only(
     *,
     store_id: str | None = None,
@@ -273,6 +285,8 @@ def run_discovery_only(
     if not crawl_ids:
         clear_store_config_cache()
         raise ValueError('هیچ فروشگاهی با endpoint کراول یافت نشد.')
+
+    _collapse_duplicate_games(emit)
 
     started_at = timezone.now()
 
@@ -385,6 +399,7 @@ def run_sync_store_offers(
         )
     store_ids = crawl_ids
     emit(f'Adapters ready: {len(store_ids)} stores')
+    _collapse_duplicate_games(emit)
     if skip_fresh_hours:
         emit(f'Skip-fresh window: {skip_fresh_hours:g}h')
 

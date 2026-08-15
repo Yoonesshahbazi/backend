@@ -21,7 +21,16 @@ from typing import Any
 import requests
 
 from apps.common.blog_game_match import CatalogHit, game_price_cta_html
-from apps.common.blog_voice import _resolve_voice_base_url, is_llm_voice_configured
+from apps.common.blog_voice import (
+    _disable_llm,
+    _is_liara_balance_error,
+    _resolve_voice_base_url,
+    _resolve_voice_model,
+    _response_error_text,
+    format_llm_user_error,
+    is_llm_voice_configured,
+    llm_circuit_reason,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -50,16 +59,19 @@ def draft_original_article(
             'title_fa': '',
             'body_fa': '',
         }
+    if llm_circuit_reason():
+        return {
+            'ok': False,
+            'error': format_llm_user_error(),
+            'title_fa': '',
+            'body_fa': '',
+        }
 
     import os
 
     api_key = (os.environ.get('BLOG_VOICE_API_KEY') or '').strip()
     base = _resolve_voice_base_url()
-    model = (
-        os.environ.get('BLOG_VOICE_MODEL')
-        or os.environ.get('OPENAI_MODEL')
-        or 'openai/gpt-5-mini'
-    )
+    model = _resolve_voice_model()
 
     game_line = ''
     if hit:
@@ -90,7 +102,28 @@ def draft_original_article(
             },
             timeout=90,
         )
-        resp.raise_for_status()
+    except Exception as exc:
+        logger.warning('blog writer failed: %s', exc)
+        return {
+            'ok': False,
+            'error': format_llm_user_error(str(exc)),
+            'title_fa': '',
+            'body_fa': '',
+        }
+
+    if resp.status_code >= 400:
+        err = _response_error_text(resp)
+        if _is_liara_balance_error(err) or resp.status_code in (402, 403):
+            _disable_llm(err or f'HTTP {resp.status_code}')
+        logger.warning('blog writer HTTP %s: %s', resp.status_code, err)
+        return {
+            'ok': False,
+            'error': format_llm_user_error(err),
+            'title_fa': '',
+            'body_fa': '',
+        }
+
+    try:
         content = (
             resp.json()
             .get('choices', [{}])[0]
@@ -98,8 +131,13 @@ def draft_original_article(
             .get('content', '')
         )
     except Exception as exc:
-        logger.warning('blog writer failed: %s', exc)
-        return {'ok': False, 'error': str(exc)[:300], 'title_fa': '', 'body_fa': ''}
+        logger.warning('blog writer parse failed: %s', exc)
+        return {
+            'ok': False,
+            'error': format_llm_user_error(str(exc)),
+            'title_fa': '',
+            'body_fa': '',
+        }
 
     title_fa, body_fa = _parse_writer_payload(content)
     if hit and body_fa and f'/game/{hit.game_id}' not in body_fa:

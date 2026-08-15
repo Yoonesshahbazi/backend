@@ -147,6 +147,16 @@ class LlmArtifactTests(SimpleTestCase):
 
 
 class RewriteVoiceTests(SimpleTestCase):
+    def setUp(self):
+        from apps.common.blog_voice import reset_llm_circuit
+
+        reset_llm_circuit()
+
+    def tearDown(self):
+        from apps.common.blog_voice import reset_llm_circuit
+
+        reset_llm_circuit()
+
     def test_system_prompt_targets_article_not_brief(self):
         self.assertIn('مجلهٔ گیمینگ', _VOICE_SYSTEM)
         self.assertIn('اختراع نکن', _VOICE_SYSTEM)
@@ -187,9 +197,9 @@ class RewriteVoiceTests(SimpleTestCase):
         self.assertNotIn('بازنویسی', out)
         self.assertIn('گیمرها', out)
 
-    def test_llm_default_model_is_openai_gpt_5_mini(self):
+    def test_llm_default_model_is_gemini_flash_lite(self):
         with patch('apps.common.blog_voice.requests.post') as mock_post:
-            mock_post.return_value.raise_for_status = lambda: None
+            mock_post.return_value.status_code = 200
             mock_post.return_value.json.return_value = {
                 'choices': [{'message': {'content': 'گیمرها تریلر رو دیدن.'}}],
             }
@@ -204,10 +214,36 @@ class RewriteVoiceTests(SimpleTestCase):
             ):
                 out = _llm_rewrite('source text', kind='body')
         self.assertEqual(out, 'گیمرها تریلر رو دیدن.')
-        self.assertEqual(
-            mock_post.call_args.kwargs['json']['model'],
-            'openai/gpt-5-mini',
-        )
+        payload = mock_post.call_args.kwargs['json']
+        self.assertEqual(payload['model'], 'google/gemini-2.5-flash-lite')
+        self.assertEqual(payload['max_tokens'], 1600)
+
+    def test_liara_balance_error_trips_circuit(self):
+        from apps.common.blog_voice import format_llm_user_error, llm_circuit_reason
+
+        mock_resp = patch('apps.common.blog_voice.requests.post').start()
+        self.addCleanup(patch.stopall)
+        resp = mock_resp.return_value
+        resp.status_code = 400
+        resp.json.return_value = {
+            'error': {
+                'message': (
+                    'Your balance must be higher than '
+                    '59786.880000000005 tomans for the selected model.'
+                )
+            }
+        }
+        resp.text = 'balance must be higher'
+        with patch.dict(
+            'os.environ',
+            {'BLOG_VOICE_API_KEY': 'test-key'},
+            clear=False,
+        ):
+            self.assertIsNone(_llm_rewrite('first', kind='body'))
+            self.assertIsNone(_llm_rewrite('second', kind='title'))
+        self.assertEqual(mock_resp.call_count, 1)
+        self.assertIn('balance must be higher', llm_circuit_reason().lower())
+        self.assertIn('کیف پول لیارا', format_llm_user_error())
 
     def test_localize_already_fa_skips_google(self):
         with patch('apps.common.services_blog.translate_to_fa') as tr:

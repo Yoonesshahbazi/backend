@@ -38,6 +38,10 @@ class MatchingHelperTests(SimpleTestCase):
         self.assertTrue(is_legal_account_title('اکانت قانونی FC 25 ظرفیت 2'))
         self.assertFalse(is_legal_account_title('دیسک فیزیکی FC 25'))
 
+    def test_normalize_folds_latin_diacritics(self):
+        self.assertEqual(normalize('Ghost of Yōtei'), normalize('Ghost of Yotei'))
+        self.assertEqual(normalize('Pokémon'), normalize('Pokemon'))
+
     def test_rejects_steelbook_even_with_legal_phrase(self):
         self.assertFalse(
             is_legal_account_title('اکانت قانونی Hellblade II Steelbook Edition')
@@ -497,3 +501,22 @@ class OffersFromPageTests(SimpleTestCase):
         )
         self.assertEqual(found, [])
         self.assertTrue(any('version mismatch' in m for m in self.logs))
+
+
+class DiscoveryDedupTests(SimpleTestCase):
+    def test_yotei_macron_shares_slug_and_match(self):
+        from apps.marketplace.scraper.discovery import (
+            _make_game_id,
+            _title_matches_existing,
+            _unique_discovery_queries,
+        )
+
+        self.assertEqual(
+            _make_game_id('Ghost of Yōtei', 'playstation'),
+            _make_game_id('Ghost of Yotei', 'playstation'),
+        )
+        existing = [SimpleNamespace(title='Ghost of Yōtei')]
+        self.assertIsNotNone(_title_matches_existing('Ghost of Yotei', existing))
+        queries = _unique_discovery_queries()
+        self.assertEqual(len(queries), len(set(normalize(q) for q in queries)))
+        self.assertLess(len(queries), 5)

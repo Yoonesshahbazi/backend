@@ -47,6 +47,17 @@ class GameSearchApiTests(TestCase):
         ids = [r['id'] for r in res.json().get('results', [])]
         self.assertIn('ps-fc-25', ids)
 
+    def test_fc27_compact_query_finds_fc_27(self):
+        Game.objects.create(
+            id='ps-ea-fc-27',
+            title='EA Sports FC 27',
+            title_fa='فیفا ۲۷',
+            console='playstation',
+            platforms=['ps5'],
+        )
+        qs = search_games_queryset(Game.objects.all(), 'fc27')
+        self.assertIn('ps-ea-fc-27', list(qs.values_list('id', flat=True)))
+
     def test_relevance_prefers_exactish_title(self):
         Game.objects.create(
             id='ps-fc',

@@ -19,6 +19,8 @@ _SEARCH_ALIASES: dict[str, list[str]] = {
     'افسي': ['fc', 'fifa'],
     'fc': ['fifa', 'فیفا', 'ea fc'],
     'fifa': ['fc', 'فیفا', 'ea fc'],
+    'fc27': ['fc 27', 'fifa 27', 'فیفا'],
+    'fifa27': ['fc 27', 'fifa 27', 'فیفا'],
     'gta': ['grand theft auto', 'جی تی ای'],
     'جی تی ای': ['gta', 'grand theft auto'],
     'اسپایدرمن': ['spider-man', 'spiderman', 'spider man'],

@@ -67,3 +67,13 @@ class BlogHomeTeaserView(views.APIView):
             source_url__startswith=ORIGINAL_SOURCE_PREFIX
         )[:4]
         return Response(BlogPostListSerializer(qs, many=True).data)
+
+
+class HealthView(views.APIView):
+    """Liveness for PaaS probes (Arvan container / load balancer)."""
+
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        return Response({'ok': True})

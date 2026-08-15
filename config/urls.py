@@ -2,9 +2,11 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from apps.common.media_urls import media_urlpatterns
+from apps.common.views import HealthView
 from apps.marketplace.click_views import OutboundGoRedirectView
 
 urlpatterns = [
+    path('health/', HealthView.as_view(), name='health-root'),
     path('admin/', admin.site.urls),
     path('go/<uuid:token>/', OutboundGoRedirectView.as_view(), name='outbound-go-root'),
     path('api/v1/', include('apps.catalog.urls')),

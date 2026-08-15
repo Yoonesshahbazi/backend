@@ -83,25 +83,37 @@ def _make_game_id(title: str, console: str) -> str:
     return gid
 
 
+def _unique_discovery_queries(queries: list[str] | None = None) -> list[str]:
+    """Drop queries that normalize to the same string (PS5 vs ps5)."""
+    seen: set[str] = set()
+    out: list[str] = []
+    for q in queries or DISCOVERY_QUERIES:
+        key = normalize(q)
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        out.append(q)
+    return out
+
+
 def _title_matches_existing(title: str, games: list[Game]) -> Game | None:
-    tokens = [t for t in normalize(title).split() if len(t) > 2]
+    folded = normalize(title)
+    tokens = [t for t in folded.split() if len(t) > 2]
     if not tokens:
         return None
     for g in games:
-        g_tokens = [t for t in normalize(g.title).split() if len(t) > 2]
-        if not g_tokens:
+        g_folded = normalize(g.title)
+        if not g_folded:
             continue
         # Never treat a different sequel/year as the same catalog game
         if version_mismatch(g.title, title):
             continue
-        overlap = sum(1 for t in tokens if t in normalize(g.title))
+        if folded == g_folded:
+            return g
+        overlap = sum(1 for t in tokens if t in g_folded)
         coverage = overlap / max(len(tokens), 1)
         # Wave 5: slightly stricter overlap to reduce duplicate/junk discovery
-        if (
-            coverage >= 0.85
-            or normalize(title) in normalize(g.title)
-            or normalize(g.title) in normalize(title)
-        ):
+        if coverage >= 0.85 or folded in g_folded or g_folded in folded:
             return g
     return None
 
@@ -161,7 +173,7 @@ def discover_new_games(
                 )
             continue
         emit(f'  · discover scan {store_id}…')
-        for q in DISCOVERY_QUERIES:
+        for q in _unique_discovery_queries():
             try:
                 products = search_store(store_id, q, per_page=20, cfg=cfg)
             except Exception as e:
@@ -190,14 +202,18 @@ def discover_new_games(
 
                 console = _guess_console(product_title)
                 gid = _make_game_id(game_title, console)
-                if Game.objects.filter(pk=gid).exists():
-                    continue
-                # collision with different title
-                suffix = 2
-                original = gid
-                while Game.objects.filter(pk=gid).exists():
+                hit = Game.objects.filter(pk=gid).first()
+                if hit:
+                    # Same slug = same catalog row (Yōtei vs Yotei). Only suffix
+                    # when the existing row is a different sequel/year.
+                    if not version_mismatch(hit.title, game_title):
+                        continue
+                    suffix = 2
+                    original = gid
                     gid = f'{original[:60]}-{suffix}'
-                    suffix += 1
+                    while Game.objects.filter(pk=gid).exists():
+                        suffix += 1
+                        gid = f'{original[:60]}-{suffix}'
 
                 platforms = ['xbox'] if console == 'xbox' else ['ps5']
                 from apps.catalog.services_titles import resolve_title_fa

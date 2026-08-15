@@ -42,13 +42,20 @@ or `POST /api/v1/manage/sync/blog/` `{ "perSite": 1 }`
    - Offline colloquial map always runs
    - Optional LLM (Liara OpenAI-compatible): set `BLOG_VOICE_API_KEY` + `BLOG_VOICE_BASE_URL`
      (**must** be `https://ai.liara.ir/api/v1/<workspaceId>` — bare `/api` 404s and
-     leaves English). Default model: `openai/gpt-5-mini` (`BLOG_VOICE_MODEL`).
+     leaves English). Default model: `google/gemini-2.5-flash-lite`
+     (`BLOG_VOICE_MODEL`). Liara holds a **per-model minimum wallet**
+     (e.g. gpt-4o-mini may require ~60k تومان) — that is a hold, not a per-call
+     charge. If logs show «خطای ارائه دهنده» / `balance must be higher`, either
+     top up above that floor or switch to a cheaper model
+     (`google/gemini-2.5-flash-lite` or `openai/gpt-5-nano`). A process-level
+     circuit breaker then skips further LLM calls so crawl does not spam Liara;
+     offline colloquial rewrite still runs.
      Quotes/dialogue must be Persian; if the LLM fails or leaves English, crawl
      falls back to Google Translate + offline colloquial voice.
      See https://docs.liara.ir/ai/openai/
 
 Re-voice existing posts:
-`python manage.py reformat_blog_posts` (add `--retranslate` to pull English again)
+`python manage.py reformat_blog_posts --published --retranslate` (add `--retranslate` to pull English again)
 
 ## Archive prune
 After each crawl: crawled news (not `original/`) is unpublished down to the **28 newest**.

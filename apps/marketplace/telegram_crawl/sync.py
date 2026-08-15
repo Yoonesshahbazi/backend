@@ -122,6 +122,9 @@ def find_or_create_game(parsed: ParsedGamePost) -> tuple[Game, bool]:
             return g, False
 
     gid = _make_game_id(parsed.title, console)
+    hit = Game.objects.filter(pk=gid).first()
+    if hit:
+        return hit, False
     original = gid
     n = 2
     while Game.objects.filter(pk=gid).exists():

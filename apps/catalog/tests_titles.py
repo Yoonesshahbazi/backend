@@ -19,6 +19,8 @@ class TitleFaHelpersTests(SimpleTestCase):
     def test_known_map(self):
         self.assertEqual(known_title_fa("Marvel's Spider-Man 2"), 'مارولز اسپایدرمن ۲')
         self.assertEqual(known_title_fa('FC 25'), 'اف‌سی ۲۵')
+        self.assertEqual(known_title_fa('EA Sports FC 27'), 'فیفا ۲۷')
+        self.assertEqual(known_title_fa('FC 27'), 'فیفا ۲۷')
 
     def test_resolve_keeps_persian(self):
         out = resolve_title_fa('Spider-Man 2', 'اسپایدرمن ۲')

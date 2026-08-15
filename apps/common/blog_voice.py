@@ -447,17 +447,83 @@ def _resolve_voice_base_url() -> str:
     return base
 
 
+_MAX_TOKENS = {
+    'title': 80,
+    'excerpt': 160,
+    'body': 1600,
+}
+
+_DEFAULT_VOICE_MODEL = 'google/gemini-2.5-flash-lite'
+
+_llm_skip_reason = ''
+
+
+def _is_liara_balance_error(text: str = '') -> bool:
+    t = (text or '').lower()
+    return 'balance must be higher' in t or (
+        'insufficient' in t and 'balance' in t
+    )
+
+
+def _response_error_text(resp) -> str:
+    try:
+        data = resp.json()
+        if isinstance(data, dict):
+            err = data.get('error') or data.get('message') or data.get('detail')
+            if isinstance(err, dict):
+                err = err.get('message') or err.get('msg') or err
+            return str(err or data)[:400]
+    except Exception:
+        pass
+    return (getattr(resp, 'text', None) or '')[:400]
+
+
+def _disable_llm(reason: str) -> None:
+    global _llm_skip_reason
+    _llm_skip_reason = (reason or 'llm unavailable').strip()[:400]
+    logger.error('blog voice LLM disabled for this process: %s', _llm_skip_reason)
+
+
+def reset_llm_circuit(reason: str = '') -> None:
+    """Test helper — re-enable LLM calls in this process."""
+    global _llm_skip_reason
+    _llm_skip_reason = reason
+
+
+def _resolve_voice_model() -> str:
+    return (
+        (os.environ.get('BLOG_VOICE_MODEL') or '').strip()
+        or (os.environ.get('OPENAI_MODEL') or '').strip()
+        or _DEFAULT_VOICE_MODEL
+    )
+
+
+def llm_circuit_reason() -> str:
+    return _llm_skip_reason
+
+
+def format_llm_user_error(raw: str = '') -> str:
+    text = (raw or _llm_skip_reason or '').strip()
+    if _is_liara_balance_error(text):
+        return (
+            'کیف پول لیارا برای مدل فعلی کافی نیست. '
+            'موجودی باید از حداقل مدل بالاتر باشد '
+            '(برای gpt-4o-mini حدود ۶۰ هزار تومان)، '
+            'یا BLOG_VOICE_MODEL را به google/gemini-2.5-flash-lite تغییر دهید.'
+        )
+    return text[:400] or 'خطای لیارا'
+
+
 def _llm_rewrite(text: str, *, kind: Kind) -> str | None:
+    if _llm_skip_reason:
+        return None
     api_key = (os.environ.get('BLOG_VOICE_API_KEY') or '').strip()
     if not api_key:
         return None
     base = _resolve_voice_base_url()
-    model = (
-        os.environ.get('BLOG_VOICE_MODEL')
-        or os.environ.get('OPENAI_MODEL')
-        or 'openai/gpt-5-mini'
-    )
+    model = _resolve_voice_model()
     kind_hint = _KIND_HINTS.get(kind, 'متن خبر را بازنویسی کن.')
+    max_tokens = _MAX_TOKENS.get(kind, 1600)
     try:
         resp = requests.post(
             f'{base}/chat/completions',
@@ -468,6 +534,7 @@ def _llm_rewrite(text: str, *, kind: Kind) -> str | None:
             json={
                 'model': model,
                 'temperature': 0.35,
+                'max_tokens': max_tokens,
                 'messages': [
                     {'role': 'system', 'content': _VOICE_SYSTEM},
                     {
@@ -485,25 +552,37 @@ def _llm_rewrite(text: str, *, kind: Kind) -> str | None:
             },
             timeout=90,
         )
-        resp.raise_for_status()
+    except Exception as exc:
+        logger.warning('blog voice LLM failed: %s', exc)
+        return None
+
+    if resp.status_code >= 400:
+        err = _response_error_text(resp)
+        if _is_liara_balance_error(err) or resp.status_code in (402, 403):
+            _disable_llm(err or f'HTTP {resp.status_code}')
+        else:
+            logger.warning('blog voice LLM HTTP %s: %s', resp.status_code, err)
+        return None
+
+    try:
         data = resp.json()
         content = (
             ((data.get('choices') or [{}])[0].get('message') or {}).get('content')
             or ''
         ).strip()
-        cleaned = strip_llm_artifacts(content)
-        if not cleaned:
-            return None
-        if has_untranslated_english(cleaned, kind=kind):
-            logger.warning(
-                'blog voice LLM left English (%s); rejecting for fallback',
-                kind,
-            )
-            return None
-        return cleaned
     except Exception as exc:
-        logger.warning('blog voice LLM failed: %s', exc)
+        logger.warning('blog voice LLM parse failed: %s', exc)
         return None
+    cleaned = strip_llm_artifacts(content)
+    if not cleaned:
+        return None
+    if has_untranslated_english(cleaned, kind=kind):
+        logger.warning(
+            'blog voice LLM left English (%s); rejecting for fallback',
+            kind,
+        )
+        return None
+    return cleaned
 
 
 def rewrite_fa_genz_ux(
