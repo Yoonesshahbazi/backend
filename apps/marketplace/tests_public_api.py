@@ -154,6 +154,37 @@ class PublicCatalogBlogTests(TestCase):
         self.assertEqual(self.client.get('/api/v1/stores/').status_code, 200)
         self.assertEqual(self.client.get('/api/v1/capacities/').status_code, 200)
 
+    def test_store_detail_active_and_404(self):
+        Store.objects.create(
+            id='hajigame',
+            name='HajiGame',
+            name_fa='حاجی گیم',
+            store_kind=Store.KIND_ONLINE,
+            is_active=True,
+            url='https://hajigame.ir/',
+        )
+        Store.objects.create(
+            id='ghost-store',
+            name='Ghost',
+            name_fa='غیرفعال',
+            store_kind=Store.KIND_ONLINE,
+            is_active=False,
+            url='https://example.com/',
+        )
+        ok = self.client.get('/api/v1/stores/hajigame/')
+        self.assertEqual(ok.status_code, 200)
+        body = ok.json()
+        self.assertEqual(body.get('id'), 'hajigame')
+        self.assertEqual(body.get('nameFa') or body.get('name_fa'), 'حاجی گیم')
+        self.assertEqual(
+            self.client.get('/api/v1/stores/ghost-store/').status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.get('/api/v1/stores/missing-store/').status_code,
+            404,
+        )
+
     def test_blog_and_page(self):
         self.assertEqual(self.client.get('/api/v1/blog/').status_code, 200)
         page = self.client.get('/api/v1/pages/test-about-page/')
@@ -200,3 +231,14 @@ class PublicAuthTests(TestCase):
         )
         self.assertEqual(res.status_code, 200, res.content)
         self.assertTrue(res.json().get('ok'))
+
+    def test_anonymous_me_is_200_not_401(self):
+        res = self.client.get('/api/v1/auth/me/')
+        self.assertEqual(res.status_code, 200)
+        self.assertFalse(res.json().get('username'))
+
+    def test_stale_cookie_me_is_200_not_401(self):
+        self.client.cookies['cm_auth_user'] = 'not-a-real-token'
+        res = self.client.get('/api/v1/auth/me/')
+        self.assertEqual(res.status_code, 200)
+        self.assertFalse(res.json().get('username'))

@@ -12,6 +12,22 @@ from apps.catalog.serializers import (
 from apps.marketplace.models import Capacity, Store, StoreLike, SyncMeta
 
 
+def _store_liked_context(request):
+    visitor = (
+        request.query_params.get('visitor_key')
+        or request.query_params.get('visitorKey')
+        or ''
+    ).strip()[:64]
+    liked = set()
+    if visitor:
+        liked = set(
+            StoreLike.objects.filter(visitor_key=visitor).values_list(
+                'store_id', flat=True
+            )
+        )
+    return {'liked_store_ids': liked}
+
+
 class StoreListView(generics.ListAPIView):
     serializer_class = StoreSerializer
     permission_classes = [permissions.AllowAny]
@@ -29,19 +45,24 @@ class StoreListView(generics.ListAPIView):
 
     def get_serializer_context(self):
         ctx = super().get_serializer_context()
-        visitor = (
-            self.request.query_params.get('visitor_key')
-            or self.request.query_params.get('visitorKey')
-            or ''
-        ).strip()[:64]
-        liked = set()
-        if visitor:
-            liked = set(
-                StoreLike.objects.filter(visitor_key=visitor).values_list(
-                    'store_id', flat=True
-                )
-            )
-        ctx['liked_store_ids'] = liked
+        ctx.update(_store_liked_context(self.request))
+        return ctx
+
+
+class StoreDetailView(generics.RetrieveAPIView):
+    """GET /stores/<id>/ — public hub for one active store."""
+
+    serializer_class = StoreSerializer
+    permission_classes = [permissions.AllowAny]
+    lookup_field = 'pk'
+    lookup_url_kwarg = 'id'
+
+    def get_queryset(self):
+        return Store.objects.filter(is_active=True)
+
+    def get_serializer_context(self):
+        ctx = super().get_serializer_context()
+        ctx.update(_store_liked_context(self.request))
         return ctx
 
 
