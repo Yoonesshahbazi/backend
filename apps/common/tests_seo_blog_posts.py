@@ -173,6 +173,7 @@ class SeoBlogPostsTests(TestCase):
         self.assertIn('/game/ps-gta6', post.body_fa)
         self.assertIn('/guides/gta-6', post.body_fa)
         self.assertIn('blog-faq', post.body_fa)
+        self.assertIn('blog-media/gta6-netflix-extended-look-cover', post.cover_image)
         self.assertEqual(post.related_game_id, 'ps-gta6')
         self.assertTrue(post.is_indexable)
 
