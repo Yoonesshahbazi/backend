@@ -325,7 +325,7 @@ SEO_PILLAR_POSTS: list[dict] = [
             'لیک‌های این هفته از سیستم ۶ ستاره، نقشه، آبرو و سیستم سوخت پرده برداشت. '
             'اینجا همه چیز را قبل از رویداد رسمی بخوانید.'
         ),
-        'cover_image': 'https://coremega.ir/blog-media/gta6-netflix-extended-look-cover.png',
+        'cover_image': 'https://coremega.ir/blog-media/gta6-netflix-extended-look-cover.jpg',
         'game_ids': ['ps-gta6'],
         'body_fa': f"""
 <section class="blog-story" aria-label="جی‌تی‌ای ۶ — نت‌فلیکس ۲۷ آگوست">
