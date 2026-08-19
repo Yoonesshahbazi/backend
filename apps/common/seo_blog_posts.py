@@ -113,7 +113,7 @@ SEO_PILLAR_POSTS: list[dict] = [
             'GTA 6 روز ۱۹ نوامبر ۲۰۲۶ منتشر می‌شه. اینجا آخرین خبرهای رسمی، '
             'نسخه‌ها، ظرفیت و نکاتی که قبل از خرید اکانت قانونی باید بدونی رو می‌خونی.'
         ),
-        'cover_image': 'https://coremega.ir/banners/gta-6.webp',
+        'cover_image': 'https://coremega.ir/blog-media/gta6-netflix-extended-look-cover.png',
         'game_ids': ['ps-gta6'],
         'list_on_blog': False,
         'body_fa': """
