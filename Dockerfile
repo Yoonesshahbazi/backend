@@ -1,4 +1,5 @@
-FROM python:3.12-slim
+# Arvan mirror — Docker Hub is often unreachable from Iran.
+FROM docker.arvancloud.ir/library/python:3.12-slim
 
 WORKDIR /app
 

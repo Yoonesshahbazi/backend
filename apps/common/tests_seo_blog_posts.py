@@ -104,9 +104,9 @@ class SeoBlogPostsTests(TestCase):
         self.assertEqual(
             list(SEO_GUIDE_PRIORITY_SLUGS[:3]),
             [
+                'gta-6-netflix-extended-look-27-mordad',
                 'gheymat-account-fc-27',
                 'gheymat-account-black-ops-7',
-                'gheymat-account-battlefield-6',
             ],
         )
         # Hashed media covers (bare .webp filenames 404 on the API media store).
@@ -114,6 +114,67 @@ class SeoBlogPostsTests(TestCase):
         mk1 = BlogPost.objects.get(slug='gheymat-account-mortal-kombat-1')
         self.assertIn('0b66c74dec', yotei.cover_image)
         self.assertIn('7df72f05ac', mk1.cover_image)
+
+    def test_battlefield_story_pillar_has_scene_and_visuals(self):
+        ensure_seo_blog_posts()
+        post = BlogPost.objects.get(slug='gheymat-account-battlefield-6')
+        self.assertIn('blog-story', post.body_fa)
+        self.assertIn('blog-story-pull', post.body_fa)
+        self.assertIn('blog-story-frame', post.body_fa)
+        self.assertIn('blog-story-split', post.body_fa)
+        self.assertIn('داره لود می‌کنه', post.body_fa)
+        self.assertIn('/covers/ps-battlefield-6-v2.jpg', post.body_fa)
+        self.assertIn('/game/ps-battlefield-6', post.body_fa)
+        self.assertIn('خود بازی چه داستانی دارد', post.body_fa)
+        self.assertIn('blog-story-beats', post.body_fa)
+        self.assertIn('Pax Armata', post.body_fa)
+        self.assertIn('Dagger 1-3', post.body_fa)
+        self.assertIn('ناتو', post.body_fa)
+        self.assertIn('اسپویل', post.body_fa)
+        self.assertNotIn('Melissa Mills', post.body_fa)
+        self.assertNotIn('Kincaid', post.body_fa)
+        self.assertNotIn('Kotaku', post.body_fa)
+        self.assertNotIn('طبق گزارش', post.body_fa)
+        lore_at = post.body_fa.index('خود بازی چه داستانی دارد')
+        capacity_at = post.body_fa.index('دو راه، یک جمعه')
+        self.assertLess(lore_at, capacity_at)
+
+    def test_gta6_army_leave_story_has_seo_links_and_sources(self):
+        ensure_seo_blog_posts()
+        post = BlogPost.objects.get(slug='khabar-gta-6-merkhasi-artesh-amerika')
+        self.assertIn('blog-story', post.body_fa)
+        self.assertIn('blog-story-beats', post.body_fa)
+        self.assertIn('gta6-army-memo', post.body_fa)
+        self.assertIn('blog-media/gta6-army-esports', post.cover_image)
+        self.assertIn('9th Brigade Engineer Battalion', post.body_fa)
+        self.assertIn('Fort Stewart', post.body_fa)
+        self.assertIn('taskandpurpose.com', post.body_fa)
+        self.assertIn('/guides/gta-6', post.body_fa)
+        self.assertIn('/blog/gheymat-account-gta-6', post.body_fa)
+        self.assertIn('/game/ps-gta6', post.body_fa)
+        self.assertIn('blog-faq', post.body_fa)
+        self.assertEqual(post.related_game_id, 'ps-gta6')
+        self.assertIn('جی‌تی‌ای ۶', post.title_fa)
+        self.assertNotIn('viral', post.title_fa)
+        self.assertNotIn('viral', post.body_fa)
+        self.assertNotIn('hype', post.body_fa.lower())
+        self.assertNotIn('enlisted', post.body_fa.lower())
+        self.assertNotIn('re-enlist', post.body_fa.lower())
+        campaign = BlogPost.objects.get(slug='gheymat-account-gta-6')
+        self.assertIn('/blog/khabar-gta-6-merkhasi-artesh-amerika', campaign.body_fa)
+
+    def test_gta6_netflix_extended_look_has_key_content(self):
+        ensure_seo_blog_posts()
+        post = BlogPost.objects.get(slug='gta-6-netflix-extended-look-27-mordad')
+        self.assertIn('blog-story', post.body_fa)
+        self.assertIn('نت‌فلیکس', post.body_fa)
+        self.assertIn('۲۷ آگوست', post.body_fa)
+        self.assertIn('۶ ستاره', post.body_fa)
+        self.assertIn('/game/ps-gta6', post.body_fa)
+        self.assertIn('/guides/gta-6', post.body_fa)
+        self.assertIn('blog-faq', post.body_fa)
+        self.assertEqual(post.related_game_id, 'ps-gta6')
+        self.assertTrue(post.is_indexable)
 
     def test_home_teaser_excludes_original_pillars(self):
         ensure_seo_blog_posts()

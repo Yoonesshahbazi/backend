@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import logging
+import os
 import re
 from dataclasses import dataclass, field
 from typing import Optional
-from urllib.parse import urljoin
+from urllib.parse import quote, urljoin
 
 import requests
 from bs4 import BeautifulSoup
@@ -37,6 +38,29 @@ class TgChannelPage:
     next_before: Optional[int] = None
 
 
+_TME_HOST_RE = re.compile(r'^https://t\.me/', re.I)
+
+
+def _proxy_settings() -> tuple[str, str]:
+    """Optional Railway proxy when t.me is unreachable (e.g. Arvan)."""
+    base = (os.environ.get('TELEGRAM_FETCH_PROXY_URL') or '').strip().rstrip('/')
+    token = (os.environ.get('TELEGRAM_FETCH_PROXY_TOKEN') or '').strip()
+    if not token:
+        token = (os.environ.get('CRAWL_TRIGGER_TOKEN') or '').strip()
+    return base, token
+
+
+def _request_target(url: str) -> tuple[str, dict[str, str]]:
+    """Return URL + extra headers for fetch (direct t.me or proxy)."""
+    proxy_base, proxy_token = _proxy_settings()
+    if proxy_base and _TME_HOST_RE.match(url):
+        headers: dict[str, str] = {}
+        if proxy_token:
+            headers['X-Tme-Proxy-Token'] = proxy_token
+        return f'{proxy_base}?url={quote(url, safe="")}', headers
+    return url, {}
+
+
 def _abs_url(url: str) -> str:
     u = (url or '').strip()
     if not u:
@@ -59,9 +83,11 @@ def fetch_channel_page(
     if before:
         url = f'{url}?before={before}'
 
+    target_url, proxy_headers = _request_target(url)
+    headers = {'User-Agent': UA, 'Accept-Language': 'en,fa;q=0.8', **proxy_headers}
     resp = requests.get(
-        url,
-        headers={'User-Agent': UA, 'Accept-Language': 'en,fa;q=0.8'},
+        target_url,
+        headers=headers,
         timeout=timeout,
         allow_redirects=True,
     )

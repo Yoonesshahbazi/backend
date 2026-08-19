@@ -69,6 +69,32 @@ class BlogHomeTeaserView(views.APIView):
         return Response(BlogPostListSerializer(qs, many=True).data)
 
 
+class HotGameCalendarView(views.APIView):
+    """This week's 2 original hot-game slots (not crawled news)."""
+
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        from apps.common.hot_game_calendar import (
+            POSTS_PER_WEEK,
+            slot_to_dict,
+            this_week,
+            upcoming_weeks,
+        )
+
+        return Response(
+            {
+                'postsPerWeek': POSTS_PER_WEEK,
+                'thisWeek': [slot_to_dict(s) for s in this_week()],
+                'upcoming': [
+                    [slot_to_dict(s) for s in week]
+                    for week in upcoming_weeks(5)
+                ],
+            }
+        )
+
+
 class HealthView(views.APIView):
     """Liveness for PaaS probes (Arvan container / load balancer)."""
 

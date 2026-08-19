@@ -312,7 +312,8 @@ class MarketplaceConfig(AppConfig):
             # Delay startup so migrations/DB are ready
             time.sleep(240)
             hours = int(os.environ.get('TELEGRAM_CRAWL_HOURS', '6') or '6')
-            interval_sec = max(30, min(hours, 48)) * 60
+            hours = max(1, min(hours, 48))
+            interval_sec = hours * 3600
             max_pages = int(os.environ.get('TELEGRAM_CRAWL_MAX_PAGES', '3') or '3')
             max_pages = max(1, min(max_pages, 10))
 
