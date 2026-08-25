@@ -6,6 +6,7 @@ import unicodedata
 
 from django.db.models import Case, F, IntegerField, Q, Value, When
 
+from apps.catalog.hubs import GTA6_GAME_IDS, GTA6_PRIMARY_ID, is_gta6_search_query
 from apps.catalog.ordering import annotate_catalog_sort
 
 # Persian / Arabic-Indic → ASCII digits
@@ -140,6 +141,9 @@ def search_games_queryset(qs, raw_q: str, *, store_kind: str | None = None):
 
     qs = qs.filter(match).distinct()
 
+    if is_gta6_search_query(raw_q):
+        qs = qs.filter(id=GTA6_PRIMARY_ID)
+
     # Relevance: prefer exact / prefix on primary query (ASCII-folded)
     primary = tokens[0] if len(tokens) == 1 else q
     exacts = _alias_terms(primary)
@@ -153,8 +157,14 @@ def search_games_queryset(qs, raw_q: str, *, store_kind: str | None = None):
         when_prefix.append(When(title_fa__istartswith=v, then=Value(1)))
         when_prefix.append(When(id__istartswith=v, then=Value(1)))
 
+    when_gta6 = []
+    if is_gta6_search_query(raw_q):
+        when_gta6.append(When(id=GTA6_PRIMARY_ID, then=Value(-2)))
+        when_gta6.append(When(id__in=list(GTA6_GAME_IDS), then=Value(-1)))
+
     qs = annotate_catalog_sort(qs, store_kind=store_kind).annotate(
         relevance=Case(
+            *when_gta6,
             *when_exact,
             *when_prefix,
             default=Value(2),

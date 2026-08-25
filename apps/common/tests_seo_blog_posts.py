@@ -64,13 +64,20 @@ class SeoBlogPostsTests(TestCase):
     def test_gta_campaign_reads_like_a_gamer_article(self):
         ensure_seo_blog_posts()
         post = BlogPost.objects.get(slug='gheymat-account-gta-6')
-        self.assertIn('اگه می‌خوای بدونی', post.body_fa)
+        self.assertIn('اگه می‌خوای', post.body_fa)
+        self.assertIn('مسیر خرید قانونی جی‌تی‌ای ۶ در ایران', post.body_fa)
+        self.assertIn('blog-story-punch', post.body_fa)
         self.assertIn('از تریلرها چی فهمیدیم؟', post.body_fa)
         self.assertNotIn('این مقالهٔ کمپین', post.body_fa)
         self.assertNotIn('مسیر شفاف', post.body_fa)
         self.assertIn('blog-faq', post.body_fa)
         self.assertIn('/game/ps-gta6', post.body_fa)
         self.assertIn('gta6-collage', post.body_fa)
+        self.assertIn('۷۹.۹۹', post.body_fa)
+        self.assertIn('۹۹.۹۹', post.body_fa)
+        self.assertIn('نسخه PC همزمان نمی‌آید', post.body_fa)
+        self.assertIn('/guides/gta-6', post.body_fa)
+        self.assertIn('Vintage Vice City Pack', post.body_fa)
         summary_at = post.body_fa.index('خلاصهٔ ماجرا')
         art_at = post.body_fa.index('gta6-collage')
         faq_at = post.body_fa.index('سوالات پرتکرار')
@@ -162,18 +169,63 @@ class SeoBlogPostsTests(TestCase):
         self.assertNotIn('re-enlist', post.body_fa.lower())
         campaign = BlogPost.objects.get(slug='gheymat-account-gta-6')
         self.assertIn('/blog/khabar-gta-6-merkhasi-artesh-amerika', campaign.body_fa)
-        self.assertIn('/blog/khabar-gta-6-cyberleek-lik-rakstar', campaign.body_fa)
+        self.assertIn('/blog/khabar-gta-6-cyberleek-lik-rockstar', campaign.body_fa)
+        self.assertIn('/blog/khabar-gta-6-netflix-pasfarda', campaign.body_fa)
+        self.assertNotIn('/blog/khabar-gta-6-cyberleek-lik-rakstar', campaign.body_fa)
+
+    def test_gta6_netflix_pasfarda_is_the_live_countdown_story(self):
+        ensure_seo_blog_posts()
+        post = BlogPost.objects.get(slug='khabar-gta-6-netflix-pasfarda')
+        self.assertIn('blog-story', post.body_fa)
+        self.assertIn('blog-story-punch', post.body_fa)
+        self.assertIn('۲۲:۳۰', post.body_fa)
+        self.assertIn('۴:۳۰', post.body_fa)
+        self.assertIn('۲۷ اوت', post.body_fa)
+        self.assertIn('لیک کنسلش نکرد', post.title_fa)
+        self.assertIn('gta6-netflix-cover', post.cover_image)
+        self.assertIn('/guides/gta-6', post.body_fa)
+        self.assertIn('/game/ps-gta6', post.body_fa)
+        self.assertIn('/blog/khabar-gta-6-cyberleek-lik-rockstar', post.body_fa)
+        self.assertIn('blog-faq', post.body_fa)
+        self.assertEqual(post.related_game_id, 'ps-gta6')
+        self.assertTrue(post.is_indexable)
+        self.assertNotIn('۲۳:۳۰', post.body_fa)
+        netflix = BlogPost.objects.get(slug='gta-6-netflix-extended-look-27-mordad')
+        self.assertIn('۲۲:۳۰', netflix.body_fa)
+        self.assertIn('۴:۳۰ بامداد ۲۸ اوت', netflix.body_fa)
+        self.assertNotIn('۲۳:۳۰', netflix.body_fa)
+
+    def test_hot_pillars_mention_august_2026_facts(self):
+        ensure_seo_blog_posts()
+        fc = BlogPost.objects.get(slug='gheymat-account-fc-27')
+        self.assertIn('۲۵ سپتامبر ۲۰۲۶', fc.body_fa)
+        self.assertIn('آگوئرو', fc.body_fa)
+        bo7 = BlogPost.objects.get(slug='gheymat-account-black-ops-7')
+        self.assertIn('Rex Infernus', bo7.body_fa)
+        bf6 = BlogPost.objects.get(slug='gheymat-account-battlefield-6')
+        self.assertIn('Wake Island', bf6.body_fa)
+        yotei = BlogPost.objects.get(slug='gheymat-account-ghost-of-yotei')
+        self.assertIn('Echoes of Sekigahara', yotei.body_fa)
+        requiem = BlogPost.objects.get(slug='gheymat-account-resident-evil-requiem')
+        self.assertIn('صدر جدول فروش انگلیس', requiem.body_fa)
+        shadows = BlogPost.objects.get(slug='gheymat-account-ac-shadows')
+        self.assertIn('Black Flag Resynced', shadows.body_fa)
 
     def test_gta6_cyberleek_story_has_voice_seo_and_cover(self):
         ensure_seo_blog_posts()
-        post = BlogPost.objects.get(slug='khabar-gta-6-cyberleek-lik-rakstar')
+        post = BlogPost.objects.get(slug='khabar-gta-6-cyberleek-lik-rockstar')
         self.assertIn('blog-story', post.body_fa)
         self.assertIn('blog-story-punch', post.body_fa)
         self.assertIn('blog-story-beats', post.body_fa)
         self.assertIn('سایبرلیک', post.title_fa)
         self.assertIn('GTA 6', post.title_fa)
         self.assertIn('gta6-cyberleek-cover', post.cover_image)
-        self.assertIn('/blog-media/gta6-cyberleek-cover.jpg', post.body_fa)
+        self.assertIn('/blog-media/gta6-cyberleek-banner.jpg', post.body_fa)
+        self.assertNotIn('/blog-media/gta6-cyberleek-cover.jpg', post.body_fa)
+        self.assertIn('پازل', post.body_fa)
+        self.assertIn('تصاویر لیک‌شده', post.body_fa)
+        self.assertIn('من تست کردم و نشون نداد', post.body_fa)
+        self.assertNotIn('رأی جمعی', post.body_fa)
         self.assertIn('Take-Two', post.body_fa)
         self.assertIn('مایکروسافت', post.body_fa)
         self.assertIn('دیسکورد', post.body_fa)
@@ -186,7 +238,71 @@ class SeoBlogPostsTests(TestCase):
         self.assertNotIn('stolen content', post.body_fa.lower())
         self.assertNotIn('viral', post.body_fa.lower())
         netflix = BlogPost.objects.get(slug='gta-6-netflix-extended-look-27-mordad')
-        self.assertIn('/blog/khabar-gta-6-cyberleek-lik-rakstar', netflix.body_fa)
+        self.assertIn('/blog/khabar-gta-6-cyberleek-lik-rockstar', netflix.body_fa)
+        self.assertNotIn('/blog/khabar-gta-6-cyberleek-lik-rakstar', netflix.body_fa)
+
+    def test_crawled_lucia_story_is_adopted_and_rewritten_clearly(self):
+        slug = 'gta-6-cyberleek-d135a052'
+        crawled = BlogPost.objects.create(
+            slug=slug,
+            source_url='https://www.gamesradar.com/old-machine-translation/',
+            title_fa='فاش شدن جدید GTA 6 نشان می دهد',
+            excerpt_fa='ترجمه قدیمی',
+            body_fa='متن نامفهوم',
+            is_published=True,
+        )
+
+        ensure_seo_blog_posts()
+
+        post = BlogPost.objects.get(pk=crawled.pk)
+        self.assertEqual(post.source_url, f'{ORIGINAL_SOURCE_PREFIX}{slug}')
+        self.assertEqual(post.title_fa, 'لیک جدید GTA 6 درباره لوسیا واقعاً چی می‌گه؟')
+        self.assertIn('Return to Lucia', post.body_fa)
+        self.assertIn('چه چیزی هنوز ثابت نشده؟', post.body_fa)
+        self.assertIn('دسترسی به نسخه کامل GTA 6 هنوز فقط یک ادعاست', post.body_fa)
+        self.assertIn('/guides/gta-6', post.body_fa)
+        self.assertIn('/game/ps-gta6', post.body_fa)
+        self.assertIn('blog-faq', post.body_fa)
+        self.assertIn(
+            'gta6-cyberleek-lucia-page-cover-c27caa165e.webp',
+            post.cover_image,
+        )
+        self.assertNotIn('gta6-cyberleek-lucia-cover-48dc20e3e0.webp', post.body_fa)
+        for image in (
+            'gta6-cyberleek-nail-salon-5075c67ea1.webp',
+            'gta6-cyberleek-lucia-prison-42d09702e2.webp',
+            'gta6-cyberleek-lucia-gym-1f848d19ef.webp',
+        ):
+            self.assertIn(f'/media/blog/{image}', post.body_fa)
+        self.assertNotIn(
+            'gta6-cyberleek-lucia-portrait-18258ad98d.webp',
+            post.body_fa,
+        )
+        self.assertEqual(BlogPost.objects.filter(slug=slug).count(), 1)
+
+    def test_cyberleek_slug_renames_rakstar_typo(self):
+        old = BlogPost.objects.create(
+            slug='khabar-gta-6-cyberleek-lik-rakstar',
+            source_url=f'{ORIGINAL_SOURCE_PREFIX}khabar-gta-6-cyberleek-lik-rakstar',
+            title_fa='قدیمی',
+            excerpt_fa='x',
+            body_fa='y',
+            is_published=True,
+        )
+        published_at = old.published_at
+        ensure_seo_blog_posts()
+        self.assertFalse(
+            BlogPost.objects.filter(slug='khabar-gta-6-cyberleek-lik-rakstar').exists()
+        )
+        post = BlogPost.objects.get(slug='khabar-gta-6-cyberleek-lik-rockstar')
+        self.assertEqual(post.pk, old.pk)
+        self.assertTrue(post.is_published)
+        self.assertEqual(
+            post.source_url,
+            f'{ORIGINAL_SOURCE_PREFIX}khabar-gta-6-cyberleek-lik-rockstar',
+        )
+        if published_at:
+            self.assertEqual(post.published_at, published_at)
 
     def test_gta6_netflix_extended_look_has_key_content(self):
         ensure_seo_blog_posts()
@@ -194,11 +310,15 @@ class SeoBlogPostsTests(TestCase):
         self.assertIn('blog-story', post.body_fa)
         self.assertIn('نت‌فلیکس', post.body_fa)
         self.assertIn('۲۷ آگوست', post.body_fa)
+        self.assertIn('۲۲:۳۰', post.body_fa)
         self.assertIn('۶ ستاره', post.body_fa)
+        self.assertIn('۷۹.۹۹', post.body_fa)
+        self.assertNotIn('از قبل لیک شده', post.body_fa)
+        self.assertNotIn('۲۳:۳۰', post.body_fa)
         self.assertIn('/game/ps-gta6', post.body_fa)
         self.assertIn('/guides/gta-6', post.body_fa)
         self.assertIn('blog-faq', post.body_fa)
-        self.assertIn('blog-media/gta6-netflix-cover', post.cover_image)
+        self.assertIn('gta6-netflix-cover', post.cover_image)
         self.assertEqual(post.related_game_id, 'ps-gta6')
         self.assertTrue(post.is_indexable)
 

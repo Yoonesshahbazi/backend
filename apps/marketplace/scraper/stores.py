@@ -10,7 +10,13 @@ from .capacity import parse_capacity, parse_capacity_from_title
 from .constants import MAX_PRICE, MIN_PRICE
 from .http import fetch_json, fetch_text
 from .throttle import polite_pause
-from .matching import REJECT_TITLE, decode_html, is_legal_account_title, strip_tags
+from .matching import (
+    REJECT_TITLE,
+    console_mismatch,
+    decode_html,
+    is_legal_account_title,
+    strip_tags,
+)
 
 STORE_CONFIG = {
     'halagame': {
@@ -25,7 +31,7 @@ STORE_CONFIG = {
     },
     'yungcenter': {
         'api': 'https://yungcenter.com/wp-json/wp/v2/product',
-        'store_api': None,
+        'store_api': 'https://yungcenter.com/wp-json/wc/store/v1/products',
         'origin': 'https://yungcenter.com',
     },
     'nakhlmarket': {
@@ -67,6 +73,11 @@ STORE_CONFIG = {
         'api': 'https://vg-store.ir/wp-json/wp/v2/product',
         'store_api': 'https://vg-store.ir/wp-json/wc/store/v1/products',
         'origin': 'https://vg-store.ir',
+    },
+    'gameplayiran': {
+        'api': 'https://game-play-iran.com/wp-json/wp/v2/product',
+        'store_api': 'https://game-play-iran.com/wp-json/wc/store/v1/products',
+        'origin': 'https://game-play-iran.com',
     },
 }
 
@@ -328,6 +339,7 @@ def enrich_via_store_api(
     cfg: dict | None = None,
     *,
     product_title: str = '',
+    game=None,
 ) -> list[dict]:
     """Resolve capacity+price from WooCommerce Store API variations."""
     if cfg is None:
@@ -354,7 +366,11 @@ def enrich_via_store_api(
             attr_val = ' '.join(
                 str(a.get('value', '')) for a in (v.get('attributes') or [])
             )
-            if RENTAL_ATTR.search(attr_val) or REJECT_TITLE.search(attr_val):
+            if RENTAL_ATTR.search(attr_val):
+                continue
+            if game is not None and console_mismatch(
+                game, api_title, extra=attr_val
+            ):
                 continue
             # Capacity last: only after stock + price are known.
             price = int(detail.get('prices', {}).get('price') or 0)
@@ -423,7 +439,10 @@ def collect_capacity_offers(
             or (v.get('is_in_stock') is None and v.get('is_purchasable') is not False)
         )
         attrs = ' '.join(str(x) for x in (v.get('attributes') or {}).values())
-        if RENTAL_ATTR.search(attrs) or REJECT_TITLE.search(attrs):
+        # Rental-only rows (اجاره ۱۰ روزه). Do not run REJECT_TITLE here:
+        # HalaGame puts «کنسول PS5» on every capacity attr; that is the
+        # platform, not a console-hardware SKU.
+        if RENTAL_ATTR.search(attrs):
             continue
         # Price before capacity (skip unsellable / unpriced rows first).
         price = int(v.get('display_price') or v.get('price') or 0)

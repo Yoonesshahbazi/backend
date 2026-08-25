@@ -59,11 +59,13 @@ def enrich_destination_url(url: str, token: uuid.UUID | str) -> str:
 
 
 def public_go_url(token: uuid.UUID | str) -> str:
-    origin = (getattr(settings, 'PUBLIC_API_ORIGIN', '') or '').rstrip('/')
     path = f'/go/{token}/'
-    if origin:
-        return f'{origin}{path}'
-    return path
+    # Browsers in-region often cannot complete TLS to the Arvan API hostname.
+    # Vercel already rewrites https://coremega.ir/go/... to the API.
+    if getattr(settings, 'DEBUG', False):
+        return path
+    origin = (getattr(settings, 'PUBLIC_SITE_ORIGIN', '') or 'https://coremega.ir').rstrip('/')
+    return f'{origin}{path}'
 
 
 class OutboundClickCreateView(views.APIView):

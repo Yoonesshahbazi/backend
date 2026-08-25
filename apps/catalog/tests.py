@@ -43,5 +43,5 @@ class CatalogPublicAccessTests(TestCase):
         self.assertEqual(row.get('kind'), 'campaign')
         self.assertEqual(row.get('label'), 'جی‌تی‌ای')
         self.assertEqual(
-            row.get('linkUrl') or row.get('link_url'), '/blog/gheymat-account-gta-6'
+            row.get('linkUrl') or row.get('link_url'), '/guides/gta-6'
         )

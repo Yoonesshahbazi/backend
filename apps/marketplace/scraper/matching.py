@@ -52,7 +52,9 @@ REJECT_TITLE = re.compile(
     r'بلوری|blu-?ray|bluray|'
     r'گیفت\s*کارت|gift\s*card|کد\s*بازی|cd\s*key|steam\s*key|'
     r'کیس\s*بازی|game\s*case|آرت\s*بوک|art\s*book|'
-    r'ساوندترک|soundtrack|\bost\b',
+    r'ساوندترک|soundtrack|\bost\b|'
+    # News / wiki pages that spam «اکانت قانونی» in the title
+    r'رازها\s*و\s*حقایق|حقایق\s*کشف',
     re.I,
 )
 
@@ -170,7 +172,12 @@ _XB_FAMILY = frozenset(
 )
 
 GAME_ALIASES: dict[str, list[str]] = {
-    'ps-gta6': ['GTA VI', 'Grand Theft Auto VI'],
+    'ps-gta6': [
+        'GTA 6',
+        'GTA VI',
+        'Grand Theft Auto VI',
+        'Grand Theft Auto 6',
+    ],
     'ps-spiderman2': ['Spider-Man 2', 'Spider Man 2'],
     'ps-mk1-definitive': ['Mortal Kombat 1'],
     'ps-doom-dark-ages': ['Doom The Dark Ages', 'Doom: The Dark Ages'],
@@ -214,9 +221,15 @@ def strip_tags(html_str: str = '') -> str:
     return re.sub(r'\s+', ' ', decode_html(re.sub(r'<[^>]+>', ' ', html_str))).strip()
 
 
+# Strip before NFKD: TRADE MARK SIGN (™) otherwise becomes "tm" and
+# "EA SPORTS FC™ 27" fails the FC-year regex (fc_year_missing).
+_TRADEMARK_MARKS = re.compile(r'[™®©℠]')
+
+
 def normalize(s: str = '') -> str:
     """Fold titles for matching: case, digits, and Latin diacritics (Yōtei=Yotei)."""
     s = decode_html(s).lower().translate(_PERSIAN_DIGITS)
+    s = _TRADEMARK_MARKS.sub(' ', s)
     s = unicodedata.normalize('NFKD', s)
     s = ''.join(ch for ch in s if not unicodedata.combining(ch))
     s = re.sub(r"['’:]", ' ', s)
@@ -302,13 +315,16 @@ def extract_console_signals(title: str) -> set[str]:
     return found
 
 
-def console_mismatch(game, title: str) -> str | None:
+def console_mismatch(game, title: str, extra: str = '') -> str | None:
     """
     Hard reject when the product title explicitly names the wrong console family
     or generation (PS4-only listing for a PS5-only catalog game, Xbox for PS, …).
     No console cue → None (do not invent / do not reject).
+
+    `extra` is variation/attribute text (e.g. ظرفیت-1-ps5-اختصاصی) so a
+    title without a console still cannot bind a PS5 SKU onto an Xbox game.
     """
-    signals = extract_console_signals(title)
+    signals = extract_console_signals(f'{title} {extra}'.strip())
     if not signals:
         return None
 
@@ -581,6 +597,57 @@ def version_mismatch(game_title: str, product_title: str) -> str | None:
     return None
 
 
+def _score_tokens_for(source: str) -> list[str]:
+    """Tokens used for product↔game coverage, including short sequel digits."""
+    skip = {'the', 'and', 'for', 'اکانت', 'قانونی', 'خرید', 'بازی', 'game'}
+    toks: list[str] = []
+    for t in normalize(source).split(' '):
+        if not t or t in skip:
+            continue
+        if len(t) > 1 or (t.isdigit() and len(t) <= 2):
+            toks.append(t)
+    return toks
+
+
+def _token_in_normalized_title(token: str, n_title: str, compact_title: str) -> bool:
+    bounded = rf'(?<![a-z0-9]){re.escape(token)}(?![a-z0-9])'
+    if len(token) <= 2 or token.isdigit():
+        if re.search(bounded, n_title):
+            return True
+    elif token in n_title or token.replace(' ', '') in compact_title:
+        return True
+    roman = _ROMAN.get(token)
+    if roman and re.search(rf'(?<![a-z0-9]){re.escape(roman)}(?![a-z0-9])', n_title):
+        return True
+    if token.isdigit():
+        want = token.lstrip('0') or '0'
+        for rom, num in _ROMAN.items():
+            if num == want and re.search(
+                rf'(?<![a-z0-9]){re.escape(rom)}(?![a-z0-9])', n_title
+            ):
+                return True
+    return False
+
+
+def _best_alias_coverage(n_title: str, compact_title: str, game) -> tuple[float, int]:
+    """Best token coverage across catalog title and GAME_ALIASES (GTA 6 ≡ VI)."""
+    sources = [game.title, *GAME_ALIASES.get(getattr(game, 'id', '') or '', [])]
+    best_cov = 0.0
+    best_matched = 0
+    for src in sources:
+        toks = _score_tokens_for(src)
+        if not toks:
+            continue
+        matched = sum(
+            1 for t in toks if _token_in_normalized_title(t, n_title, compact_title)
+        )
+        cov = matched / len(toks)
+        if cov > best_cov or (cov == best_cov and matched > best_matched):
+            best_cov = cov
+            best_matched = matched
+    return best_cov, best_matched
+
+
 def score_product(product: dict[str, Any], game) -> dict[str, Any]:
     title_obj = product.get('title') or {}
     if isinstance(title_obj, dict):
@@ -589,17 +656,9 @@ def score_product(product: dict[str, Any], game) -> dict[str, Any]:
         raw_title = title_obj or product.get('name') or ''
     title = strip_tags(raw_title)
     n_title = normalize(title)
-    tokens = significant_tokens(game.title)
-    # For scoring, include franchise words even if in STOP_WORDS for coverage
-    score_tokens = [
-        t
-        for t in normalize(game.title).split(' ')
-        if len(t) > 1
-        and t not in {'the', 'and', 'for', 'اکانت', 'قانونی', 'خرید', 'بازی', 'game'}
-    ]
-    if not score_tokens:
-        score_tokens = tokens
-    if not score_tokens:
+    compact_title = n_title.replace(' ', '')
+    coverage, matched = _best_alias_coverage(n_title, compact_title, game)
+    if not _score_tokens_for(game.title) and coverage <= 0:
         return {
             'score': -999,
             'title': title,
@@ -609,9 +668,6 @@ def score_product(product: dict[str, Any], game) -> dict[str, Any]:
         }
 
     legal = is_legal_account_title(title)
-    compact_title = n_title.replace(' ', '')
-    matched = sum(1 for t in score_tokens if t in n_title or t.replace(' ', '') in compact_title)
-    coverage = matched / max(len(score_tokens), 1)
     score = matched * 4
 
     if coverage < 0.6:

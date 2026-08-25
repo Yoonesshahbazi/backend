@@ -106,13 +106,20 @@ def is_ephemeral_media_url(url: str) -> bool:
 
 # Served by the storefront (Vercel), not the API — never prefix PUBLIC_API_ORIGIN.
 SITE_STATIC_PREFIXES = ('/covers/', '/banners/', '/stores/')
+_BROWSER_DEAD_MEDIA_HOST = ('arvanstorage.ir', 'arvancaas.ir')
+
+
+def _browser_dead_media_host(host: str) -> bool:
+    h = (host or '').lower()
+    return any(h.endswith(dead) or f'.{dead}' in h or dead in h for dead in _BROWSER_DEAD_MEDIA_HOST)
 
 
 def public_media_url(path: str, request=None) -> str:
-    """Absolute URL for uploaded media; leave site-static paths relative.
+    """Public media URL for the storefront.
 
-    `/media/...` → API origin (or CDN).
-    `/covers|/banners|/stores/...` → relative (front serves these).
+    `/covers|/banners|/stores/...` stay relative (front static).
+    `/media/...` stays relative so the browser uses Vercel `/media` → S3 proxy.
+    Never send Iranian browsers to Arvan S3 or the API hostname (TLS timeouts).
     """
     if not path:
         return ''
@@ -127,6 +134,9 @@ def public_media_url(path: str, request=None) -> str:
             parsed = urlparse(p)
             if parsed.path.startswith(SITE_STATIC_PREFIXES):
                 return parsed.path
+            if parsed.path.startswith('/media/') and _browser_dead_media_host(parsed.netloc):
+                q = f'?{parsed.query}' if parsed.query else ''
+                return f'{parsed.path}{q}'
         except Exception:
             pass
         return p
@@ -143,17 +153,14 @@ def public_media_url(path: str, request=None) -> str:
     if p.startswith(SITE_STATIC_PREFIXES):
         return p
 
-    cdn = (getattr(settings, 'MEDIA_CDN_URL', '') or '').rstrip('/')
-    if cdn and (p.startswith('/media/') or not p.startswith('/')):
-        rel = p[len('/media/') :] if p.startswith('/media/') else p.lstrip('/')
-        return f'{cdn}/{rel}'
+    if p.startswith('/media/'):
+        cdn = (getattr(settings, 'MEDIA_CDN_URL', '') or '').rstrip('/')
+        if cdn and not _browser_dead_media_host(cdn):
+            rel = p[len('/media/') :]
+            return f'{cdn}/{rel}'
+        # Relative: Vercel (and Partner) rewrite /media to the bucket server-side.
+        return p
 
-    if request is not None and p.startswith('/media/'):
-        return request.build_absolute_uri(p)
-
-    base = (getattr(settings, 'PUBLIC_API_ORIGIN', '') or '').rstrip('/')
-    if base and p.startswith('/media/'):
-        return f'{base}{p}'
     return p
 
 

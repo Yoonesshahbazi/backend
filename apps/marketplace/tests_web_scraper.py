@@ -1,6 +1,8 @@
 """Web store crawler pure helpers (no network)."""
 from __future__ import annotations
 
+import html as html_lib
+import json
 from types import SimpleNamespace
 
 from django.test import SimpleTestCase
@@ -26,6 +28,9 @@ class CapacityParseTests(SimpleTestCase):
         self.assertEqual(parse_capacity('capacity-two'), 2)
         self.assertEqual(parse_capacity('اشتراکی'), 3)
         self.assertIsNone(parse_capacity('اجاره بازی'))
+        self.assertEqual(parse_capacity('ظرفیت-1-ps5-اختصاصی'), 1)
+        self.assertEqual(parse_capacity('ظرفیت-2-ps5'), 2)
+        self.assertEqual(parse_capacity('ظرفیت-3-ps5-اختصاصی'), 3)
 
     def test_capacity_from_title(self):
         self.assertEqual(parse_capacity_from_title('اکانت قانونی ظرفیت دوم'), 2)
@@ -149,6 +154,36 @@ class MatchingHelperTests(SimpleTestCase):
                 'EA Sports FC 25',
                 'اکانت قانونی 25 EA SPORTS FC استاندارد ظرفیت 3',
             )
+        )
+
+    def test_fc_trademark_year_still_matches(self):
+        # GameplayIran: "EA SPORTS FC™ 27" — ™ must not become "tm" and drop year 27
+        title = 'اکانت قانونی ظرفیتی بازی EA SPORTS FC™ 27 Standard Edition'
+        self.assertIsNone(version_mismatch('EA Sports FC 27', title))
+        fc = SimpleNamespace(
+            id='ps-ea-fc-27',
+            title='EA Sports FC 27',
+            console='playstation',
+            platforms=['ps5'],
+        )
+        meta = score_product({'name': title}, fc)
+        self.assertFalse(meta.get('reject_reason'), meta)
+        self.assertGreaterEqual(meta.get('coverage') or 0, 0.65)
+        self.assertGreaterEqual(meta.get('score') or 0, 16)
+
+    def test_variation_ps5_attr_not_bound_to_xbox_game(self):
+        from apps.marketplace.scraper.matching import console_mismatch
+
+        xbox = SimpleNamespace(
+            id='xb-starfield',
+            title='Starfield',
+            console='xbox',
+            platforms=['xbox'],
+        )
+        title = 'اکانت قانونی ظرفیتی بازی Starfield'
+        self.assertIsNone(console_mismatch(xbox, title))
+        self.assertTrue(
+            console_mismatch(xbox, title, extra='ظرفیت-1-ps5-اختصاصی')
         )
 
     def test_battlefield_sequel_mismatch(self):
@@ -501,6 +536,126 @@ class OffersFromPageTests(SimpleTestCase):
         )
         self.assertEqual(found, [])
         self.assertTrue(any('version mismatch' in m for m in self.logs))
+
+    def test_gta6_legal_variations_not_gta_v(self):
+        game = SimpleNamespace(
+            id='ps-gta6',
+            title='Grand Theft Auto VI',
+            console='playstation',
+            platforms=['ps5'],
+        )
+        variations = [
+            {
+                'is_in_stock': True,
+                'display_price': 2_500_000,
+                'attributes': {'attribute_pa_zarfiat': 'ظرفیت-اول'},
+            },
+            {
+                'is_in_stock': True,
+                'display_price': 8_498_000,
+                'attributes': {'attribute_pa_zarfiat': 'ظرفیت-دوم'},
+            },
+            {
+                'is_in_stock': True,
+                'display_price': 3_998_000,
+                'attributes': {'attribute_pa_zarfiat': 'ظرفیت-سوم'},
+            },
+            {
+                'is_in_stock': True,
+                'display_price': 15_300_000,
+                'attributes': {'attribute_pa_zarfiat': 'ظرفیت-کامل'},
+            },
+        ]
+        encoded = html_lib.escape(json.dumps(variations), quote=True)
+        html = (
+            '<html><div class="entry-summary">'
+            '<h1>خرید اکانت قانونی GTA 6 برای ps5</h1>'
+            '<p class="stock in-stock">موجود</p>'
+            f'<form data-product_variations="{encoded}"></form>'
+            '</div></html>'
+        )
+        found = _offers_from_page(
+            game=game,
+            store_id='yungcenter',
+            link='https://yungcenter.com/product/gta-6-ps5/',
+            title='stale',
+            html=html,
+            product=None,
+            cfg=self.cfg,
+            emit=self._emit,
+        )
+        cleaned = clean_offers(found)
+        by_cap = {int(o['capacity']): int(o['price']) for o in cleaned}
+        self.assertEqual(by_cap.get(1), 2_500_000)
+        self.assertEqual(by_cap.get(2), 8_498_000)
+        self.assertEqual(by_cap.get(3), 3_998_000)
+
+        gta_v = (
+            '<html><h1>اکانت قانونی grand theft auto gta v ps4&amp;ps5</h1>'
+            '<p class="stock in-stock">موجود</p>'
+            '<p class="price"><span class="woocommerce-Price-amount">'
+            '1,200,000</span></p></html>'
+        )
+        self.logs.clear()
+        rejected = _offers_from_page(
+            game=game,
+            store_id='yungcenter',
+            link='https://yungcenter.com/product/gta-v/',
+            title='stale',
+            html=gta_v,
+            product=None,
+            cfg=self.cfg,
+            emit=self._emit,
+        )
+        self.assertEqual(rejected, [])
+        self.assertTrue(any('version mismatch' in m for m in self.logs))
+
+    def test_halagame_console_attr_still_yields_capacity(self):
+        # Live HalaGame attrs say «کنسول PS5» + ظرفیت — not a console SKU.
+        game = SimpleNamespace(
+            id='ps-batman-arkham-knight',
+            title='Batman Arkham Knight',
+            console='playstation',
+            platforms=['ps5'],
+        )
+        variations = [
+            {
+                'is_in_stock': True,
+                'is_purchasable': True,
+                'display_price': 333_000,
+                'attributes': {
+                    'attribute_platform': 'کنسول من PS5 هست ظرفیت سوم',
+                },
+            },
+            {
+                'is_in_stock': True,
+                'is_purchasable': True,
+                'display_price': 360_000,
+                'attributes': {
+                    'attribute_platform': 'کنسول PS5 ظرفیت سوم اجاره 10 روزه',
+                },
+            },
+        ]
+        encoded = html_lib.escape(json.dumps(variations), quote=True)
+        html = (
+            '<html><div class="entry-summary">'
+            '<h1>اکانت قانونی Batman Arkham Knight</h1>'
+            '<p class="stock in-stock">موجود</p>'
+            f'<form data-product_variations="{encoded}"></form>'
+            '</div></html>'
+        )
+        found = _offers_from_page(
+            game=game,
+            store_id='halagame',
+            link='https://halagame.ir/product/batman-arkham-collection/',
+            title='stale',
+            html=html,
+            product=None,
+            cfg=self.cfg,
+            emit=self._emit,
+        )
+        by_cap = {int(o['capacity']): int(o['price']) for o in found}
+        self.assertEqual(by_cap, {3: 333_000})
 
 
 class DiscoveryDedupTests(SimpleTestCase):

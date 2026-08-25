@@ -135,6 +135,7 @@ class GameListSerializer(serializers.ModelSerializer):
     def _stock_offers_list(self, obj):
         """In-stock offers, preferring prefetched cache to avoid N+1."""
         kind = self.context.get('store_kind')
+        store_id = self.context.get('store_id') or ''
         cache = getattr(obj, '_prefetched_objects_cache', None)
         if cache is not None and 'offers' in cache:
             offers = list(obj.offers.all())
@@ -144,10 +145,14 @@ class GameListSerializer(serializers.ModelSerializer):
                     for o in offers
                     if getattr(getattr(o, 'store', None), 'store_kind', None) == kind
                 ]
+            if store_id:
+                offers = [o for o in offers if o.store_id == store_id]
             return [o for o in offers if o.in_stock]
         qs = obj.offers.filter(in_stock=True).select_related('store', 'capacity')
         if kind:
             qs = qs.filter(store__store_kind=kind)
+        if store_id:
+            qs = qs.filter(store_id=store_id)
         return list(qs)
 
     def get_available_capacities(self, obj):

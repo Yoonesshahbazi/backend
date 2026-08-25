@@ -28,6 +28,7 @@ STORES = [
         'referral_code': 'coremega',
         'origin_url': 'https://yungcenter.com',
         'api_base_url': 'https://yungcenter.com/wp-json/wp/v2/product',
+        'store_api_url': 'https://yungcenter.com/wp-json/wc/store/v1/products',
     },
     {
         'id': 'halagame',
@@ -172,6 +173,20 @@ STORES = [
         'referral_code': 'coremega',
         'origin_url': 'https://vg-store.ir',
         'api_base_url': 'https://vg-store.ir/wp-json/wp/v2/product',
+    },
+    {
+        'id': 'gameplayiran',
+        'name': 'GameplayIran',
+        'name_fa': 'گیم پلی ایران',
+        'url': 'https://game-play-iran.com/',
+        'logo': '',
+        'crawler_key': 'gameplayiran',
+        'crawler_enabled': True,
+        'referral_param': 'ref',
+        'referral_code': 'coremega',
+        'origin_url': 'https://game-play-iran.com',
+        'api_base_url': 'https://game-play-iran.com/wp-json/wp/v2/product',
+        'store_api_url': 'https://game-play-iran.com/wp-json/wc/store/v1/products',
     },
 ]
 

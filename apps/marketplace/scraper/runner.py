@@ -230,7 +230,7 @@ def _offers_from_page(
         if not (pid and str(pid).isdigit()):
             pid = product_id_from_html(html)
         api_offers = enrich_via_store_api(
-            store_id, pid, cfg=cfg, product_title=page_title
+            store_id, pid, cfg=cfg, product_title=page_title, game=game
         )
         found = [
             {

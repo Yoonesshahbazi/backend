@@ -5,7 +5,12 @@ from django.test import SimpleTestCase, TestCase
 
 from apps.marketplace.scraper.capacity import parse_capacity, parse_capacity_from_title
 from apps.marketplace.scraper.constants import MAX_PRICE, MIN_PRICE
-from apps.marketplace.scraper.matching import is_legal_account_title, score_product
+from apps.marketplace.scraper.matching import (
+    build_queries,
+    is_legal_account_title,
+    score_product,
+)
+from apps.marketplace.scraper.stores import STORE_CONFIG
 from apps.marketplace.scraper.runner import clean_offers
 from apps.marketplace.scraper.store_config import resolve_store_adapter
 from apps.marketplace.models import Store
@@ -15,7 +20,45 @@ class MatchingTests(SimpleTestCase):
     def test_legal_account_title(self):
         self.assertTrue(is_legal_account_title('خرید اکانت قانونی EA FC 25'))
         self.assertFalse(is_legal_account_title('دیسک بازی FC 25'))
-        self.assertFalse(is_legal_account_title('اجاره اکانت قانونی FC 25'))
+        self.assertFalse(
+            is_legal_account_title(
+                'اکانت قانونی بازی GTA VI برای PS5 | تمام رازها و حقایق کشف شده از بازی GTA 6 تا امروز'
+            )
+        )
+
+    def test_gta6_legal_account_not_confused_with_gta_v(self):
+        class Game:
+            id = 'ps-gta6'
+            title = 'Grand Theft Auto VI'
+            console = 'playstation'
+
+        right = {
+            'title': {'rendered': 'خرید اکانت قانونی GTA 6 برای ps5'},
+            'link': 'https://yungcenter.com/product/gta-6-ps5/',
+        }
+        wrong = {
+            'title': {'rendered': 'اکانت قانونی grand theft auto gta v ps4&ps5'},
+            'link': 'https://yungcenter.com/product/gta-v/',
+        }
+        good = score_product(right, Game())
+        bad = score_product(wrong, Game())
+        self.assertTrue(good.get('legal'))
+        self.assertFalse(good.get('reject_reason'))
+        self.assertGreaterEqual(good.get('coverage') or 0, 0.65)
+        self.assertGreaterEqual(good.get('score') or 0, 16)
+        self.assertTrue(bad.get('reject_reason'))
+        queries = build_queries(Game())
+        self.assertTrue(any(q.startswith('GTA 6') for q in queries))
+
+    def test_yungcenter_store_api_enabled(self):
+        cfg = STORE_CONFIG['yungcenter']
+        self.assertTrue(cfg.get('store_api'))
+        self.assertIn('wc/store', cfg['store_api'])
+
+    def test_gameplayiran_store_api_enabled(self):
+        cfg = STORE_CONFIG['gameplayiran']
+        self.assertEqual(cfg['origin'], 'https://game-play-iran.com')
+        self.assertIn('wc/store', cfg['store_api'])
 
     def test_score_product_prefers_legal_match(self):
         class Game:

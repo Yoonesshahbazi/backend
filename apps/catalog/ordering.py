@@ -8,15 +8,17 @@ from django.utils import timezone
 from apps.catalog.models import Game
 
 
-def stock_offer_q(store_kind=None):
-    """Q for in-stock offers, optionally scoped to online|physical stores."""
+def stock_offer_q(store_kind=None, store_id=None):
+    """Q for in-stock offers, optionally scoped to a kind and/or one store."""
     q = Q(offers__in_stock=True)
+    if store_id:
+        q &= Q(offers__store_id=store_id)
     if store_kind:
         q &= Q(offers__store__store_kind=store_kind)
     return q
 
 
-def annotate_catalog_sort(qs=None, store_kind=None):
+def annotate_catalog_sort(qs=None, store_kind=None, store_id=None):
     """
     Sort rules (site & admin):
       1) In-stock games first, out-of-stock after
@@ -25,10 +27,12 @@ def annotate_catalog_sort(qs=None, store_kind=None):
 
     When store_kind is set, stock/min_price only count offers from that kind
     (online vs physical stay separate channels).
+    When store_id is set (store hub), only that store's offers count — so
+    GameplayIran is not sorted/priced by Hajigame.
     """
     if qs is None:
         qs = Game.objects.all()
-    stock_q = stock_offer_q(store_kind)
+    stock_q = stock_offer_q(store_kind, store_id=store_id)
     return qs.annotate(
         stock_count=Count('offers', filter=stock_q),
         min_price=Min('offers__price', filter=stock_q),
@@ -40,8 +44,10 @@ def annotate_catalog_sort(qs=None, store_kind=None):
     )
 
 
-def catalog_ordered(qs=None, store_kind=None):
-    return annotate_catalog_sort(qs, store_kind=store_kind).order_by(
+def catalog_ordered(qs=None, store_kind=None, store_id=None):
+    return annotate_catalog_sort(
+        qs, store_kind=store_kind, store_id=store_id
+    ).order_by(
         'has_stock',
         F('min_price').asc(nulls_last=True),
         'title',

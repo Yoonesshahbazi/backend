@@ -32,19 +32,22 @@ def parse_capacity(raw: str = '') -> int | None:
 
     # nakhl quirky slug: capacity-two = 2, capacity-two-2 = 3
     if re.search(
-        r'capacity-two-2|ظرفیت\s*3|ظرفیت\s*۳|ظرفیت-سوم|ظرفیت سوم|third|capacity[-_ ]?3|'
+        r'capacity-two-2|ظرفیت\s*3|ظرفیت\s*۳|ظرفیت[-_]3|ظرفیت[-_]۳|'
+        r'ظرفیت-سوم|ظرفیت سوم|third|capacity[-_ ]?3|'
         r'ظرفیت\s*سه\b',
         s,
     ):
         return 3
     if re.search(
-        r'capacity-two(?!-)|ظرفیت\s*2|ظرفیت\s*۲|ظرفیت-دوم|ظرفیت دوم|second|capacity[-_ ]?2|'
+        r'capacity-two(?!-)|ظرفیت\s*2|ظرفیت\s*۲|ظرفیت[-_]2|ظرفیت[-_]۲|'
+        r'ظرفیت-دوم|ظرفیت دوم|second|capacity[-_ ]?2|'
         r'ظرفیت\s*دو\b',
         s,
     ):
         return 2
     if re.search(
-        r'capacity-one|ظرفیت\s*1|ظرفیت\s*۱|ظرفیت-اول|ظرفیت اول|first|capacity[-_ ]?1|'
+        r'capacity-one|ظرفیت\s*1|ظرفیت\s*۱|ظرفیت[-_]1|ظرفیت[-_]۱|'
+        r'ظرفیت-اول|ظرفیت اول|first|capacity[-_ ]?1|'
         r'ظرفیت\s*یک\b',
         s,
     ):

@@ -1,6 +1,7 @@
 from rest_framework import generics, permissions, views, response
 from django.db.models import Prefetch, Q
 
+from apps.catalog.hubs import GTA6_PRIMARY_ID, HUB_GAME_IDS
 from apps.catalog.models import Game
 from apps.catalog.ordering import catalog_ordered, popular_hourly_shuffled
 from apps.marketplace.models import Offer, SponsorAd, Store
@@ -24,23 +25,51 @@ def _parse_store_kind(request):
     return None
 
 
-def _prefetch_stock(qs, store_kind=None):
+def _parse_store_id(request):
+    return (
+        request.query_params.get('store')
+        or request.query_params.get('storeId')
+        or ''
+    ).strip()
+
+
+def _prefetch_stock(qs, store_kind=None, store_id=None):
     offer_qs = Offer.objects.filter(in_stock=True).select_related('store', 'capacity')
     if store_kind:
         offer_qs = offer_qs.filter(store__store_kind=store_kind)
+    if store_id:
+        offer_qs = offer_qs.filter(store_id=store_id)
     return qs.prefetch_related(Prefetch('offers', queryset=offer_qs))
+
+
+def _store_in_stock_q(store_id, store_kind=None):
+    q = Q(offers__store_id=store_id, offers__in_stock=True)
+    if store_kind:
+        q &= Q(offers__store__store_kind=store_kind)
+    return q
 
 
 def _games_for_kind(store_kind=None, base_qs=None):
     """
     Kind-scoped catalog: same ordering rules, offer set limited to that store kind.
     When kind is set, only games with at least one offer from that kind are listed
-    so online and physical channels stay fully separate.
+    so online and physical channels stay fully separate — except launch hubs
+    (GTA 6 / FC 27) which stay listable before that channel has offers.
     """
     qs = base_qs if base_qs is not None else Game.objects.all()
     if store_kind:
-        qs = qs.filter(offers__store__store_kind=store_kind).distinct()
+        qs = qs.filter(
+            Q(offers__store__store_kind=store_kind) | Q(id__in=HUB_GAME_IDS)
+        ).distinct()
     return _prefetch_stock(catalog_ordered(qs, store_kind=store_kind), store_kind)
+
+
+def _pin_gta6_buy_path(games, limit):
+    """Keep the legal GTA 6 table visible on home strips even with no online stock."""
+    seq = list(games)
+    pinned = [g for g in seq if g.id == GTA6_PRIMARY_ID]
+    rest = [g for g in seq if g.id != GTA6_PRIMARY_ID]
+    return (pinned + rest)[:limit]
 
 
 class GameListView(generics.ListAPIView):
@@ -51,38 +80,43 @@ class GameListView(generics.ListAPIView):
     def get_serializer_context(self):
         ctx = super().get_serializer_context()
         ctx['store_kind'] = _parse_store_kind(self.request)
+        ctx['store_id'] = _parse_store_id(self.request) or None
         return ctx
 
     def get_queryset(self):
         store_kind = _parse_store_kind(self.request)
         console = self.request.query_params.get('console', 'all')
         label = (self.request.query_params.get('label') or 'all').strip().lower()
-        store_id = (
-            self.request.query_params.get('store')
-            or self.request.query_params.get('storeId')
-            or ''
-        ).strip()
+        store_id = _parse_store_id(self.request)
 
         # Popular: in-stock only + hourly shuffle (not price/catalog order)
         if label == 'popular':
             base = Game.objects.all()
             if console and console != 'all':
                 base = base.filter(console=console)
-            qs = _prefetch_stock(
+            if store_id:
+                base = base.filter(_store_in_stock_q(store_id, store_kind)).distinct()
+                return _prefetch_stock(
+                    catalog_ordered(
+                        base, store_kind=store_kind, store_id=store_id
+                    ),
+                    store_kind,
+                    store_id,
+                )
+            return _prefetch_stock(
                 popular_hourly_shuffled(base, store_kind=store_kind),
                 store_kind,
             )
-            if store_id:
-                store_filter = Q(
-                    offers__store_id=store_id,
-                    offers__in_stock=True,
-                )
-                if store_kind:
-                    store_filter &= Q(offers__store__store_kind=store_kind)
-                qs = qs.filter(store_filter).distinct()
-            return qs
 
-        qs = _games_for_kind(store_kind)
+        if store_id:
+            # Store hub: only this store's stock, prices, and card offers.
+            qs = Game.objects.filter(
+                _store_in_stock_q(store_id, store_kind)
+            ).distinct()
+            qs = catalog_ordered(qs, store_kind=store_kind, store_id=store_id)
+            qs = _prefetch_stock(qs, store_kind, store_id)
+        else:
+            qs = _games_for_kind(store_kind)
 
         if console and console != 'all':
             qs = qs.filter(console=console)
@@ -94,16 +128,6 @@ class GameListView(generics.ListAPIView):
             qs = qs.filter(good_value=True)
         elif label == 'newest':
             qs = qs.filter(newest=True)
-
-        # Games with at least one in-stock offer from this store
-        if store_id:
-            store_filter = Q(
-                offers__store_id=store_id,
-                offers__in_stock=True,
-            )
-            if store_kind:
-                store_filter &= Q(offers__store__store_kind=store_kind)
-            qs = qs.filter(store_filter).distinct()
 
         return qs
 
@@ -128,8 +152,8 @@ class TrendingGamesView(generics.ListAPIView):
         )
 
     def list(self, request, *args, **kwargs):
-        qs = self.filter_queryset(self.get_queryset())[:10]
-        serializer = self.get_serializer(qs, many=True)
+        qs = self.filter_queryset(self.get_queryset())
+        serializer = self.get_serializer(_pin_gta6_buy_path(qs, 10), many=True)
         return response.Response(serializer.data)
 
 
@@ -153,8 +177,8 @@ class FeaturedGamesView(generics.ListAPIView):
         )
 
     def list(self, request, *args, **kwargs):
-        qs = self.filter_queryset(self.get_queryset())[:20]
-        serializer = self.get_serializer(qs, many=True)
+        qs = self.filter_queryset(self.get_queryset())
+        serializer = self.get_serializer(_pin_gta6_buy_path(qs, 20), many=True)
         return response.Response(serializer.data)
 
 
@@ -176,7 +200,9 @@ class GameSearchView(generics.ListAPIView):
         console = (self.request.query_params.get('console') or 'all').strip()
         base = Game.objects.all()
         if store_kind:
-            base = base.filter(offers__store__store_kind=store_kind).distinct()
+            base = base.filter(
+                Q(offers__store__store_kind=store_kind) | Q(id__in=HUB_GAME_IDS)
+            ).distinct()
         if console and console != 'all':
             base = base.filter(console=console)
         if not q:
