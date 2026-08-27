@@ -1,3 +1,4 @@
+from django.http import Http404
 from rest_framework import generics, permissions, views
 from rest_framework.response import Response
 
@@ -50,6 +51,23 @@ class BlogPostDetailView(generics.RetrieveAPIView):
 
     def get_queryset(self):
         return BlogPost.objects.filter(is_published=True).select_related('trusted_site')
+
+    def get_object(self):
+        try:
+            return super().get_object()
+        except Http404:
+            slug = self.kwargs.get('slug')
+            from apps.common.seo_blog_posts import (
+                SEO_PILLAR_POSTS,
+                ensure_seo_blog_posts,
+            )
+
+            if slug and any(item.get('slug') == slug for item in SEO_PILLAR_POSTS):
+                ensure_seo_blog_posts()
+                obj = self.get_queryset().filter(slug=slug).first()
+                if obj is not None:
+                    return obj
+            raise
 
 
 class BlogHomeTeaserView(views.APIView):

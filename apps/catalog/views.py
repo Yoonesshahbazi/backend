@@ -198,11 +198,9 @@ class GameSearchView(generics.ListAPIView):
         q = (self.request.query_params.get('q') or '').strip()
         store_kind = _parse_store_kind(self.request)
         console = (self.request.query_params.get('console') or 'all').strip()
+        # Search the whole catalog (not only games that already have a
+        # channel offer). Stock/price still come from the selected kind.
         base = Game.objects.all()
-        if store_kind:
-            base = base.filter(
-                Q(offers__store__store_kind=store_kind) | Q(id__in=HUB_GAME_IDS)
-            ).distinct()
         if console and console != 'all':
             base = base.filter(console=console)
         if not q:
@@ -243,10 +241,10 @@ class BannerListView(views.APIView):
     permission_classes = [permissions.AllowAny]
 
     def get(self, request):
-        from apps.catalog.campaign_banners import HOME_CAMPAIGN_BANNERS
+        from apps.catalog.campaign_banners import live_home_campaign_banners
         from apps.marketplace.services_sponsor import live_sponsor_ads_qs
 
-        campaigns = BannerSerializer(HOME_CAMPAIGN_BANNERS, many=True).data
+        campaigns = BannerSerializer(live_home_campaign_banners(), many=True).data
         ads = live_sponsor_ads_qs()
         if ads.exists():
             return response.Response(

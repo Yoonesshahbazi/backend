@@ -76,7 +76,7 @@ class SeoBlogPostsTests(TestCase):
         self.assertIn('۷۹.۹۹', post.body_fa)
         self.assertIn('۹۹.۹۹', post.body_fa)
         self.assertIn('نسخه PC همزمان نمی‌آید', post.body_fa)
-        self.assertIn('/guides/gta-6', post.body_fa)
+        self.assertIn('/landing/gta6', post.body_fa)
         self.assertIn('Vintage Vice City Pack', post.body_fa)
         summary_at = post.body_fa.index('خلاصهٔ ماجرا')
         art_at = post.body_fa.index('gta6-collage')
@@ -111,9 +111,9 @@ class SeoBlogPostsTests(TestCase):
         self.assertEqual(
             list(SEO_GUIDE_PRIORITY_SLUGS[:3]),
             [
-                'gta-6-netflix-extended-look-27-mordad',
+                'khabar-gta-6-gameplay-netflix',
+                'khabar-gta-6-netflix-pasfarda',
                 'gheymat-account-fc-27',
-                'gheymat-account-black-ops-7',
             ],
         )
         # Hashed media covers (bare .webp filenames 404 on the API media store).
@@ -156,7 +156,7 @@ class SeoBlogPostsTests(TestCase):
         self.assertIn('9th Brigade Engineer Battalion', post.body_fa)
         self.assertIn('Fort Stewart', post.body_fa)
         self.assertIn('taskandpurpose.com', post.body_fa)
-        self.assertIn('/guides/gta-6', post.body_fa)
+        self.assertIn('/landing/gta6', post.body_fa)
         self.assertIn('/blog/gheymat-account-gta-6', post.body_fa)
         self.assertIn('/game/ps-gta6', post.body_fa)
         self.assertIn('blog-faq', post.body_fa)
@@ -170,8 +170,57 @@ class SeoBlogPostsTests(TestCase):
         campaign = BlogPost.objects.get(slug='gheymat-account-gta-6')
         self.assertIn('/blog/khabar-gta-6-merkhasi-artesh-amerika', campaign.body_fa)
         self.assertIn('/blog/khabar-gta-6-cyberleek-lik-rockstar', campaign.body_fa)
+        self.assertIn('/blog/khabar-gta-6-gameplay-netflix', campaign.body_fa)
         self.assertIn('/blog/khabar-gta-6-netflix-pasfarda', campaign.body_fa)
+        self.assertIn('/blog/khabar-gta-6-netflix-saat-iran', campaign.body_fa)
         self.assertNotIn('/blog/khabar-gta-6-cyberleek-lik-rakstar', campaign.body_fa)
+
+    def test_gta6_gameplay_netflix_breakdown_has_systems_and_links(self):
+        ensure_seo_blog_posts()
+        post = BlogPost.objects.get(slug='khabar-gta-6-gameplay-netflix')
+        self.assertGreaterEqual(len(post.title_fa), 40)
+        self.assertLessEqual(len(post.title_fa), 60)
+        self.assertIn('هشت سیستم', post.title_fa)
+        self.assertIn('blog-story', post.body_fa)
+        self.assertIn('blog-story-punch', post.body_fa)
+        self.assertIn('blog-faq', post.body_fa)
+        self.assertIn('دو قهرمان به‌عنوان یک واحد', post.body_fa)
+        self.assertIn('تعامل با دنیا', post.body_fa)
+        self.assertIn('پلیس و سیستم Wanted', post.body_fa)
+        self.assertIn('دزدی ماشین', post.body_fa)
+        self.assertIn('مبارزه و سیستم Focus', post.body_fa)
+        self.assertIn('Criminal Profile', post.body_fa)
+        self.assertIn('فعالیت‌های فرعی', post.body_fa)
+        self.assertIn('داستان و جهان داخل فوتیج', post.body_fa)
+        self.assertIn('Waink', post.body_fa)
+        self.assertIn('Boobie Ike', post.body_fa)
+        self.assertIn('Brian Heder', post.body_fa)
+        self.assertIn('Raul', post.body_fa)
+        self.assertIn('Andres de Leon', post.body_fa)
+        self.assertIn('۲۶ دقیقه', post.body_fa)
+        self.assertIn('PS5', post.body_fa)
+        self.assertIn('۱۹ نوامبر', post.body_fa)
+        self.assertIn('/game/ps-gta6', post.body_fa)
+        self.assertIn('/landing/gta6', post.body_fa)
+        self.assertIn('/blog/khabar-gta-6-netflix-pasfarda', post.body_fa)
+        self.assertIn('/blog/khabar-gta-6-netflix-saat-iran', post.body_fa)
+        self.assertIn('راب نلسون', post.body_fa)
+        self.assertIn('IGN', post.body_fa)
+        self.assertIn('gta6-netflix-cover', post.cover_image)
+        self.assertEqual(post.related_game_id, 'ps-gta6')
+        self.assertTrue(post.is_indexable)
+        self.assertNotIn('سایبرلیک', post.title_fa)
+        self.assertNotIn('سایبرلیک', post.excerpt_fa)
+        self.assertNotIn('سایبرلیک', post.body_fa)
+        self.assertNotIn('cyberleek', post.body_fa.lower())
+        self.assertNotIn('کلیپ لیک', post.body_fa)
+        self.assertNotIn('فایل لیک', post.body_fa)
+        self.assertNotIn('خاطرنشان', post.body_fa)
+        self.assertNotIn('طبق گزارش', post.body_fa)
+        pasfarda = BlogPost.objects.get(slug='khabar-gta-6-netflix-pasfarda')
+        saat = BlogPost.objects.get(slug='khabar-gta-6-netflix-saat-iran')
+        self.assertIn('/blog/khabar-gta-6-gameplay-netflix', pasfarda.body_fa)
+        self.assertIn('/blog/khabar-gta-6-gameplay-netflix', saat.body_fa)
 
     def test_gta6_netflix_pasfarda_is_the_live_countdown_story(self):
         ensure_seo_blog_posts()
@@ -183,17 +232,16 @@ class SeoBlogPostsTests(TestCase):
         self.assertIn('۲۷ اوت', post.body_fa)
         self.assertIn('لیک کنسلش نکرد', post.title_fa)
         self.assertIn('gta6-netflix-cover', post.cover_image)
-        self.assertIn('/guides/gta-6', post.body_fa)
+        self.assertIn('/landing/gta6', post.body_fa)
         self.assertIn('/game/ps-gta6', post.body_fa)
         self.assertIn('/blog/khabar-gta-6-cyberleek-lik-rockstar', post.body_fa)
+        self.assertIn('/blog/khabar-gta-6-netflix-saat-iran', post.body_fa)
+        self.assertIn('۲۶ دقیقه', post.body_fa)
         self.assertIn('blog-faq', post.body_fa)
         self.assertEqual(post.related_game_id, 'ps-gta6')
         self.assertTrue(post.is_indexable)
         self.assertNotIn('۲۳:۳۰', post.body_fa)
-        netflix = BlogPost.objects.get(slug='gta-6-netflix-extended-look-27-mordad')
-        self.assertIn('۲۲:۳۰', netflix.body_fa)
-        self.assertIn('۴:۳۰ بامداد ۲۸ اوت', netflix.body_fa)
-        self.assertNotIn('۲۳:۳۰', netflix.body_fa)
+        self.assertNotIn('/blog/gta-6-netflix-extended-look-27-mordad', post.body_fa)
 
     def test_hot_pillars_mention_august_2026_facts(self):
         ensure_seo_blog_posts()
@@ -229,7 +277,7 @@ class SeoBlogPostsTests(TestCase):
         self.assertIn('Take-Two', post.body_fa)
         self.assertIn('مایکروسافت', post.body_fa)
         self.assertIn('دیسکورد', post.body_fa)
-        self.assertIn('/guides/gta-6', post.body_fa)
+        self.assertIn('/landing/gta6', post.body_fa)
         self.assertIn('/blog/gheymat-account-gta-6', post.body_fa)
         self.assertIn('/game/ps-gta6', post.body_fa)
         self.assertIn('blog-faq', post.body_fa)
@@ -237,9 +285,8 @@ class SeoBlogPostsTests(TestCase):
         self.assertTrue(post.is_indexable)
         self.assertNotIn('stolen content', post.body_fa.lower())
         self.assertNotIn('viral', post.body_fa.lower())
-        netflix = BlogPost.objects.get(slug='gta-6-netflix-extended-look-27-mordad')
-        self.assertIn('/blog/khabar-gta-6-cyberleek-lik-rockstar', netflix.body_fa)
-        self.assertNotIn('/blog/khabar-gta-6-cyberleek-lik-rakstar', netflix.body_fa)
+        self.assertIn('/blog/khabar-gta-6-netflix-pasfarda', post.body_fa)
+        self.assertNotIn('/blog/gta-6-netflix-extended-look-27-mordad', post.body_fa)
 
     def test_crawled_lucia_story_is_adopted_and_rewritten_clearly(self):
         slug = 'gta-6-cyberleek-d135a052'
@@ -260,7 +307,7 @@ class SeoBlogPostsTests(TestCase):
         self.assertIn('Return to Lucia', post.body_fa)
         self.assertIn('چه چیزی هنوز ثابت نشده؟', post.body_fa)
         self.assertIn('دسترسی به نسخه کامل GTA 6 هنوز فقط یک ادعاست', post.body_fa)
-        self.assertIn('/guides/gta-6', post.body_fa)
+        self.assertIn('/landing/gta6', post.body_fa)
         self.assertIn('/game/ps-gta6', post.body_fa)
         self.assertIn('blog-faq', post.body_fa)
         self.assertIn(
@@ -279,6 +326,156 @@ class SeoBlogPostsTests(TestCase):
             post.body_fa,
         )
         self.assertEqual(BlogPost.objects.filter(slug=slug).count(), 1)
+
+    def test_crawled_night_chase_leak_is_adopted_and_rewritten(self):
+        old_slug = 'gta-6-60b32619'
+        crawled = BlogPost.objects.create(
+            slug=old_slug,
+            source_url='https://www.gamesradar.com/old-machine-translation/',
+            title_fa='درز جدید GTA 6 برای تعقیب و گریز پلیسی بی‌نظم شبانه',
+            excerpt_fa='ترجمه ماشینی ناقص',
+            body_fa='<p>در این خبر کاربران می‌توانند مشاهده کنند. صحنه پس از اعتبارسنجی MCU.</p>',
+            is_published=True,
+        )
+
+        ensure_seo_blog_posts()
+
+        self.assertFalse(BlogPost.objects.filter(slug=old_slug).exists())
+        post = BlogPost.objects.get(pk=crawled.pk)
+        self.assertEqual(post.slug, 'khabar-gta-6-lucia-katesin')
+        self.assertEqual(
+            post.source_url,
+            f'{ORIGINAL_SOURCE_PREFIX}khabar-gta-6-lucia-katesin',
+        )
+        self.assertTrue(post.is_indexable)
+        self.assertEqual(post.title_fa, 'لیک شبانه GTA 6؛ تعقیب پلیس و کات‌سین Lucia')
+        self.assertLessEqual(len(post.title_fa), 60)
+        self.assertIn('blog-story-punch', post.body_fa)
+        self.assertIn('Cyberleek', post.body_fa)
+        self.assertIn('Lucia', post.body_fa)
+        self.assertIn('۱۹ نوامبر', post.body_fa)
+        self.assertIn('/landing/gta6', post.body_fa)
+        self.assertIn('/game/ps-gta6', post.body_fa)
+        self.assertIn('/blog/khabar-gta-6-cyberleek-lik-rockstar', post.body_fa)
+        self.assertIn('/blog/khabar-gta-6-netflix-pasfarda', post.body_fa)
+        self.assertIn('blog-faq', post.body_fa)
+        self.assertIn('لینک فایل لیک این‌جا نمی‌ذاریم', post.body_fa)
+        self.assertNotIn('اعتبارسنجی', post.body_fa)
+        self.assertNotIn('MCU', post.body_fa)
+        self.assertNotIn('The Last of Us', post.body_fa)
+        self.assertNotIn('Naughty Dog', post.body_fa)
+        self.assertNotIn('خاطرنشان', post.body_fa)
+        self.assertNotIn('طبق گزارش', post.body_fa)
+        self.assertIn('/blog/khabar-gta-6-taaviz-lucia-jason', post.body_fa)
+        self.assertEqual(BlogPost.objects.filter(slug='khabar-gta-6-lucia-katesin').count(), 1)
+
+    def test_crawled_protagonist_switch_is_adopted_and_rewritten(self):
+        old_slug = 'gta-6-d327e1b8'
+        crawled = BlogPost.objects.create(
+            slug=old_slug,
+            source_url='https://www.gamespot.com/articles/how-switching-between-gta-6s-two-protagonists-works/',
+            title_fa='نحوه جابجایی بین دو شخصیت اصلی GTA 6',
+            excerpt_fa='علیرغم نشت‌های «دلخراش» الان Rockstar Games را رنج می‌دهد',
+            body_fa='<p>علیرغم نشت‌های «دلخراش». غوطه ور شوند. در این خبر کاربران می‌توانند مشاهده کنند.</p>',
+            is_published=True,
+        )
+
+        ensure_seo_blog_posts()
+
+        self.assertFalse(BlogPost.objects.filter(slug=old_slug).exists())
+        post = BlogPost.objects.get(pk=crawled.pk)
+        self.assertEqual(post.slug, 'khabar-gta-6-taaviz-lucia-jason')
+        self.assertEqual(
+            post.source_url,
+            f'{ORIGINAL_SOURCE_PREFIX}khabar-gta-6-taaviz-lucia-jason',
+        )
+        self.assertTrue(post.is_indexable)
+        self.assertEqual(
+            post.title_fa,
+            'تعویض Lucia و Jason وسط تعقیب GTA 6 چطوره؟',
+        )
+        self.assertGreaterEqual(len(post.title_fa), 40)
+        self.assertLessEqual(len(post.title_fa), 60)
+        self.assertIn('blog-story-punch', post.body_fa)
+        self.assertIn('گیم‌اسپات', post.body_fa)
+        self.assertIn('گیم‌اسپات', post.excerpt_fa)
+        self.assertNotIn('GameSpot', post.body_fa)
+        self.assertNotIn('GameSpot', post.excerpt_fa)
+        self.assertIn('Dazed', post.body_fa)
+        self.assertIn('Lucia', post.body_fa)
+        self.assertIn('Jason', post.body_fa)
+        self.assertIn('۱۹ نوامبر', post.body_fa)
+        self.assertIn('/landing/gta6', post.body_fa)
+        self.assertIn('انتشار جی‌تی‌ای ۶', post.body_fa)
+        self.assertIn('/game/ps-gta6', post.body_fa)
+        self.assertIn('لئوندیا', post.body_fa)
+        self.assertNotIn('Leonida', post.body_fa)
+        self.assertNotIn('لیک‌ها جدا هستند', post.body_fa)
+        self.assertIn('این مصاحبه است، لیک نیست', post.body_fa)
+        self.assertIn('/blog/khabar-gta-6-lucia-katesin', post.body_fa)
+        self.assertIn('gta-6-lucia-jason-bar', post.cover_image)
+        self.assertIn('blog-faq', post.body_fa)
+        self.assertIn('لینک فایل لیک این‌جا نمی‌ذاریم', post.body_fa)
+        self.assertNotIn('دلخراش', post.body_fa)
+        self.assertNotIn('غوطه ور', post.body_fa)
+        self.assertNotIn('خاطرنشان', post.body_fa)
+        self.assertNotIn('طبق گزارش', post.body_fa)
+        self.assertEqual(
+            BlogPost.objects.filter(slug='khabar-gta-6-taaviz-lucia-jason').count(),
+            1,
+        )
+
+    def test_crawled_netflix_watch_guide_is_adopted_and_rewritten(self):
+        old_slug = 'gta-6-8ad08b98'
+        crawled = BlogPost.objects.create(
+            slug=old_slug,
+            source_url='https://www.gamesradar.com/how-to-watch-the-gta-6-extended-look-netflix/',
+            title_fa='چگونه ظاهر توسعه یافته GTA 6 را تماشا کنیم',
+            excerpt_fa='۶ بعد از ظهر PT، ۹ بعد از ظهر به وقت شرقی',
+            body_fa=(
+                '<p>۶ بعد از ظهر PT، ۹ بعد از ظهر به وقت شرقی، '
+                '۲ بامداد BST، ۳ بامداد CEST. ظاهر توسعه یافته را مشاهده کنید.</p>'
+            ),
+            is_published=True,
+        )
+
+        ensure_seo_blog_posts()
+
+        self.assertFalse(BlogPost.objects.filter(slug=old_slug).exists())
+        post = BlogPost.objects.get(pk=crawled.pk)
+        self.assertEqual(post.slug, 'khabar-gta-6-netflix-saat-iran')
+        self.assertEqual(
+            post.source_url,
+            f'{ORIGINAL_SOURCE_PREFIX}khabar-gta-6-netflix-saat-iran',
+        )
+        self.assertTrue(post.is_indexable)
+        self.assertEqual(
+            post.title_fa,
+            'نگاه تمدیدشده GTA 6؛ یوتیوب ۴:۳۰ بامداد ایران',
+        )
+        self.assertGreaterEqual(len(post.title_fa), 40)
+        self.assertLessEqual(len(post.title_fa), 60)
+        self.assertIn('blog-story-punch', post.body_fa)
+        self.assertIn('۴:۳۰', post.body_fa)
+        self.assertIn('۲۲:۳۰', post.body_fa)
+        self.assertIn('۲۶ دقیقه', post.body_fa)
+        self.assertIn('نگاه تمدیدشده', post.body_fa)
+        self.assertIn('/blog/khabar-gta-6-netflix-pasfarda', post.body_fa)
+        self.assertIn('/landing/gta6', post.body_fa)
+        self.assertIn('/game/ps-gta6', post.body_fa)
+        self.assertIn('gta6-netflix-live-breakdown', post.cover_image)
+        self.assertIn('blog-faq', post.body_fa)
+        self.assertNotIn('ظاهر توسعه یافته', post.body_fa)
+        self.assertNotIn('ظاهر توسعه یافته', post.title_fa)
+        self.assertNotIn(' BST', post.body_fa)
+        self.assertNotIn('CEST', post.body_fa)
+        self.assertNotIn('بعد از ظهر PT', post.body_fa)
+        self.assertNotIn('به وقت شرقی', post.body_fa)
+        self.assertNotIn('خاطرنشان', post.body_fa)
+        self.assertEqual(
+            BlogPost.objects.filter(slug='khabar-gta-6-netflix-saat-iran').count(),
+            1,
+        )
 
     def test_cyberleek_slug_renames_rakstar_typo(self):
         old = BlogPost.objects.create(
@@ -304,23 +501,33 @@ class SeoBlogPostsTests(TestCase):
         if published_at:
             self.assertEqual(post.published_at, published_at)
 
-    def test_gta6_netflix_extended_look_has_key_content(self):
+    def test_gta6_netflix_canonical_is_pasfarda_and_old_slug_unpublishes(self):
+        BlogPost.objects.create(
+            slug='gta-6-netflix-extended-look-27-mordad',
+            source_url=f'{ORIGINAL_SOURCE_PREFIX}gta-6-netflix-extended-look-27-mordad',
+            title_fa='قدیمی نت‌فلیکس',
+            excerpt_fa='x',
+            body_fa='y',
+            is_published=True,
+            is_indexable=True,
+        )
         ensure_seo_blog_posts()
-        post = BlogPost.objects.get(slug='gta-6-netflix-extended-look-27-mordad')
+        post = BlogPost.objects.get(slug='khabar-gta-6-netflix-pasfarda')
         self.assertIn('blog-story', post.body_fa)
         self.assertIn('نت‌فلیکس', post.body_fa)
-        self.assertIn('۲۷ آگوست', post.body_fa)
         self.assertIn('۲۲:۳۰', post.body_fa)
-        self.assertIn('۶ ستاره', post.body_fa)
-        self.assertIn('۷۹.۹۹', post.body_fa)
-        self.assertNotIn('از قبل لیک شده', post.body_fa)
-        self.assertNotIn('۲۳:۳۰', post.body_fa)
+        self.assertIn('۷۹.۹۹', BlogPost.objects.get(slug='gheymat-account-gta-6').body_fa)
         self.assertIn('/game/ps-gta6', post.body_fa)
-        self.assertIn('/guides/gta-6', post.body_fa)
+        self.assertIn('/landing/gta6', post.body_fa)
         self.assertIn('blog-faq', post.body_fa)
         self.assertIn('gta6-netflix-cover', post.cover_image)
         self.assertEqual(post.related_game_id, 'ps-gta6')
         self.assertTrue(post.is_indexable)
+        self.assertTrue(post.is_published)
+        old = BlogPost.objects.get(
+            source_url=f'{ORIGINAL_SOURCE_PREFIX}gta-6-netflix-extended-look-27-mordad'
+        )
+        self.assertFalse(old.is_published)
 
     def test_home_teaser_excludes_original_pillars(self):
         ensure_seo_blog_posts()
@@ -339,3 +546,14 @@ class SeoBlogPostsTests(TestCase):
         self.assertIn('news-sample', slugs)
         for item in SEO_PILLAR_POSTS:
             self.assertNotIn(item['slug'], slugs)
+
+    def test_missing_seo_slug_seeds_on_detail(self):
+        slug = 'khabar-gta-6-gameplay-netflix'
+        self.assertFalse(BlogPost.objects.filter(slug=slug).exists())
+        res = self.client.get(reverse('blog-detail', kwargs={'slug': slug}))
+        self.assertEqual(res.status_code, 200)
+        payload = res.json()
+        self.assertEqual(payload['slug'], slug)
+        title = payload.get('titleFa') or payload.get('title_fa') or ''
+        self.assertIn('هشت سیستم', title)
+        self.assertTrue(BlogPost.objects.filter(slug=slug, is_published=True).exists())
