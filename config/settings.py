@@ -157,6 +157,8 @@ PUBLIC_API_ORIGIN = os.environ.get(
 # Browser-facing site (Vercel). /go and /media must use this, not PUBLIC_API_ORIGIN —
 # in-region TLS to *.arvancaas.ir / Arvan S3 often times out.
 PUBLIC_SITE_ORIGIN = os.environ.get('PUBLIC_SITE_ORIGIN', 'https://coremega.ir').rstrip('/')
+# When browser calls api.coremega.ir (no Vercel /api proxy), set AUTH_COOKIE_DOMAIN=.coremega.ir
+AUTH_COOKIE_DOMAIN = (os.environ.get('AUTH_COOKIE_DOMAIN') or '').strip() or None
 
 # Default: filesystem (local or Railway Volume). Swap to S3 when bucket is set.
 STORAGES = {

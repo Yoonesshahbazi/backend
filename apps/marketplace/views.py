@@ -136,9 +136,11 @@ class SyncMetaView(views.APIView):
     permission_classes = [permissions.AllowAny]
 
     def get(self, request):
+        from apps.common.http_cache import apply_public_cache
+
         meta = SyncMeta.objects.filter(key='offers').first()
         if not meta:
-            return Response(
-                {'synced_at': None, 'offer_count': 0, 'stores': []}
+            return apply_public_cache(
+                Response({'synced_at': None, 'offer_count': 0, 'stores': []})
             )
-        return Response(SyncMetaSerializer(meta).data)
+        return apply_public_cache(Response(SyncMetaSerializer(meta).data))

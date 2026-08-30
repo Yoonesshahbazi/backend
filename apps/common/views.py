@@ -3,6 +3,7 @@ from rest_framework import generics, permissions, views
 from rest_framework.response import Response
 
 from apps.common.about_default import ABOUT_BODY_HTML, ABOUT_TITLE
+from apps.common.http_cache import apply_public_cache
 from apps.common.models import BlogPost, SitePage
 from apps.common.serializers import (
     BlogPostDetailSerializer,
@@ -84,7 +85,7 @@ class BlogHomeTeaserView(views.APIView):
         qs = public_blog_list_qs().exclude(
             source_url__startswith=ORIGINAL_SOURCE_PREFIX
         )[:4]
-        return Response(BlogPostListSerializer(qs, many=True).data)
+        return apply_public_cache(Response(BlogPostListSerializer(qs, many=True).data))
 
 
 class HotGameCalendarView(views.APIView):

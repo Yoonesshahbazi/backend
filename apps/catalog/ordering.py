@@ -57,6 +57,29 @@ def catalog_ordered(qs=None, store_kind=None, store_id=None):
 POPULAR_SHUFFLE_LIMIT = 15
 
 
+def _in_stock_game_ids(qs, store_kind=None):
+    """
+    In-stock game id pool for popular shuffle.
+    Cached briefly so homepage popular does not re-scan offers every request.
+    """
+    import hashlib
+
+    kind_key = store_kind or 'all'
+    # Stable fingerprint when callers narrow by console etc.
+    qs_key = str(qs.query) if qs is not None else 'all'
+    qs_fp = hashlib.md5(qs_key.encode('utf-8'), usedforsecurity=False).hexdigest()[:12]
+    cache_key = f'catalog:in_stock_ids:v1:{kind_key}:{qs_fp}'
+    ids = cache.get(cache_key)
+    if ids is not None:
+        return ids
+    base = (qs if qs is not None else Game.objects.all()).filter(
+        stock_offer_q(store_kind)
+    ).distinct()
+    ids = list(base.values_list('id', flat=True))
+    cache.set(cache_key, ids, timeout=120)
+    return ids
+
+
 def popular_hourly_shuffled(qs=None, store_kind=None, limit=POPULAR_SHUFFLE_LIMIT):
     """
     Home «پرطرفدار»: shuffle among ALL in-stock games (ignore Game.popular flag),
@@ -65,10 +88,9 @@ def popular_hourly_shuffled(qs=None, store_kind=None, limit=POPULAR_SHUFFLE_LIMI
     if qs is None:
         qs = Game.objects.all()
 
-    base = qs.filter(stock_offer_q(store_kind)).distinct()
-    ids = list(base.values_list('id', flat=True))
+    ids = _in_stock_game_ids(qs, store_kind=store_kind)
     if not ids:
-        return base.none()
+        return qs.none()
 
     hour_key = timezone.localtime().strftime('%Y%m%d%H')
     kind_key = store_kind or 'all'
@@ -91,14 +113,16 @@ def popular_hourly_shuffled(qs=None, store_kind=None, limit=POPULAR_SHUFFLE_LIMI
 
     ordered = ordered[:limit]
     if not ordered:
-        return base.none()
+        return qs.none()
 
     preserved = Case(
         *[When(pk=pk, then=pos) for pos, pk in enumerate(ordered)],
         output_field=IntegerField(),
     )
+    # Avoid re-joining the full in-stock filter; ordered ids are already stocked.
     return (
-        base.filter(pk__in=ordered)
+        qs.filter(pk__in=ordered)
+        .distinct()
         .annotate(_popular_ord=preserved)
         .order_by('_popular_ord')
     )

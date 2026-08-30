@@ -37,15 +37,29 @@ def cookie_name_for_path(path: str) -> str:
     return cookie_name_for_scope(scope_for_path(path))
 
 
+def _cookie_domain():
+    """
+    Optional shared parent domain for api.coremega.ir ↔ coremega.ir.
+    Set AUTH_COOKIE_DOMAIN=.coremega.ir on the API when the browser calls
+    https://api.coremega.ir directly (no Vercel /api proxy).
+    """
+    raw = (getattr(settings, 'AUTH_COOKIE_DOMAIN', None) or '').strip()
+    return raw or None
+
+
 def _cookie_flags() -> dict:
-    # First-party via Vercel /api proxy → SameSite=Lax (no third-party cookie).
-    return {
+    # SameSite=Lax: first-party on coremega.ir (proxy) or *.coremega.ir (api subdomain).
+    flags = {
         'httponly': True,
         'secure': not settings.DEBUG,
         'samesite': 'Lax',
         'path': '/',
         'max_age': 60 * 60 * 24 * 14,
     }
+    domain = _cookie_domain()
+    if domain:
+        flags['domain'] = domain
+    return flags
 
 
 def set_auth_cookie(response, scope: str, token: str):
@@ -57,21 +71,24 @@ def set_auth_cookie(response, scope: str, token: str):
 def clear_auth_cookie(response, scope: str):
     name = cookie_name_for_scope(scope)
     flags = _cookie_flags()
-    response.delete_cookie(
-        name,
-        path=flags.get('path', '/'),
-        samesite=flags.get('samesite'),
-    )
+    delete_kwargs = {
+        'path': flags.get('path', '/'),
+        'samesite': flags.get('samesite'),
+    }
+    if flags.get('domain'):
+        delete_kwargs['domain'] = flags['domain']
+    response.delete_cookie(name, **delete_kwargs)
     # delete_cookie on some Django versions ignores samesite/secure — set empty too
-    response.set_cookie(
-        name,
-        '',
-        max_age=0,
-        httponly=True,
-        secure=flags['secure'],
-        samesite=flags['samesite'],
-        path=flags['path'],
-    )
+    empty = {
+        'httponly': True,
+        'secure': flags['secure'],
+        'samesite': flags['samesite'],
+        'path': flags['path'],
+        'max_age': 0,
+    }
+    if flags.get('domain'):
+        empty['domain'] = flags['domain']
+    response.set_cookie(name, '', **empty)
     return response
 
 

@@ -5,6 +5,7 @@ from apps.catalog.hubs import GTA6_PRIMARY_ID, HUB_GAME_IDS
 from apps.catalog.models import Game
 from apps.catalog.ordering import catalog_ordered, popular_hourly_shuffled
 from apps.marketplace.models import Offer, SponsorAd, Store
+from apps.common.http_cache import PublicCacheMixin, apply_public_cache
 from apps.common.pagination import SitePagination
 from apps.catalog.serializers import (
     GameListSerializer,
@@ -72,7 +73,7 @@ def _pin_gta6_buy_path(games, limit):
     return (pinned + rest)[:limit]
 
 
-class GameListView(generics.ListAPIView):
+class GameListView(PublicCacheMixin, generics.ListAPIView):
     permission_classes = [permissions.AllowAny]
     serializer_class = GameListSerializer
     pagination_class = SitePagination
@@ -247,8 +248,11 @@ class BannerListView(views.APIView):
         campaigns = BannerSerializer(live_home_campaign_banners(), many=True).data
         ads = live_sponsor_ads_qs()
         if ads.exists():
-            return response.Response(
-                list(campaigns) + list(SponsorAdPublicSerializer(ads, many=True).data)
+            return apply_public_cache(
+                response.Response(
+                    list(campaigns)
+                    + list(SponsorAdPublicSerializer(ads, many=True).data)
+                )
             )
 
         # Banners feed the online storefront
@@ -274,6 +278,8 @@ class BannerListView(views.APIView):
                     'score': g.score,
                 }
             )
-        return response.Response(
-            list(campaigns) + list(BannerSerializer(data, many=True).data)
+        return apply_public_cache(
+            response.Response(
+                list(campaigns) + list(BannerSerializer(data, many=True).data)
+            )
         )
