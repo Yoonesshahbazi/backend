@@ -1,6 +1,7 @@
 from django.db.models import Max, Q
 from rest_framework import serializers
 from apps.catalog.models import Game
+from apps.catalog.game_stories import story_pillar_slug
 from apps.marketplace.models import Store, Capacity, Offer, SyncMeta, SponsorAd
 from apps.reviews.models import StoreReview
 from apps.common.media_service import public_media_url
@@ -235,6 +236,7 @@ class GameDetailSerializer(GameListSerializer):
     offers = serializers.SerializerMethodField()
     reviews = serializers.SerializerMethodField()
     synced_at = serializers.SerializerMethodField()
+    story_pillar_slug = serializers.SerializerMethodField()
 
     class Meta(GameListSerializer.Meta):
         fields = GameListSerializer.Meta.fields + (
@@ -243,7 +245,11 @@ class GameDetailSerializer(GameListSerializer):
             'offers',
             'reviews',
             'synced_at',
+            'story_pillar_slug',
         )
+
+    def get_story_pillar_slug(self, obj):
+        return story_pillar_slug(obj.id)
 
     def get_selected_capacity(self, obj):
         requested = self.context.get('capacity')

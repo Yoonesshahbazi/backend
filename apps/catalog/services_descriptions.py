@@ -48,7 +48,16 @@ def is_placeholder_description(text: str) -> bool:
     return any(raw.startswith(p) for p in PLACEHOLDER_PREFIXES)
 
 
-def needs_description_refresh(game: Game, *, force: bool = False) -> bool:
+def needs_description_refresh(
+    game: Game,
+    *,
+    force: bool = False,
+    include_curated: bool = False,
+) -> bool:
+    from apps.catalog.game_stories import is_curated_game_story
+
+    if is_curated_game_story(game.id) and not include_curated:
+        return False
     if force:
         return True
     return is_placeholder_description(game.description or '')
@@ -469,10 +478,15 @@ def apply_game_description(
     *,
     force: bool = False,
     save: bool = True,
+    include_curated: bool = False,
 ) -> dict:
     """Fill/replace game.description from official store blurbs when needed."""
     close_old_connections()
-    if not needs_description_refresh(game, force=force):
+    if not needs_description_refresh(
+        game,
+        force=force,
+        include_curated=include_curated,
+    ):
         return {'id': game.id, 'updated': False, 'reason': 'kept'}
     fa, source = resolve_game_description(game)
     if not fa:
@@ -504,6 +518,7 @@ def backfill_game_descriptions(
     force: bool = False,
     limit: int = 0,
     sleep_s: float = 0.35,
+    include_curated: bool = False,
 ) -> dict:
     qs = Game.objects.all().order_by('id')
     if game_id:
@@ -514,14 +529,23 @@ def backfill_game_descriptions(
     errors = 0
     scanned = 0
     for game in qs.iterator(chunk_size=50):
-        if not needs_description_refresh(game, force=force):
+        if not needs_description_refresh(
+            game,
+            force=force,
+            include_curated=include_curated,
+        ):
             skipped += 1
             continue
         scanned += 1
         if limit and updated >= limit:
             break
         try:
-            result = apply_game_description(game, force=True, save=True)
+            result = apply_game_description(
+                game,
+                force=True,
+                save=True,
+                include_curated=include_curated,
+            )
             if result.get('updated'):
                 updated += 1
                 logger.info(
