@@ -1,7 +1,7 @@
 from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db import transaction
+from django.db import DatabaseError, transaction
 from rest_framework import permissions, serializers, status, views
 from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
@@ -272,10 +272,23 @@ class LogoutView(views.APIView):
 
 
 def _change_password_for_user(user, new_password):
-    user.set_password(new_password)
-    user.save()
-    Token.objects.filter(user=user).delete()
-    token = Token.objects.create(user=user)
+    try:
+        user.set_password(new_password)
+        user.save()
+        Token.objects.filter(user=user).delete()
+        token = Token.objects.create(user=user)
+    except DatabaseError as exc:
+        if 'read-only' in str(exc).lower():
+            return Response(
+                {
+                    'detail': (
+                        'دیتابیس موقتاً فقط‌خواندنی است؛ '
+                        'تا وقتی از پنل آروان writable نشود، رمز ذخیره نمی‌شود.'
+                    )
+                },
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        raise
     resp = Response(
         {
             'ok': True,

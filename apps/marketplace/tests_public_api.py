@@ -307,3 +307,26 @@ class PublicAuthTests(TestCase):
         self.assertEqual(res.status_code, 400)
         user.refresh_from_db()
         self.assertTrue(user.check_password('OldPass99!'))
+
+    def test_forgot_password_returns_503_when_db_read_only(self):
+        from unittest.mock import patch
+
+        from django.db import DatabaseError
+
+        user = User.objects.create_user(username='forgot_ro', password='OldPass99!')
+        Profile.objects.create(user=user, phone='09121112233')
+        with patch.object(User, 'save', side_effect=DatabaseError('read-only transaction')):
+            res = self.client.post(
+                '/api/v1/auth/forgot-password/',
+                {
+                    'username': 'forgot_ro',
+                    'phone': '09121112233',
+                    'newPassword': 'NewPass99!',
+                    'newPasswordConfirm': 'NewPass99!',
+                },
+                format='json',
+            )
+        self.assertEqual(res.status_code, 503, res.content)
+        self.assertIn('فقط‌خواندنی', res.json().get('detail', ''))
+        user.refresh_from_db()
+        self.assertTrue(user.check_password('OldPass99!'))
