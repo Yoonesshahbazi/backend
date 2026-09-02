@@ -242,3 +242,33 @@ class PublicAuthTests(TestCase):
         res = self.client.get('/api/v1/auth/me/')
         self.assertEqual(res.status_code, 200)
         self.assertFalse(res.json().get('username'))
+
+    def test_change_password_guest_with_username(self):
+        User.objects.create_user(username='guest_pw_user', password='OldPass99!')
+        res = self.client.post(
+            '/api/v1/auth/change-password/',
+            {
+                'username': 'guest_pw_user',
+                'oldPassword': 'OldPass99!',
+                'newPassword': 'NewPass99!',
+                'newPasswordConfirm': 'NewPass99!',
+            },
+            format='json',
+        )
+        self.assertEqual(res.status_code, 200, res.content)
+        user = User.objects.get(username='guest_pw_user')
+        self.assertTrue(user.check_password('NewPass99!'))
+
+    def test_change_password_guest_wrong_old_password(self):
+        User.objects.create_user(username='guest_pw_bad', password='OldPass99!')
+        res = self.client.post(
+            '/api/v1/auth/change-password/',
+            {
+                'username': 'guest_pw_bad',
+                'oldPassword': 'wrong',
+                'newPassword': 'NewPass99!',
+                'newPasswordConfirm': 'NewPass99!',
+            },
+            format='json',
+        )
+        self.assertEqual(res.status_code, 400)

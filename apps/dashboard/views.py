@@ -60,9 +60,15 @@ from apps.marketplace.services_sponsor import (
 from apps.marketplace.partnership_views import unique_store_slug
 from apps.marketplace.scraper.progress_io import LogBatcher, ProgressThrottler
 from apps.marketplace.services_sync import (
+    KIND_OFFERS,
+    KIND_OFFERS_STORE,
+    OFFER_SYNC_KINDS,
+    active_job_for_store,
     run_discovery_only,
     run_queued_store_sync,
     run_sync_store_offers,
+    stop_active_offer_jobs,
+    stop_offer_job,
 )
 from apps.reviews.models import ReviewVote, StoreReview
 
@@ -692,13 +698,17 @@ class SyncOffersView(views.APIView):
         self._reap_stale_jobs()
         job_id = request.query_params.get('job') or request.query_params.get('id')
         if job_id:
-            job = SyncJob.objects.filter(pk=job_id, kind='offers').first()
+            job = SyncJob.objects.filter(
+                pk=job_id, kind__in=OFFER_SYNC_KINDS
+            ).first()
             if not job:
                 return Response({'detail': 'Job not found'}, status=status.HTTP_404_NOT_FOUND)
-            return Response(self._job_payload(job))
+            payload = self._job_payload(job)
+            payload['active_jobs'] = self._active_jobs_payload()
+            return Response(payload)
 
         job = (
-            SyncJob.objects.filter(kind='offers')
+            SyncJob.objects.filter(kind=KIND_OFFERS)
             .order_by('-created_at')
             .first()
         )
@@ -712,9 +722,12 @@ class SyncOffersView(views.APIView):
                         meta.synced_at.isoformat() if meta and meta.synced_at else None
                     ),
                     'offer_count': meta.offer_count if meta else 0,
+                    'active_jobs': self._active_jobs_payload(),
                 }
             )
-        return Response(self._job_payload(job))
+        payload = self._job_payload(job)
+        payload['active_jobs'] = self._active_jobs_payload()
+        return Response(payload)
 
     @staticmethod
     def _job_payload(job: SyncJob) -> dict:
@@ -747,6 +760,7 @@ class SyncOffersView(views.APIView):
         elif job.status == SyncJob.STATUS_PENDING and phase == 'idle':
             phase = 'pending'
 
+        params = job.params or {}
         return {
             'id': job.id,
             'status': job.status,
@@ -763,11 +777,64 @@ class SyncOffersView(views.APIView):
             'done_stores': prog.get('done_stores'),
             'total_stores': prog.get('total_stores'),
             'current_game': job.current_game,
-            'params': job.params or {},
+            'params': params,
             'summary': job.summary or {},
             'error': job.error or '',
             'log_tail': (job.log_tail or '')[-4000:],
+            'store_id': params.get('store_id') or None,
+            'isolated_store': bool(
+                params.get('isolated_store') or job.kind == KIND_OFFERS_STORE
+            ),
+            'source': params.get('source') or '',
         }
+
+    @classmethod
+    def _active_jobs_payload(cls) -> list:
+        qs = SyncJob.objects.filter(
+            kind__in=OFFER_SYNC_KINDS,
+            status__in=(SyncJob.STATUS_PENDING, SyncJob.STATUS_RUNNING),
+        ).order_by('-created_at')
+        return [cls._job_payload(j) for j in qs]
+
+    def _cancel_job(self, request):
+        job_id = (
+            request.data.get('job')
+            or request.data.get('jobId')
+            or request.data.get('job_id')
+        )
+        store_id = (
+            request.data.get('store')
+            or request.data.get('storeId')
+            or request.data.get('store_id')
+        )
+        job = stop_offer_job(job_id) if job_id else None
+        if not job and store_id:
+            busy = active_job_for_store(store_id)
+            if not busy:
+                from apps.marketplace.services_sync import job_store_id
+
+                for candidate in SyncJob.objects.filter(
+                    kind=KIND_OFFERS,
+                    status__in=(SyncJob.STATUS_PENDING, SyncJob.STATUS_RUNNING),
+                ).order_by('-created_at'):
+                    if job_store_id(candidate) == str(store_id).strip():
+                        busy = candidate
+                        break
+            if busy:
+                job = stop_offer_job(busy.id)
+        if not job:
+            return Response(
+                {'detail': 'جاب کراول یافت نشد.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        return Response(
+            {
+                'status': 'cancelled',
+                'detail': 'کراول متوقف شد.',
+                'job_id': job.id,
+                'job': self._job_payload(job),
+            }
+        )
 
     @staticmethod
     def _persist_progress(job_id: int, payload: dict) -> None:
@@ -777,8 +844,9 @@ class SyncOffersView(views.APIView):
         j = SyncJob.objects.filter(pk=job_id).first()
         if not j:
             return
-        if j.status not in (SyncJob.STATUS_FAILED, SyncJob.STATUS_COMPLETED):
-            j.status = payload.get('status') or j.status
+        if j.status in (SyncJob.STATUS_FAILED, SyncJob.STATUS_COMPLETED):
+            return
+        j.status = payload.get('status') or j.status
         if 'total_games' in payload:
             j.total_games = int(payload.get('total_games') or 0)
         if 'done_games' in payload:
@@ -816,8 +884,19 @@ class SyncOffersView(views.APIView):
 
         self._reap_stale_jobs()
 
-        game_id = request.data.get('game') or request.data.get('gameId')
-        store_id = request.data.get('store') or request.data.get('storeId')
+        if bool(request.data.get('cancel')):
+            return self._cancel_job(request)
+
+        game_id = (
+            request.data.get('game')
+            or request.data.get('gameId')
+            or request.data.get('game_id')
+        )
+        store_id = (
+            request.data.get('store')
+            or request.data.get('storeId')
+            or request.data.get('store_id')
+        )
         dry_run = bool(request.data.get('dryRun') or request.data.get('dry_run'))
         missing_only = bool(
             request.data.get('missingOnly') or request.data.get('missing_only')
@@ -836,9 +915,15 @@ class SyncOffersView(views.APIView):
             async_mode = not dry_run
 
         # Physical stores are never crawl targets — partner manages inventory.
+        target = None
         if store_id:
             target = Store.objects.filter(pk=store_id).first()
-            if target and target.store_kind == Store.KIND_PHYSICAL:
+            if not target:
+                return Response(
+                    {'detail': 'فروشگاه یافت نشد.'},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+            if target.store_kind == Store.KIND_PHYSICAL:
                 return Response(
                     {
                         'detail': (
@@ -859,24 +944,42 @@ class SyncOffersView(views.APIView):
             and not store_id
             and not dry_run
         )
+        # Button «کراول» on one shop: own job, not the 40-store queue / cron lock.
+        isolated_store = bool(store_id and not game_id and not discover_only and not use_queue)
+        if isolated_store:
+            skip_fresh = 0
 
-        busy_qs = SyncJob.objects.filter(
-            kind='offers',
-            status__in=(SyncJob.STATUS_PENDING, SyncJob.STATUS_RUNNING),
-        )
-        if busy_qs.exists():
-            busy = busy_qs.order_by('-created_at').first()
-            if force and busy:
-                busy.status = SyncJob.STATUS_FAILED
-                busy.finished_at = timezone.now()
-                busy.error = 'توسط ادمین متوقف و جاب جدید شروع شد.'
-                busy.save(update_fields=['status', 'finished_at', 'error', 'updated_at'])
-            else:
+        if force:
+            stop_active_offer_jobs()
+
+        if isolated_store:
+            busy = active_job_for_store(store_id)
+            if busy:
+                return Response(
+                    {
+                        'detail': (
+                            'کراول همین فروشگاه هنوز در حال اجراست. '
+                            'اگر گیر کرده، با force دوباره بزنید.'
+                        ),
+                        'status': 'busy',
+                        'job': self._job_payload(busy),
+                        'active_jobs': self._active_jobs_payload(),
+                    },
+                    status=status.HTTP_409_CONFLICT,
+                )
+        else:
+            busy_qs = SyncJob.objects.filter(
+                kind=KIND_OFFERS,
+                status__in=(SyncJob.STATUS_PENDING, SyncJob.STATUS_RUNNING),
+            )
+            if busy_qs.exists():
+                busy = busy_qs.order_by('-created_at').first()
                 return Response(
                     {
                         'detail': 'همگام‌سازی قبلی هنوز در حال اجراست. اگر گیر کرده، با force دوباره بزنید.',
                         'status': 'busy',
                         'job': self._job_payload(busy) if busy else None,
+                        'active_jobs': self._active_jobs_payload(),
                     },
                     status=status.HTTP_409_CONFLICT,
                 )
@@ -920,7 +1023,7 @@ class SyncOffersView(views.APIView):
             return Response({**summary, 'logs': logs[-80:], 'status': 'completed'})
 
         job = SyncJob.objects.create(
-            kind='offers',
+            kind=KIND_OFFERS_STORE if isolated_store else KIND_OFFERS,
             status=SyncJob.STATUS_PENDING,
             params={
                 'game_id': game_id or None,
@@ -930,6 +1033,7 @@ class SyncOffersView(views.APIView):
                 'discover': discover,
                 'discover_only': discover_only,
                 'use_queue': use_queue,
+                'isolated_store': isolated_store,
                 'skip_fresh_hours': float(skip_fresh or 0),
             },
         )
@@ -973,6 +1077,15 @@ class SyncOffersView(views.APIView):
                 min_pct_delta=4.0,
             )
 
+            def cancel_check(_id=job_id):
+                close_old_connections()
+                st = (
+                    SyncJob.objects.filter(pk=_id)
+                    .values_list('status', flat=True)
+                    .first()
+                )
+                return st == SyncJob.STATUS_FAILED
+
             try:
                 if discover_only:
                     summary = run_discovery_only(
@@ -988,6 +1101,7 @@ class SyncOffersView(views.APIView):
                         max_workers=2,
                         log=log,
                         progress=on_progress,
+                        cancel_check=cancel_check,
                     )
                 else:
                     summary = run_sync_store_offers(
@@ -999,10 +1113,13 @@ class SyncOffersView(views.APIView):
                         skip_fresh_hours=float(skip_fresh or 0),
                         log=log,
                         progress=on_progress,
+                        cancel_check=cancel_check,
                     )
                 log_batch.close()
                 close_old_connections()
                 j = SyncJob.objects.filter(pk=job_id).first()
+                if j and j.status == SyncJob.STATUS_FAILED:
+                    return
                 if j:
                     j.status = SyncJob.STATUS_COMPLETED
                     j.finished_at = dj_tz.now()
@@ -1035,10 +1152,13 @@ class SyncOffersView(views.APIView):
                 print(f'Sync finished: {summary}', flush=True)
             except Exception as e:
                 log_batch.close()
-                print(f'Sync failed: {e}', flush=True)
-                logger.exception('Sync failed')
                 close_old_connections()
                 j = SyncJob.objects.filter(pk=job_id).first()
+                if j and j.status == SyncJob.STATUS_FAILED:
+                    print(f'Sync cancelled: {e}', flush=True)
+                    return
+                print(f'Sync failed: {e}', flush=True)
+                logger.exception('Sync failed')
                 if j:
                     j.status = SyncJob.STATUS_FAILED
                     j.finished_at = dj_tz.now()
@@ -1048,15 +1168,15 @@ class SyncOffersView(views.APIView):
                     )
 
         threading.Thread(target=worker, args=(job.id,), daemon=True).start()
-        detail = (
-            'کشف بازی‌های جدید در پس‌زمینه شروع شد.'
-            if discover_only
-            else (
-                'همگام‌سازی صف فروشگاه‌ها در پس‌زمینه شروع شد.'
-                if use_queue
-                else 'همگام‌سازی در پس‌زمینه شروع شد.'
-            )
-        )
+        if isolated_store:
+            store_label = (target.name_fa or target.name or store_id) if target else store_id
+            detail = f'کراول تکی فروشگاه «{store_label}» شروع شد.'
+        elif discover_only:
+            detail = 'کشف بازی‌های جدید در پس‌زمینه شروع شد.'
+        elif use_queue:
+            detail = 'همگام‌سازی صف فروشگاه‌ها در پس‌زمینه شروع شد.'
+        else:
+            detail = 'همگام‌سازی در پس‌زمینه شروع شد.'
         return Response(
             {
                 'status': 'started',
@@ -1065,6 +1185,8 @@ class SyncOffersView(views.APIView):
                 'job': self._job_payload(job),
                 'missing_only': missing_only,
                 'use_queue': use_queue,
+                'isolated_store': isolated_store,
+                'store_id': store_id or None,
                 'discover_only': discover_only,
             },
             status=status.HTTP_202_ACCEPTED,
@@ -2108,6 +2230,26 @@ class UserAdminViewSet(viewsets.ReadOnlyModelViewSet):
                 'username': user.username,
                 'token': token.key,
                 'message': 'توکن کاربر به‌روز شد.',
+            }
+        )
+
+    @action(detail=True, methods=['post'], url_path='set-password')
+    def set_password(self, request, pk=None):
+        password = (request.data.get('password') or '').strip()
+        if len(password) < 6:
+            return Response(
+                {'detail': 'رمز باید حداقل ۶ کاراکتر باشد.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        user = self.get_object()
+        user.set_password(password)
+        user.save()
+        Token.objects.filter(user=user).delete()
+        return Response(
+            {
+                'id': user.id,
+                'username': user.username,
+                'message': f'رمز کاربر «{user.username}» به‌روز شد.',
             }
         )
 

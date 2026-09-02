@@ -52,3 +52,15 @@ class ManagePermissionSecurityTests(TestCase):
         data = res.json()
         self.assertIn('token', data)
         self.assertTrue(data['token'])
+
+    def test_set_password_updates_user(self):
+        self.client.credentials(HTTP_AUTHORIZATION=f'Token {self.staff_token.key}')
+        res = self.client.post(
+            f'/api/v1/manage/users/{self.user.id}/set-password/',
+            {'password': 'AdminSet99!'},
+            format='json',
+        )
+        self.assertEqual(res.status_code, 200, res.content)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password('AdminSet99!'))
+        self.assertFalse(Token.objects.filter(user=self.user).exists())

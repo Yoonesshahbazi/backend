@@ -97,11 +97,22 @@ class ChangePasswordSerializer(serializers.Serializer):
             raise serializers.ValidationError(
                 {'new_password_confirm': 'رمز جدید و تکرار آن یکسان نیست.'}
             )
+        user = self.context.get('target_user') or self.context['request'].user
         try:
-            validate_password(attrs['new_password'], user=self.context['request'].user)
+            validate_password(attrs['new_password'], user=user)
         except DjangoValidationError as e:
             raise serializers.ValidationError({'new_password': list(e.messages)}) from e
         return attrs
+
+
+class ChangePasswordIdentitySerializer(ChangePasswordSerializer):
+    username = serializers.CharField()
+
+    def validate_username(self, value):
+        username = value.strip()
+        if not User.objects.filter(username__iexact=username).exists():
+            raise serializers.ValidationError('کاربری با این نام کاربری یافت نشد.')
+        return username
 
 
 class RegisterView(views.APIView):
@@ -217,28 +228,49 @@ class LogoutView(views.APIView):
         return resp
 
 
+def _change_password_for_user(user, new_password):
+    user.set_password(new_password)
+    user.save()
+    Token.objects.filter(user=user).delete()
+    token = Token.objects.create(user=user)
+    resp = Response(
+        {
+            'ok': True,
+            'auth': 'cookie',
+            'message': 'رمز عبور با موفقیت تغییر کرد.',
+        }
+    )
+    set_auth_cookie(resp, SCOPE_USER, token.key)
+    return resp
+
+
 class ChangePasswordView(views.APIView):
-    permission_classes = [permissions.IsAuthenticated]
+    authentication_classes = [OptionalTokenAuthentication]
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'login'
 
     def post(self, request):
-        ser = ChangePasswordSerializer(data=request.data, context={'request': request})
+        user = request.user if getattr(request.user, 'is_authenticated', False) else None
+        if user:
+            ser = ChangePasswordSerializer(data=request.data, context={'request': request})
+            ser.is_valid(raise_exception=True)
+            if not user.check_password(ser.validated_data['old_password']):
+                return Response(
+                    {'old_password': ['رمز فعلی نادرست است.']},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            return _change_password_for_user(user, ser.validated_data['new_password'])
+
+        ser = ChangePasswordIdentitySerializer(data=request.data, context={'request': request})
         ser.is_valid(raise_exception=True)
-        user = request.user
+        user = User.objects.get(username__iexact=ser.validated_data['username'])
         if not user.check_password(ser.validated_data['old_password']):
             return Response(
                 {'old_password': ['رمز فعلی نادرست است.']},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        user.set_password(ser.validated_data['new_password'])
-        user.save()
-        Token.objects.filter(user=user).delete()
-        token = Token.objects.create(user=user)
-        resp = Response(
-            {
-                'ok': True,
-                'auth': 'cookie',
-                'message': 'رمز عبور با موفقیت تغییر کرد.',
-            }
+        return _change_password_for_user(
+            user,
+            ser.validated_data['new_password'],
         )
-        set_auth_cookie(resp, SCOPE_USER, token.key)
-        return resp
