@@ -20,13 +20,22 @@ from apps.marketplace.scraper.store_config import clear_store_config_cache, load
 # If a worker dies mid-crawl, job stays "running" forever without reaping.
 STALE_OFFER_JOB_MINUTES = 25
 
+KIND_OFFERS = 'offers'
+KIND_OFFERS_STORE = 'offers-store'
+OFFER_SYNC_KINDS = (KIND_OFFERS, KIND_OFFERS_STORE)
+_ACTIVE_SYNC = (SyncJob.STATUS_PENDING, SyncJob.STATUS_RUNNING)
+
+
+class SyncCancelled(Exception):
+    """Admin stopped an in-flight offer crawl."""
+
 
 def reap_stale_offer_jobs(stale_minutes: int = STALE_OFFER_JOB_MINUTES) -> int:
     """Mark offer SyncJobs stuck in pending/running as failed. Returns count."""
     cutoff = timezone.now() - timedelta(minutes=int(stale_minutes or STALE_OFFER_JOB_MINUTES))
     stale = SyncJob.objects.filter(
-        kind='offers',
-        status__in=(SyncJob.STATUS_PENDING, SyncJob.STATUS_RUNNING),
+        kind__in=OFFER_SYNC_KINDS,
+        status__in=_ACTIVE_SYNC,
         updated_at__lt=cutoff,
     )
     n = 0
@@ -49,6 +58,46 @@ def reap_stale_offer_jobs(stale_minutes: int = STALE_OFFER_JOB_MINUTES) -> int:
         )
         n += 1
     return n
+
+
+def stop_active_offer_jobs(
+    reason: str = 'توسط ادمین متوقف و جاب جدید شروع شد.',
+) -> int:
+    """Fail every in-flight offers / offers-store job so a new crawl can replace them."""
+    n = 0
+    now = timezone.now()
+    for job in SyncJob.objects.filter(
+        kind__in=OFFER_SYNC_KINDS,
+        status__in=_ACTIVE_SYNC,
+    ):
+        job.status = SyncJob.STATUS_FAILED
+        job.finished_at = now
+        job.error = reason
+        job.save(
+            update_fields=['status', 'finished_at', 'error', 'updated_at']
+        )
+        n += 1
+    return n
+
+
+def stop_offer_job(
+    job_id,
+    reason: str = 'کراول توسط ادمین متوقف شد.',
+):
+    """Mark one in-flight offers job failed so the worker can exit."""
+    try:
+        pk = int(job_id)
+    except (TypeError, ValueError):
+        return None
+    job = SyncJob.objects.filter(pk=pk, kind__in=OFFER_SYNC_KINDS).first()
+    if not job:
+        return None
+    if job.status in _ACTIVE_SYNC:
+        job.status = SyncJob.STATUS_FAILED
+        job.finished_at = timezone.now()
+        job.error = reason
+        job.save(update_fields=['status', 'finished_at', 'error', 'updated_at'])
+    return job
 
 
 def _upsert_game_offers(
@@ -147,16 +196,44 @@ def crawlable_stores_qs(store_id: str | None = None):
     return qs
 
 
+def job_store_id(job) -> str:
+    return str((job.params or {}).get('store_id') or '').strip()
+
+
+def active_manual_store_ids() -> set[str]:
+    """Store ids with an in-flight single-store (admin button) crawl."""
+    qs = SyncJob.objects.filter(kind=KIND_OFFERS_STORE, status__in=_ACTIVE_SYNC)
+    return {sid for sid in (job_store_id(j) for j in qs) if sid}
+
+
+def active_job_for_store(store_id: str):
+    """In-flight admin single-store crawl for this shop (not cron rotation)."""
+    sid = (store_id or '').strip()
+    if not sid:
+        return None
+    for job in SyncJob.objects.filter(
+        kind=KIND_OFFERS_STORE,
+        status__in=_ACTIVE_SYNC,
+    ).order_by('-created_at'):
+        if job_store_id(job) == sid:
+            return job
+    return None
+
+
 def next_store_for_cron() -> Store | None:
-    """Oldest last_crawl_at among crawlable online stores (nulls first)."""
-    return (
-        crawlable_stores_qs()
-        .order_by(
-            models.F('last_crawl_at').asc(nulls_first=True),
-            'id',
-        )
-        .first()
-    )
+    """Oldest last_crawl_at among crawlable online stores (nulls first).
+
+    Skips stores that already have an admin single-store crawl running so
+    the global rotation does not pile onto the same shop.
+    """
+    qs = crawlable_stores_qs()
+    busy = active_manual_store_ids()
+    if busy:
+        qs = qs.exclude(id__in=busy)
+    return qs.order_by(
+        models.F('last_crawl_at').asc(nulls_first=True),
+        'id',
+    ).first()
 
 
 # Discovery is a smaller slice of the bar; price sync is the bulk.
@@ -365,6 +442,7 @@ def run_sync_store_offers(
     skip_fresh_hours: float = 0,
     log=None,
     progress: Callable[[dict], None] | None = None,
+    cancel_check: Callable[[], bool] | None = None,
 ) -> dict:
     """
     Sync prices for games × stores.
@@ -519,6 +597,8 @@ def run_sync_store_offers(
     effective_skip = 0.0 if game_id else float(skip_fresh_hours or 0)
 
     for idx, game in enumerate(game_list, start=1):
+        if cancel_check and cancel_check():
+            raise SyncCancelled('کراول توسط ادمین متوقف شد.')
         emit(f'\n→ [{idx}/{total_games}] {game.id} | {game.title}')
         emit_progress(
             phase='syncing',
@@ -657,6 +737,7 @@ def run_queued_store_sync(
     max_workers: int = 2,
     log=None,
     progress: Callable[[dict], None] | None = None,
+    cancel_check: Callable[[], bool] | None = None,
 ) -> dict:
     """
     Full catalog refresh as a queue of per-store syncs (lightweight chunks).
@@ -666,7 +747,8 @@ def run_queued_store_sync(
     stores = crawlable_stores_qs()
     store_ids = list(stores.values_list('id', flat=True))
     configs = load_store_configs(store_ids)
-    crawl_ids = list(configs.keys())
+    busy_manual = active_manual_store_ids()
+    crawl_ids = [sid for sid in configs.keys() if sid not in busy_manual]
     clear_store_config_cache()
     if not crawl_ids:
         raise ValueError('هیچ فروشگاهی با endpoint کراول یافت نشد.')
@@ -747,6 +829,7 @@ def run_queued_store_sync(
             skip_fresh_hours=skip_fresh_hours,
             log=lambda m: emit(f'[{sid}] {m}'),
             progress=store_progress,
+            cancel_check=cancel_check,
         )
         return sid, summary
 
@@ -754,6 +837,8 @@ def run_queued_store_sync(
 
     if workers == 1:
         for sid in crawl_ids:
+            if cancel_check and cancel_check():
+                raise SyncCancelled('کراول توسط ادمین متوقف شد.')
             try:
                 sid, summary = sync_one(sid)
                 merged['store_results'][sid] = {
@@ -769,6 +854,8 @@ def run_queued_store_sync(
                 merged['preserved_games'] += int(summary.get('preserved_games') or 0)
                 merged['games_synced'] += int(summary.get('games_synced') or 0)
                 merged['offer_count'] = summary.get('offer_count') or merged['offer_count']
+            except SyncCancelled:
+                raise
             except Exception as e:
                 emit(f'[{sid}] FAILED: {e}')
                 merged['store_results'][sid] = {'error': str(e)[:500]}
@@ -805,6 +892,8 @@ def run_queued_store_sync(
                         merged['offer_count'] = (
                             summary.get('offer_count') or merged['offer_count']
                         )
+                except SyncCancelled:
+                    raise
                 except Exception as e:
                     emit(f'[{sid}] FAILED: {e}')
                     with merge_lock:

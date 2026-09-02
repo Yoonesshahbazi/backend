@@ -16,8 +16,8 @@ HOME_CAMPAIGN_BANNERS: list[dict] = [
     {
         'id': 'campaign-gta6-netflix',
         'kind': 'campaign',
-        'title': 'GTA 6 Extended Look systems',
-        'title_fa': 'هشت سیستم GTA 6 از نگاه تمدیدشده',
+        'title': 'GTA 6 gameplay review',
+        'title_fa': 'نقد و بررسی جی‌تی‌ای ۶؛ گیم‌پلی رسمی GTA 6',
         'banner': '/banners/gta6-netflix-cover.webp',
         'label': 'خبر',
         'link_url': '/blog/khabar-gta-6-gameplay-netflix',

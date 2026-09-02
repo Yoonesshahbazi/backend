@@ -50,6 +50,8 @@ class MarketplaceConfig(AppConfig):
             j = SyncJob.objects.filter(pk=job_id).first()
             if not j:
                 return
+            if j.status in (SyncJob.STATUS_FAILED, SyncJob.STATUS_COMPLETED):
+                return
             if 'total_games' in payload:
                 j.total_games = int(payload.get('total_games') or 0)
             if 'done_games' in payload:
@@ -87,6 +89,7 @@ class MarketplaceConfig(AppConfig):
                 ProgressThrottler,
             )
             from apps.marketplace.services_sync import (
+                KIND_OFFERS,
                 next_store_for_cron,
                 reap_stale_offer_jobs,
                 run_discovery_only,
@@ -102,7 +105,7 @@ class MarketplaceConfig(AppConfig):
                     flush=True,
                 )
             if SyncJob.objects.filter(
-                kind='offers',
+                kind=KIND_OFFERS,
                 status__in=(SyncJob.STATUS_PENDING, SyncJob.STATUS_RUNNING),
             ).exists():
                 return
@@ -203,6 +206,16 @@ class MarketplaceConfig(AppConfig):
             on_progress = ProgressThrottler(
                 lambda payload, _job_id=job.id: _cron_persist(_job_id, payload)
             )
+
+            def cancel_check(_id=job.id):
+                close_old_connections()
+                st = (
+                    SyncJob.objects.filter(pk=_id)
+                    .values_list('status', flat=True)
+                    .first()
+                )
+                return st == SyncJob.STATUS_FAILED
+
             try:
                 summary = run_sync_store_offers(
                     store_id=store.id,
@@ -210,9 +223,13 @@ class MarketplaceConfig(AppConfig):
                     skip_fresh_hours=skip_fresh,
                     log=log_batch,
                     progress=on_progress,
+                    cancel_check=cancel_check,
                 )
                 log_batch.close()
                 close_old_connections()
+                job.refresh_from_db()
+                if job.status == SyncJob.STATUS_FAILED:
+                    return
                 job.status = SyncJob.STATUS_COMPLETED
                 job.finished_at = timezone.now()
                 job.summary = summary
@@ -232,6 +249,10 @@ class MarketplaceConfig(AppConfig):
             except Exception as exc:
                 log_batch.close()
                 close_old_connections()
+                job.refresh_from_db()
+                if job.status == SyncJob.STATUS_FAILED:
+                    print(f'[offers-cron] store={store.id} cancelled', flush=True)
+                    return
                 job.status = SyncJob.STATUS_FAILED
                 job.finished_at = timezone.now()
                 job.error = str(exc)[:2000]

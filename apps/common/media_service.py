@@ -45,6 +45,10 @@ WEBP_QUALITY = 82
 BLOG_CARD_WIDTH = 800
 BLOG_CARD_QUALITY = 72
 BLOG_CARD_SUFFIX = '-800'
+# Homepage game cards display ~180–240 CSS px (2–4 columns).
+COVER_CARD_WIDTH = 400
+COVER_CARD_QUALITY = 68
+COVER_CARD_SUFFIX = '-400'
 
 
 def storage_kind() -> str:
@@ -185,6 +189,21 @@ def blog_card_relative_key(relative: str) -> str:
     return str(path.with_name(f'{path.stem}{BLOG_CARD_SUFFIX}.webp'))
 
 
+def cover_card_relative_key(relative: str) -> str:
+    """`covers/ps-foo-abc.webp` → `covers/ps-foo-abc-400.webp`."""
+    rel = (relative or '').lstrip('/')
+    if rel.startswith('media/'):
+        rel = rel[len('media/') :]
+    path = Path(rel)
+    if not rel:
+        return rel
+    if path.stem.endswith(COVER_CARD_SUFFIX):
+        return str(path.with_suffix('.webp')) if path.suffix.lower() != '.webp' else rel
+    if path.suffix.lower() not in {'.webp', '.jpg', '.jpeg', '.png'}:
+        return rel
+    return str(path.with_name(f'{path.stem}{COVER_CARD_SUFFIX}.webp'))
+
+
 def write_blog_card_variant(
     source_relative: str,
     *,
@@ -246,6 +265,107 @@ def write_blog_card_variant(
     except Exception as exc:
         logger.info('blog card variant save failed %s: %s', card_rel, exc)
         return ''
+    return card_rel
+
+
+def write_cover_card_variant(
+    source_relative: str,
+    *,
+    source_bytes: bytes | None = None,
+    overwrite: bool = False,
+) -> str:
+    """Write a ~400w WebP sibling for a game cover. Returns relative key or ''."""
+    rel = (source_relative or '').lstrip('/')
+    if rel.startswith('media/'):
+        rel = rel[len('media/') :]
+    if not rel.startswith('covers/'):
+        return ''
+    card_rel = cover_card_relative_key(rel)
+    if not card_rel or card_rel == rel:
+        return ''
+    if default_storage.exists(card_rel) and not overwrite:
+        return card_rel
+
+    raw = source_bytes
+    if raw is None:
+        try:
+            with default_storage.open(rel, 'rb') as fh:
+                raw = fh.read()
+        except Exception as exc:
+            logger.info('cover card variant open failed %s: %s', rel, exc)
+            return ''
+    if not raw:
+        return ''
+
+    try:
+        from PIL import Image, ImageOps
+    except ImportError:
+        return ''
+
+    try:
+        img = Image.open(io.BytesIO(raw))
+        img = ImageOps.exif_transpose(img)
+        img.load()
+    except Exception as exc:
+        logger.info('cover card variant decode failed %s: %s', rel, exc)
+        return ''
+
+    if img.mode == 'P':
+        img = img.convert('RGBA')
+    elif img.mode not in ('RGB', 'RGBA'):
+        img = img.convert('RGB')
+
+    w, h = img.size
+    if w > COVER_CARD_WIDTH:
+        ratio = COVER_CARD_WIDTH / float(w)
+        img = img.resize(
+            (COVER_CARD_WIDTH, max(1, int(round(h * ratio)))),
+            Image.Resampling.LANCZOS,
+        )
+
+    buf = io.BytesIO()
+    img.save(buf, format='WEBP', quality=COVER_CARD_QUALITY, method=6)
+    out = buf.getvalue()
+    try:
+        if overwrite and default_storage.exists(card_rel):
+            default_storage.delete(card_rel)
+        default_storage.save(card_rel, ContentFile(out, name=Path(card_rel).name))
+    except Exception as exc:
+        logger.info('cover card variant save failed %s: %s', card_rel, exc)
+        return ''
+    # #region agent log
+    try:
+        import json
+        import time
+
+        with open(
+            '/Users/asanbar/Documents/data analysis/.cursor/debug-5e4fa8.log',
+            'a',
+            encoding='utf-8',
+        ) as _dbg:
+            _dbg.write(
+                json.dumps(
+                    {
+                        'sessionId': '5e4fa8',
+                        'runId': 'cover-400',
+                        'hypothesisId': 'A',
+                        'location': 'media_service.py:write_cover_card_variant',
+                        'message': 'wrote cover card variant',
+                        'data': {
+                            'src': rel,
+                            'out': card_rel,
+                            'src_bytes': len(raw),
+                            'out_bytes': len(out),
+                            'width': img.size[0],
+                        },
+                        'timestamp': int(time.time() * 1000),
+                    }
+                )
+                + '\n'
+            )
+    except Exception:
+        pass
+    # #endregion
     return card_rel
 
 
@@ -369,6 +489,8 @@ def save_upload(
     card_key = ''
     if folder == 'blog':
         card_key = write_blog_card_variant(saved, source_bytes=full_bytes)
+    elif folder == 'covers':
+        card_key = write_cover_card_variant(saved, source_bytes=full_bytes)
 
     try:
         storage_url = default_storage.url(saved)
@@ -431,6 +553,9 @@ def save_bytes_image(
     except Exception as exc:
         logger.info('save_bytes_image failed %s: %s', relative, exc)
         return {'ok': False, 'error': str(exc)[:200], 'path': '', 'url': ''}
+
+    if folder == 'covers':
+        write_cover_card_variant(saved, source_bytes=data)
 
     media_path = f'/media/{saved.lstrip("/")}'
     return {

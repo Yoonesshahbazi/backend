@@ -19,7 +19,7 @@ class LiveHomeCampaignBannerTests(SimpleTestCase):
         lead = live_home_campaign_banners(now=now)[0]
         self.assertTrue(lead['banner'].endswith('/banners/gta6-netflix-cover.webp'))
         self.assertEqual(lead['link_url'], '/blog/khabar-gta-6-gameplay-netflix')
-        self.assertEqual(lead['title_fa'], 'هشت سیستم GTA 6 از نگاه تمدیدشده')
+        self.assertEqual(lead['title_fa'], 'نقد و بررسی جی‌تی‌ای ۶؛ گیم‌پلی رسمی GTA 6')
         self.assertIn('campaign-cm-channel', ids)
         self.assertIn('campaign-gta6', ids)
         hub = next(row for row in live_home_campaign_banners(now=now) if row['id'] == 'campaign-gta6')

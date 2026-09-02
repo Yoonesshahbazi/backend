@@ -79,3 +79,97 @@ class BlogTextHelperTests(SimpleTestCase):
         self.assertTrue(is_low_quality_fa('Error 500 (Server Error)!!1500'))
         self.assertTrue(is_low_quality_fa('سینڈی تام هالند تمرین کرد'))
         self.assertFalse(is_low_quality_fa('قیمت اکانت قانونی را قبل خرید مقایسه کن.'))
+
+    def test_thin_crawled_body_is_headline_plus_cta(self):
+        from apps.common.services_blog import (
+            is_google_news_url,
+            is_thin_crawled_body,
+            is_thin_source_text,
+        )
+
+        stub = (
+            '<p class="blog-lead">درست حدس زدید، لو رفتن دیگری از GTA 6 در تایم لاین '
+            'منتشر شد Kotaku</p>\n'
+            '<p class="blog-cta"><a class="blog-cta-link" href="/game/ps-gta6">'
+            'مقایسه قیمت اکانت GTA 6</a></p>'
+        )
+        self.assertTrue(
+            is_thin_crawled_body(
+                stub,
+                title='درست حدس زدید، لو رفتن دیگری از GTA 6 در تایم لاین منتشر شد',
+            )
+        )
+        self.assertTrue(is_thin_source_text('Another GTA 6 Leak Kotaku', title='Another GTA 6 Leak'))
+        self.assertTrue(is_google_news_url('https://news.google.com/rss/articles/CBMi123'))
+        real = '<p class="blog-lead">' + ('گیم‌پلی بیلد لیک را از نسخه نهایی جدا کن. ' * 20) + '</p>'
+        self.assertFalse(is_thin_crawled_body(real, title='لیک GTA 6'))
+        self.assertFalse(
+            is_thin_source_text(
+                ('Rockstar showed an NPC repeating a 2021 prank in a GTA 6 build. ' * 12),
+                title='Another GTA 6 leak',
+            )
+        )
+
+    def test_prefer_hires_cover_url_upgrades_gamespot_thumbs(self):
+        from apps.common.services_blog import GTA6_LEAK_COVER, prefer_hires_cover_url
+
+        tiny = 'https://www.gamespot.com/a/uploads/scale_tiny/1574/foo.jpg'
+        self.assertEqual(
+            prefer_hires_cover_url(tiny),
+            'https://www.gamespot.com/a/uploads/original/1574/foo.jpg',
+        )
+        self.assertIn('gta6-leaks-lucia-jason', GTA6_LEAK_COVER)
+
+    def test_image_max_edge_reads_webp(self):
+        from io import BytesIO
+
+        from PIL import Image
+
+        from apps.common.services_blog import MIN_COVER_EDGE, image_max_edge
+
+        buf = BytesIO()
+        Image.new('RGB', (300, 168), (10, 20, 30)).save(buf, format='WEBP')
+        self.assertLess(image_max_edge(buf.getvalue()), MIN_COVER_EDGE)
+        buf2 = BytesIO()
+        Image.new('RGB', (1024, 576), (10, 20, 30)).save(buf2, format='WEBP')
+        self.assertGreaterEqual(image_max_edge(buf2.getvalue()), MIN_COVER_EDGE)
+
+    def test_linkify_twitter_status_replaces_h2_url(self):
+        from apps.common.services_blog import (
+            TWITTER_LINK_LABEL,
+            format_zoomg_article,
+            linkify_twitter_status_html,
+        )
+
+        fa_url = (
+            'https://twitter.com/StopKilingGames/status/'
+            '۲۰۸۹۸۹۲۶۱۵۹۲۳۶۲۲۳۷۵?s=۲۰'
+        )
+        html = f'<h2 class="blog-h2">{fa_url}</h2>'
+        out = linkify_twitter_status_html(html)
+        self.assertIn(TWITTER_LINK_LABEL, out)
+        self.assertEqual(TWITTER_LINK_LABEL, 'پُست در ایکس')
+        self.assertIn('class="blog-x-post"', out)
+        self.assertIn(
+            'https://twitter.com/StopKilingGames/status/2089892615923622375?s=20',
+            out,
+        )
+        self.assertNotIn('<h2', out)
+        self.assertNotIn('توییتر', out)
+        self.assertIn('target="_blank"', out)
+
+        wrapped = linkify_twitter_status_html(
+            '<p><a href="https://twitter.com/StopKilingGames/status/'
+            '2089892615923622375?s=20" target="_blank" rel="noopener noreferrer">'
+            'پُست در توییتر</a></p>'
+        )
+        self.assertIn('class="blog-x-post"', wrapped)
+        self.assertIn(TWITTER_LINK_LABEL, wrapped)
+        self.assertNotIn('توییتر', wrapped)
+
+        _, _, body = format_zoomg_article(
+            'عنوان',
+            'پاراگراف اول درباره لیک. https://twitter.com/StopKilingGames/status/2089892615923622375?s=20',
+        )
+        self.assertIn(TWITTER_LINK_LABEL, body)
+        self.assertNotIn('class="blog-h2">https://twitter.com', body)

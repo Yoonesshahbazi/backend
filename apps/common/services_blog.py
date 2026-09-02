@@ -117,6 +117,43 @@ def is_low_quality_fa(text: str = '') -> bool:
     return False
 
 
+_CTA_BLOCK_RE = re.compile(r'(?is)<p[^>]*class="[^"]*blog-cta[^"]*"[^>]*>.*?</p>')
+MIN_CRAWL_SOURCE_CHARS = 400
+MIN_CRAWL_BODY_WORDS = 60
+
+
+def is_google_news_url(url: str = '') -> bool:
+    host = urlparse(url or '').netloc.lower()
+    return 'news.google.com' in host
+
+
+def crawled_body_plain(html: str = '') -> str:
+    """Article text without the price CTA we append to every matched post."""
+    return _strip_html(_CTA_BLOCK_RE.sub(' ', html or ''))
+
+
+def is_thin_source_text(text: str = '', *, title: str = '') -> bool:
+    """RSS title dumps (Google News / empty description) are not articles."""
+    plain = _strip_html(text)
+    if len(plain) < MIN_CRAWL_SOURCE_CHARS:
+        return True
+    t = _strip_html(title)
+    if t and len(plain) <= len(t) + 80:
+        return True
+    return False
+
+
+def is_thin_crawled_body(body_html: str = '', *, title: str = '') -> bool:
+    """Headline restated as a single lead + CTA — not a readable article."""
+    plain = crawled_body_plain(body_html)
+    if len(plain.split()) < MIN_CRAWL_BODY_WORDS:
+        return True
+    t = _strip_html(title)
+    if t and len(plain) <= len(t) + 40:
+        return True
+    return False
+
+
 def _first_image(html: str = '', base: str = '') -> str:
     if not html:
         return ''
@@ -289,6 +326,66 @@ def _escape_html(s: str) -> str:
     )
 
 
+_FA_DIGITS = str.maketrans('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩', '01234567890123456789')
+TWITTER_LINK_LABEL = 'پُست در ایکس'
+_OLD_TWITTER_LINK_LABEL = 'پُست در توییتر'
+_TWITTER_STATUS_RE = re.compile(
+    r'https?://(?:www\.)?(?:twitter|x)\.com/[A-Za-z0-9_]+/status/[0-9\u06F0-\u06F9\u0660-\u0669]+'
+    r'(?:\?[^\s<"\']*)?',
+    re.I,
+)
+
+
+def ascii_url_digits(url: str) -> str:
+    return (url or '').translate(_FA_DIGITS)
+
+
+def twitter_post_anchor(url: str) -> str:
+    href = _escape_html(ascii_url_digits((url or '').strip()))
+    return (
+        f'<a href="{href}" target="_blank" rel="noopener noreferrer">'
+        f'{TWITTER_LINK_LABEL}</a>'
+    )
+
+
+def twitter_post_box(url: str) -> str:
+    return f'<p class="blog-x-post">{twitter_post_anchor(url)}</p>'
+
+
+def linkify_twitter_status_html(html: str) -> str:
+    """Turn a bare Twitter/X status URL (often dumped as an H2) into a labeled white box."""
+    text = (html or '').replace(_OLD_TWITTER_LINK_LABEL, TWITTER_LINK_LABEL)
+    text = re.sub(
+        r'<h2[^>]*>\s*(' + _TWITTER_STATUS_RE.pattern + r')\s*</h2>',
+        lambda m: twitter_post_box(m.group(1)),
+        text,
+        flags=re.I,
+    )
+    text = re.sub(
+        r'<p(?:\s+class="[^"]*")?\s*>(\s*<a href="https?://(?:www\.)?(?:twitter|x)\.com/[^"]+"[^>]*>'
+        + re.escape(TWITTER_LINK_LABEL)
+        + r'</a>\s*)</p>',
+        r'<p class="blog-x-post">\1</p>',
+        text,
+        flags=re.I,
+    )
+    text = re.sub(
+        r'<p>\s*(' + _TWITTER_STATUS_RE.pattern + r')\s*</p>',
+        lambda m: twitter_post_box(m.group(1)),
+        text,
+        flags=re.I,
+    )
+
+    def repl(m: re.Match) -> str:
+        start = m.start()
+        prefix = text[max(0, start - 10) : start]
+        if 'href="' in prefix or "href='" in prefix:
+            return m.group(0)
+        return twitter_post_anchor(m.group(0))
+
+    return _TWITTER_STATUS_RE.sub(repl, text)
+
+
 def format_zoomg_article(title_fa: str, body_fa: str) -> tuple[str, str, str]:
     """Build ZoomG-like lead + HTML body from Gen Z UX-written plain text.
 
@@ -312,13 +409,19 @@ def format_zoomg_article(title_fa: str, body_fa: str) -> tuple[str, str, str]:
             if heading:
                 chunks.append(f'<h2 class="blog-h2">{_escape_html(heading)}</h2>')
             continue
-        # Lightweight section break for longer pieces
-        if i > 0 and i % 3 == 0 and len(p) < 90 and not p.endswith(('.', '!', '?', '۔', '؟')):
+        # Lightweight section break for longer pieces — never promote a URL to H2
+        if (
+            i > 0
+            and i % 3 == 0
+            and len(p) < 90
+            and not p.endswith(('.', '!', '?', '۔', '؟'))
+            and not p.startswith(('http://', 'https://'))
+        ):
             chunks.append(f'<h2 class="blog-h2">{_escape_html(p)}</h2>')
         else:
             chunks.append(f'<p>{_escape_html(p)}</p>')
 
-    body_html = '\n'.join(chunks)
+    body_html = linkify_twitter_status_html('\n'.join(chunks))
     excerpt = lead[:400]
     return title[:400], excerpt, body_html
 
@@ -327,6 +430,45 @@ def _unique_slug(title: str, source_url: str) -> str:
     base = slugify(title)[:80] or 'post'
     digest = hashlib.sha1(source_url.encode('utf-8')).hexdigest()[:8]
     return f'{base}-{digest}'
+
+
+# RSS/og:image often points at a 300px thumb. Don't persist those as hero art.
+MIN_COVER_EDGE = 640
+_GS_SCALE_DIRS = (
+    'scale_tiny',
+    'scale_small',
+    'scale_medium',
+    'scale_large',
+    'scale_super',
+    'screen_kubrick',
+)
+# Landscape GTA 6 leak art already on durable media — used when a crawl thumb is unusable.
+GTA6_LEAK_COVER = '/blog-media/gta6-leaks-lucia-jason.jpg'
+
+
+def prefer_hires_cover_url(url: str = '') -> str:
+    """Rewrite GameSpot/IGN thumbnail CDN paths to the original upload."""
+    raw = (url or '').strip()
+    if not raw:
+        return ''
+    out = raw
+    for slug in _GS_SCALE_DIRS:
+        needle = f'/{slug}/'
+        if needle in out:
+            return out.replace(needle, '/original/', 1)
+    return out
+
+
+def image_max_edge(raw: bytes) -> int:
+    try:
+        from io import BytesIO
+
+        from PIL import Image
+
+        im = Image.open(BytesIO(raw or b''))
+        return max(im.size)
+    except Exception:
+        return 0
 
 
 def extract_page_cover(page_url: str) -> str:
@@ -369,11 +511,11 @@ def extract_page_cover(page_url: str) -> str:
         elif src.startswith('/'):
             src = urljoin(link, src)
         if src.startswith(('http://', 'https://')) and 'svg' not in src.lower():
-            return src[:1000]
+            return prefer_hires_cover_url(src)[:1000]
     # last resort: first large-ish img
     img = _first_image(html, link)
     if img.startswith(('http://', 'https://')):
-        return img[:1000]
+        return prefer_hires_cover_url(img)[:1000]
     return ''
 
 
@@ -385,7 +527,7 @@ def persist_remote_cover(url: str, *, request=None) -> str:
     """
     from apps.common.media_service import is_durable_media, is_ephemeral_media_url
 
-    src = (url or '').strip()
+    src = prefer_hires_cover_url((url or '').strip())
     if not src:
         return ''
     if is_ephemeral_media_url(src):
@@ -413,6 +555,10 @@ def persist_remote_cover(url: str, *, request=None) -> str:
             timeout=25,
         )
         resp.raise_for_status()
+        edge = image_max_edge(resp.content)
+        if edge and edge < MIN_COVER_EDGE:
+            logger.info('skip tiny cover edge=%s %s', edge, src[:120])
+            return ''
         ctype = (resp.headers.get('Content-Type') or 'image/jpeg').split(';')[0].strip()
         if 'image' not in ctype and not src.lower().endswith(
             ('.jpg', '.jpeg', '.png', '.webp', '.gif')
@@ -522,6 +668,9 @@ def ingest_item(
     link = (item.get('link') or '').strip()
     if not link:
         return None
+    if is_google_news_url(link):
+        logger.info('skip google-news wrapper (no article body) %s', link[:120])
+        return None
     if BlogPost.objects.filter(source_url=link).exists():
         return None
 
@@ -539,9 +688,14 @@ def ingest_item(
     if looks_like_fetch_error(body_text) or looks_like_fetch_error(summary):
         logger.info('skip fetch-error body for %s', link[:120])
         return None
+    if is_thin_source_text(body_text, title=title_raw):
+        logger.info('skip thin RSS stub for %s', link[:120])
+        return None
     image = (item.get('image') or '').strip()
     if image:
         image = persist_remote_cover(image)
+    if not (image or '').strip() and hit and hit.game_id == 'ps-gta6':
+        image = GTA6_LEAK_COVER
 
     title_fa = clean_title_of_source(
         localize_blog_fa(title_raw, kind='title', max_chars=400),
@@ -566,6 +720,9 @@ def ingest_item(
         cta = game_price_cta_html(hit)
         if cta not in (body_out or ''):
             body_out = f'{(body_out or "").rstrip()}\n{cta}\n'
+    if is_thin_crawled_body(body_out, title=title_fa or title_raw):
+        logger.info('skip thin FA body for %s', link[:120])
+        return None
 
     indexable = should_index_matched_post(
         body_html=body_out or '',
@@ -643,6 +800,10 @@ def unpublish_junk_crawled_posts(*, log=None) -> int:
         elif not (post.related_game_id or '').strip():
             leftover.append(post.pk)
         elif match_catalog_game(title) is None:
+            leftover.append(post.pk)
+        elif is_google_news_url(post.source_url):
+            leftover.append(post.pk)
+        elif is_thin_crawled_body(post.body_fa, title=post.title_fa or post.title):
             leftover.append(post.pk)
         elif is_low_quality_fa(post.title_fa or '') or is_low_quality_fa(
             post.excerpt_fa or post.body_fa or ''

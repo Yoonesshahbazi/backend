@@ -242,6 +242,11 @@ class BlogGameMatchDbTests(TestCase):
             title='Beast of Reincarnation review',
             title_fa='نقد بازی و قیمت اکانت قانونی قبل خرید',
             excerpt_fa='قبل خرید ظرفیت و قیمت را ببین.',
+            body_fa=(
+                '<p class="blog-lead">نقد Beast of Reincarnation را کامل خواندیم و '
+                'ظرفیت اکانت را جدا کردیم. ' + ('گیم‌پلی باس‌فایت و قیمت قانونی را مقایسه کن. ' * 18)
+                + '</p>'
+            ),
             related_game_id='ps-beast-of-reincarnation',
             is_published=True,
             published_at=now,
@@ -272,6 +277,79 @@ class BlogGameMatchDbTests(TestCase):
         self.assertTrue(BlogPost.objects.get(slug='keep-fa-news').is_published)
         self.assertFalse(BlogPost.objects.get(slug='junk-english').is_published)
         self.assertFalse(BlogPost.objects.get(slug='junk-pc').is_published)
+
+    def test_unpublish_junk_hides_google_news_title_stub(self):
+        from django.utils import timezone
+
+        from apps.common.models import BlogPost
+        from apps.common.services_blog import unpublish_junk_crawled_posts
+
+        now = timezone.now()
+        BlogPost.objects.create(
+            slug='gta-6-8909eb21',
+            source_url='https://news.google.com/rss/articles/CBMi-kotaku-gta6',
+            title='Beast of Reincarnation GTA 6 leak recap',
+            title_fa='درست حدس زدید، لو رفتن دیگری از GTA 6 در تایم لاین منتشر',
+            excerpt_fa='درست حدس زدید، لو رفتن دیگری از GTA 6 در تایم لاین منتشر شد Kotaku',
+            body_fa=(
+                '<p class="blog-lead">درست حدس زدید، لو رفتن دیگری از GTA 6 در تایم لاین '
+                'منتشر شد، و این یکی دارای NPC است که یک شوخی ویروسی 2021 را بازسازی می کند Kotaku</p>\n'
+                '<p class="blog-cta"><a class="blog-cta-link" href="/game/ps-gta6">'
+                'مقایسه قیمت اکانت GTA 6</a></p>'
+            ),
+            related_game_id='ps-beast-of-reincarnation',
+            is_published=True,
+            published_at=now,
+        )
+        n = unpublish_junk_crawled_posts()
+        self.assertGreaterEqual(n, 1)
+        self.assertFalse(BlogPost.objects.get(slug='gta-6-8909eb21').is_published)
+
+    def test_ingest_skips_google_news_wrapper(self):
+        from unittest.mock import patch
+
+        site = TrustedSite.objects.create(
+            id='kotaku-gn',
+            name='Kotaku',
+            url='https://kotaku.com/',
+            feed_url='https://kotaku.com/rss',
+            is_active=True,
+        )
+        with patch('apps.common.services_blog.localize_blog_fa', side_effect=AssertionError('no translate')):
+            post = ingest_item(
+                site,
+                {
+                    'title': 'Another GTA 6 Leak Has Hit The Timeline',
+                    'link': 'https://news.google.com/rss/articles/CBMi-stub',
+                    'summary': 'Another GTA 6 Leak Has Hit The Timeline Kotaku',
+                    'body_html': '<p>Another GTA 6 Leak Has Hit The Timeline Kotaku</p>',
+                },
+                require_catalog_match=True,
+            )
+        self.assertIsNone(post)
+
+    def test_ingest_skips_title_only_rss_stub(self):
+        from unittest.mock import patch
+
+        site = TrustedSite.objects.create(
+            id='kotaku-thin',
+            name='Kotaku',
+            url='https://kotaku.com/',
+            feed_url='https://kotaku.com/rss',
+            is_active=True,
+        )
+        with patch('apps.common.services_blog.localize_blog_fa', side_effect=AssertionError('no translate')):
+            post = ingest_item(
+                site,
+                {
+                    'title': 'Beast of Reincarnation review leak',
+                    'link': 'https://kotaku.com/beast-reincarnation-thin-stub',
+                    'summary': 'Beast of Reincarnation review leak Kotaku',
+                    'body_html': '<p>Beast of Reincarnation review leak Kotaku</p>',
+                },
+                require_catalog_match=True,
+            )
+        self.assertIsNone(post)
 
     def test_ingest_ignores_summary_only_catalog_mention(self):
         Game.objects.create(

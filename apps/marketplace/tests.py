@@ -247,6 +247,43 @@ class StoreAdapterTests(TestCase):
         with self.assertRaises(ValueError):
             crawlable_stores_qs(store.id)
 
+    def test_cron_skips_store_with_manual_crawl_job(self):
+        from apps.marketplace.models import SyncJob
+        from apps.marketplace.services_sync import (
+            KIND_OFFERS_STORE,
+            next_store_for_cron,
+        )
+
+        a = Store.objects.create(
+            id='iso-a',
+            name='A',
+            name_fa='الف',
+            store_kind=Store.KIND_ONLINE,
+            is_active=True,
+            crawler_enabled=True,
+            url='https://a.example.com',
+            origin_url='https://a.example.com',
+        )
+        b = Store.objects.create(
+            id='iso-b',
+            name='B',
+            name_fa='ب',
+            store_kind=Store.KIND_ONLINE,
+            is_active=True,
+            crawler_enabled=True,
+            url='https://b.example.com',
+            origin_url='https://b.example.com',
+        )
+        SyncJob.objects.create(
+            kind=KIND_OFFERS_STORE,
+            status=SyncJob.STATUS_RUNNING,
+            params={'store_id': a.id, 'isolated_store': True},
+        )
+        picked = next_store_for_cron()
+        self.assertIsNotNone(picked)
+        self.assertEqual(picked.id, b.id)
+        self.assertNotEqual(picked.id, a.id)
+
 
 class ThrottleAndProgressTests(SimpleTestCase):
     def test_adaptive_throttle_shrinks_and_grows(self):

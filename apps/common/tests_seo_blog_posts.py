@@ -173,14 +173,17 @@ class SeoBlogPostsTests(TestCase):
         self.assertIn('/blog/khabar-gta-6-gameplay-netflix', campaign.body_fa)
         self.assertIn('/blog/khabar-gta-6-netflix-pasfarda', campaign.body_fa)
         self.assertIn('/blog/khabar-gta-6-netflix-saat-iran', campaign.body_fa)
+        self.assertIn('/blog/khabar-gta-6-faaliat-janebi', campaign.body_fa)
         self.assertNotIn('/blog/khabar-gta-6-cyberleek-lik-rakstar', campaign.body_fa)
 
     def test_gta6_gameplay_netflix_breakdown_has_systems_and_links(self):
         ensure_seo_blog_posts()
         post = BlogPost.objects.get(slug='khabar-gta-6-gameplay-netflix')
+        self.assertEqual(post.title_fa, 'نقد و بررسی جی‌تی‌ای ۶؛ گیم‌پلی رسمی GTA 6')
         self.assertGreaterEqual(len(post.title_fa), 40)
         self.assertLessEqual(len(post.title_fa), 60)
-        self.assertIn('هشت سیستم', post.title_fa)
+        self.assertIn('نقد و بررسی جی‌تی‌ای ۶', post.excerpt_fa)
+        self.assertIn('نقد و بررسی جی‌تی‌ای ۶ از کجا بخوانم', post.body_fa)
         self.assertIn('blog-story', post.body_fa)
         self.assertIn('blog-story-punch', post.body_fa)
         self.assertIn('blog-faq', post.body_fa)
@@ -204,6 +207,7 @@ class SeoBlogPostsTests(TestCase):
         self.assertIn('/landing/gta6', post.body_fa)
         self.assertIn('/blog/khabar-gta-6-netflix-pasfarda', post.body_fa)
         self.assertIn('/blog/khabar-gta-6-netflix-saat-iran', post.body_fa)
+        self.assertIn('/blog/khabar-gta-6-faaliat-janebi', post.body_fa)
         self.assertIn('راب نلسون', post.body_fa)
         self.assertIn('IGN', post.body_fa)
         self.assertIn('gta6-netflix-cover', post.cover_image)
@@ -425,6 +429,60 @@ class SeoBlogPostsTests(TestCase):
             1,
         )
 
+    def test_crawled_side_activities_is_adopted_and_rewritten(self):
+        old_slug = 'gta-6-eb6d75c5'
+        crawled = BlogPost.objects.create(
+            slug=old_slug,
+            source_url='https://www.gamesradar.com/games/grand-theft-auto/gta-6-side-activities/',
+            title_fa='تمامی فعالیت های جانبی GTA 6 تاکنون تایید شده است',
+            excerpt_fa='ترجمه ماشینی ناقص',
+            body_fa='<p>(اعتبار تصویر: Rockstar) ورزش های آبی اسکوتر سواری.</p>',
+            is_published=True,
+        )
+
+        ensure_seo_blog_posts()
+
+        self.assertFalse(BlogPost.objects.filter(slug=old_slug).exists())
+        post = BlogPost.objects.get(pk=crawled.pk)
+        self.assertEqual(post.slug, 'khabar-gta-6-faaliat-janebi')
+        self.assertEqual(
+            post.source_url,
+            f'{ORIGINAL_SOURCE_PREFIX}khabar-gta-6-faaliat-janebi',
+        )
+        self.assertTrue(post.is_indexable)
+        self.assertEqual(
+            post.title_fa,
+            'فعالیت‌های جانبی GTA 6 که نگاه تمدیدشده نشون داد',
+        )
+        self.assertGreaterEqual(len(post.title_fa), 40)
+        self.assertLessEqual(len(post.title_fa), 60)
+        self.assertIn('blog-story-punch', post.body_fa)
+        self.assertIn('gta6-side-parachute', post.cover_image)
+        self.assertIn('gta6-side-basejump', post.body_fa)
+        self.assertIn('gta6-side-airboat', post.body_fa)
+        self.assertIn('gta6-side-scooter', post.body_fa)
+        self.assertIn('Lucia از برج می‌پره', post.body_fa)
+        self.assertIn('گیمزرادار', post.body_fa)
+        self.assertIn('۳ علیه ۳', post.body_fa)
+        self.assertIn('حدس', post.body_fa)
+        self.assertIn('/landing/gta6', post.body_fa)
+        self.assertIn('/game/ps-gta6', post.body_fa)
+        self.assertIn('/blog/khabar-gta-6-gameplay-netflix', post.body_fa)
+        self.assertIn('نقد و بررسی جی‌تی‌ای ۶', post.body_fa)
+        self.assertIn('خوشه اصلی جی‌تی‌ای ۶', post.body_fa)
+        self.assertIn('blog-faq', post.body_fa)
+        self.assertIn('لینک فایل لیک نمی‌گذاریم', post.body_fa)
+        self.assertNotIn('اعتبار تصویر: Rockstar', post.body_fa)
+        self.assertNotIn('(اعتبار تصویر', post.body_fa)
+        self.assertNotIn('Image credit', post.body_fa)
+        self.assertNotIn('خاطرنشان', post.body_fa)
+        self.assertNotIn('طبق گزارش', post.body_fa)
+        self.assertNotIn('تاکنون تایید شده', post.title_fa)
+        self.assertEqual(
+            BlogPost.objects.filter(slug='khabar-gta-6-faaliat-janebi').count(),
+            1,
+        )
+
     def test_crawled_netflix_watch_guide_is_adopted_and_rewritten(self):
         old_slug = 'gta-6-8ad08b98'
         crawled = BlogPost.objects.create(
@@ -555,5 +613,5 @@ class SeoBlogPostsTests(TestCase):
         payload = res.json()
         self.assertEqual(payload['slug'], slug)
         title = payload.get('titleFa') or payload.get('title_fa') or ''
-        self.assertIn('هشت سیستم', title)
+        self.assertEqual(title, 'نقد و بررسی جی‌تی‌ای ۶؛ گیم‌پلی رسمی GTA 6')
         self.assertTrue(BlogPost.objects.filter(slug=slug, is_published=True).exists())
