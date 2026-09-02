@@ -13,7 +13,7 @@ from django.utils.text import slugify
 
 from apps.catalog.models import Game
 from apps.marketplace.models import Offer, Store, StoreGame, TelegramCrawlChannel
-from apps.marketplace.scraper.matching import normalize
+from apps.marketplace.scraper.matching import fold_for_catalog, normalize
 from apps.marketplace.telegram_crawl.fetch import fetch_recent_posts
 from apps.marketplace.telegram_crawl.media import persist_remote_image
 from apps.marketplace.telegram_crawl.parse import ParsedGamePost, parse_game_post
@@ -110,9 +110,15 @@ def _make_game_id(title: str, console: str) -> str:
 
 def find_or_create_game(parsed: ParsedGamePost) -> tuple[Game, bool]:
     key = normalize(parsed.title)
+    fold_key = fold_for_catalog(parsed.title)
     console = parsed.console if parsed.console in ('playstation', 'xbox') else 'playstation'
     for g in Game.objects.filter(console=console)[:1000]:
-        if normalize(g.title) == key or normalize(g.title_fa or '') == key:
+        if (
+            normalize(g.title) == key
+            or normalize(g.title_fa or '') == key
+            or fold_for_catalog(g.title) == fold_key
+            or fold_for_catalog(g.title_fa or '') == fold_key
+        ):
             try:
                 from apps.catalog.services_titles import ensure_game_title_fa
 
@@ -124,6 +130,16 @@ def find_or_create_game(parsed: ParsedGamePost) -> tuple[Game, bool]:
     gid = _make_game_id(parsed.title, console)
     hit = Game.objects.filter(pk=gid).first()
     if hit:
+        # #region agent log
+        from apps.marketplace.scraper.matching import _agent_dbg
+
+        _agent_dbg(
+            'C',
+            'telegram_crawl/sync.py:find_or_create_game',
+            'reused existing game by slug',
+            {'parsed': parsed.title, 'key': key, 'hit': hit.id},
+        )
+        # #endregion
         return hit, False
     original = gid
     n = 2
@@ -151,6 +167,16 @@ def find_or_create_game(parsed: ParsedGamePost) -> tuple[Game, bool]:
         if hasattr(Game, flag):
             create_kwargs[flag] = False
     game = Game.objects.create(**create_kwargs)
+    # #region agent log
+    from apps.marketplace.scraper.matching import _agent_dbg
+
+    _agent_dbg(
+        'C',
+        'telegram_crawl/sync.py:find_or_create_game',
+        'created NEW game row',
+        {'parsed': parsed.title, 'key': key, 'new_id': game.id},
+    )
+    # #endregion
     return game, True
 
 

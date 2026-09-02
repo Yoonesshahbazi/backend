@@ -47,6 +47,15 @@ class MatchingHelperTests(SimpleTestCase):
         self.assertEqual(normalize('Ghost of Yōtei'), normalize('Ghost of Yotei'))
         self.assertEqual(normalize('Pokémon'), normalize('Pokemon'))
 
+    def test_fold_for_catalog_collapses_fc27_editions(self):
+        from apps.marketplace.scraper.matching import fold_for_catalog
+
+        hub = fold_for_catalog('EA Sports FC 27')
+        self.assertEqual(hub, fold_for_catalog('Fc27 Standard Edition'))
+        self.assertEqual(hub, fold_for_catalog('FC 27 Ultimate Edition'))
+        self.assertEqual(hub, fold_for_catalog('FIFA 27'))
+        self.assertNotEqual(hub, fold_for_catalog('EA Sports FC 25'))
+
     def test_rejects_steelbook_even_with_legal_phrase(self):
         self.assertFalse(
             is_legal_account_title('اکانت قانونی Hellblade II Steelbook Edition')

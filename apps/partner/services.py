@@ -15,7 +15,7 @@ from apps.marketplace.models import (
     Store,
     StoreGame,
 )
-from apps.marketplace.scraper.matching import normalize
+from apps.marketplace.scraper.matching import fold_for_catalog, normalize
 
 
 def get_activated_partnership(store: Store) -> PartnershipRequest | None:
@@ -91,13 +91,20 @@ def _make_game_id(title: str, console: str) -> str:
 
 def find_or_create_game(title: str, console: str) -> Game:
     key = normalize(title)
+    fold_key = fold_for_catalog(title)
     for g in Game.objects.filter(console=console)[:800]:
-        if normalize(g.title) == key or normalize(g.title_fa or '') == key:
+        if (
+            normalize(g.title) == key
+            or normalize(g.title_fa or '') == key
+            or fold_for_catalog(g.title) == fold_key
+            or fold_for_catalog(g.title_fa or '') == fold_key
+        ):
             return g
     # loose contains
     for g in Game.objects.all()[:1200]:
         nt = normalize(g.title)
-        if key and (key == nt or key in nt or nt in key):
+        gf = fold_for_catalog(g.title)
+        if key and (key == nt or key in nt or nt in key or (fold_key and fold_key == gf)):
             if g.console == console or not g.console:
                 return g
 

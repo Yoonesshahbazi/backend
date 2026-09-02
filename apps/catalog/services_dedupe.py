@@ -1,4 +1,4 @@
-"""Collapse catalog Game rows that are the same title after normalize()."""
+"""Collapse catalog Game rows that are the same title after fold_for_catalog()."""
 from __future__ import annotations
 
 import logging
@@ -7,26 +7,50 @@ from collections import defaultdict
 
 from django.db import transaction
 
+from apps.catalog.launch_games import LAUNCH_GAME_IDS
 from apps.catalog.models import Game
-from apps.marketplace.scraper.matching import normalize, version_mismatch
+from apps.marketplace.scraper.matching import fold_for_catalog, version_mismatch
 
 logger = logging.getLogger(__name__)
 
 _SUFFIX_RE = re.compile(r'-\d+$')
+_LAUNCH_IDS = frozenset(LAUNCH_GAME_IDS)
+
+# Known discovery slugs that must collapse onto SEO/hub rows.
+FORCED_CANONICAL_GAME_IDS: dict[str, str] = {
+    'ps-fc27-standard-edition': 'ps-ea-fc-27',
+    'ps-fc27-ultimate-edition': 'ps-ea-fc-27',
+    'ps-fc-27-standard-edition': 'ps-ea-fc-27',
+    'ps-fc-27-ultimate-edition': 'ps-ea-fc-27',
+    'ps-ea-fc-27-standard-edition': 'ps-ea-fc-27',
+    'ps-ea-fc-27-ultimate-edition': 'ps-ea-fc-27',
+    'ps-ea-fc-27-ultimate': 'ps-ea-fc-27',
+    'ps-fc-27': 'ps-ea-fc-27',
+}
 
 
 def catalog_fold_key(game: Game) -> str:
-    return f'{game.console}:{normalize(game.title)}'
+    return f'{game.console}:{fold_for_catalog(game.title)}'
 
 
 def pick_canonical_game(games: list[Game]) -> Game:
-    """Prefer unsuffixed slug (ps-ghost-of-yotei over …-2), then more stock."""
+    """Prefer launch hubs, then unsuffixed slug, then more stock."""
 
     def score(g: Game) -> tuple:
+        launch = 0 if g.id in _LAUNCH_IDS else 1
+        forced_alias = 1 if g.id in FORCED_CANONICAL_GAME_IDS else 0
         suffixed = 1 if _SUFFIX_RE.search(g.id or '') else 0
         in_stock = sum(1 for o in g.offers.all() if o.in_stock)
         has_cover = 0 if (g.cover or '').strip() else 1
-        return (suffixed, -in_stock, has_cover, len(g.id or ''), g.id)
+        return (
+            launch,
+            forced_alias,
+            suffixed,
+            -in_stock,
+            has_cover,
+            len(g.id or ''),
+            g.id,
+        )
 
     return sorted(games, key=score)[0]
 
@@ -117,20 +141,41 @@ def _merge_pair(keeper: Game, dup: Game) -> dict:
 
 def merge_duplicate_catalog_games(*, apply: bool = True) -> list[dict]:
     """
-    Merge Game rows that fold to the same console+title (Yōtei / Yotei).
+    Merge Game rows that fold to the same console+title (Yōtei / Yotei,
+    FC27 Standard / EA Sports FC 27).
 
     Skips pairs that fail version_mismatch (different sequels).
+    Also merges FORCED_CANONICAL_GAME_IDS aliases onto hub rows.
     """
     groups: dict[str, list[Game]] = defaultdict(list)
     games = list(Game.objects.all().prefetch_related('offers'))
+    by_id = {g.id: g for g in games}
     for game in games:
         groups[catalog_fold_key(game)].append(game)
 
     planned: list[dict] = []
+    seen_pairs: set[tuple[str, str]] = set()
+
+    def _plan(keeper: Game, dup: Game, key: str) -> None:
+        pair = (keeper.id, dup.id)
+        if pair in seen_pairs or keeper.id == dup.id:
+            return
+        if version_mismatch(keeper.title, dup.title):
+            return
+        seen_pairs.add(pair)
+        planned.append(
+            {
+                'key': key,
+                'keeper': keeper.id,
+                'removed': dup.id,
+                'keeper_title': keeper.title,
+                'removed_title': dup.title,
+            }
+        )
+
     for key, rows in groups.items():
         if len(rows) < 2:
             continue
-        # Safety: do not merge different numbered sequels if normalize collided
         skip = False
         for i, a in enumerate(rows):
             for b in rows[i + 1 :]:
@@ -145,15 +190,13 @@ def merge_duplicate_catalog_games(*, apply: bool = True) -> list[dict]:
         for dup in rows:
             if dup.id == keeper.id:
                 continue
-            planned.append(
-                {
-                    'key': key,
-                    'keeper': keeper.id,
-                    'removed': dup.id,
-                    'keeper_title': keeper.title,
-                    'removed_title': dup.title,
-                }
-            )
+            _plan(keeper, dup, key)
+
+    for alias_id, keeper_id in FORCED_CANONICAL_GAME_IDS.items():
+        keeper = by_id.get(keeper_id)
+        dup = by_id.get(alias_id)
+        if keeper and dup:
+            _plan(keeper, dup, f'forced:{alias_id}')
 
     if not apply:
         return planned

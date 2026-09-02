@@ -10,7 +10,13 @@ from django.utils.text import slugify
 
 from apps.catalog.models import Game
 
-from .matching import is_legal_account_title, normalize, strip_tags, version_mismatch
+from .matching import (
+    fold_for_catalog,
+    is_legal_account_title,
+    normalize,
+    strip_tags,
+    version_mismatch,
+)
 from .store_config import filter_online_store_ids, get_store_config
 from .stores import STORE_CONFIG, search_store
 from .throttle import polite_pause
@@ -97,12 +103,12 @@ def _unique_discovery_queries(queries: list[str] | None = None) -> list[str]:
 
 
 def _title_matches_existing(title: str, games: list[Game]) -> Game | None:
-    folded = normalize(title)
+    folded = fold_for_catalog(title)
     tokens = [t for t in folded.split() if len(t) > 2]
     if not tokens:
         return None
     for g in games:
-        g_folded = normalize(g.title)
+        g_folded = fold_for_catalog(g.title)
         if not g_folded:
             continue
         # Never treat a different sequel/year as the same catalog game

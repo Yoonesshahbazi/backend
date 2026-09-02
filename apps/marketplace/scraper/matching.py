@@ -188,8 +188,15 @@ GAME_ALIASES: dict[str, list[str]] = {
         'EA Sports FC 27',
         'EA FC 27',
         'FC 27',
+        'FC27',
+        'FIFA 27',
+        'Fc27 Standard Edition',
+        'FC 27 Standard Edition',
+        'FC 27 Ultimate Edition',
+        'EA Sports FC 27 Ultimate Edition',
         'اف سی 27',
         'فیفا 27',
+        'فیفا ۲۷',
     ],
 }
 
@@ -235,6 +242,65 @@ def normalize(s: str = '') -> str:
     s = re.sub(r"['’:]", ' ', s)
     s = re.sub(r'[^a-z0-9\u0600-\u06ff\s]+', ' ', s, flags=re.I)
     return re.sub(r'\s+', ' ', s).strip()
+
+
+# SKU edition labels — same franchise/year should fold to one catalog row.
+_SKU_EDITION_RE = re.compile(
+    r'\b('
+    r'standard|ultimate|deluxe|gold|definitive|complete|digital|'
+    r'plus|vault|palace|legendary|enhanced|goty|game of the year'
+    r')\b',
+    re.I,
+)
+_FC_YEAR_RE = re.compile(r'\b(?:ea\s*sports\s*)?(?:fc|fifa)\s*(\d{2})\b', re.I)
+_FC_GLUED_RE = re.compile(r'\b(?:fc|fifa)(\d{2})\b', re.I)
+
+
+def fold_for_catalog(title: str = '') -> str:
+    """Normalize title for catalog dedupe (FC27 Standard ≡ EA Sports FC 27).
+
+    Strips SKU edition words and expands glued FC/FIFA years. Keeps year digits
+    so FC 25 ≠ FC 27. Does not touch UFC (no trailing year glue).
+    """
+    s = normalize(title)
+    if not s:
+        return ''
+    s = _FC_GLUED_RE.sub(r'ea sports fc \1', s)
+    s = _FC_YEAR_RE.sub(r'ea sports fc \1', s)
+    s = _SKU_EDITION_RE.sub(' ', s)
+    s = re.sub(r'\bedition\b', ' ', s)
+    return re.sub(r'\s+', ' ', s).strip()
+
+
+def _agent_dbg(hypothesis_id: str, location: str, message: str, data: dict) -> None:
+    # #region agent log
+    try:
+        import json
+        import time
+
+        with open(
+            '/Users/asanbar/Documents/data analysis/.cursor/debug-5e4fa8.log',
+            'a',
+            encoding='utf-8',
+        ) as _df:
+            _df.write(
+                json.dumps(
+                    {
+                        'sessionId': '5e4fa8',
+                        'runId': 'pre-fix',
+                        'hypothesisId': hypothesis_id,
+                        'location': location,
+                        'message': message,
+                        'data': data,
+                        'timestamp': int(time.time() * 1000),
+                    },
+                    ensure_ascii=False,
+                )
+                + '\n'
+            )
+    except Exception:
+        pass
+    # #endregion
 
 
 def shared_franchise_stems(game_title: str, product_title: str) -> set[str]:

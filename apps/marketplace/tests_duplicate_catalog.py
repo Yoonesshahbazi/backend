@@ -69,6 +69,43 @@ class MergeDuplicateCatalogTests(TestCase):
         self.assertEqual(merge_duplicate_catalog_games(apply=True), [])
         self.assertEqual(Game.objects.filter(id__startswith='ps-fc-').count(), 2)
 
+    def test_merges_fc27_standard_edition_into_hub(self):
+        keeper = Game.objects.create(
+            id='ps-ea-fc-27',
+            title='EA Sports FC 27',
+            title_fa='فیفا ۲۷',
+            console='playstation',
+            platforms=['ps5'],
+            legal_account=True,
+        )
+        dup = Game.objects.create(
+            id='ps-fc27-standard-edition',
+            title='Fc27 Standard Edition',
+            title_fa='اف‌سی۲۷ استاندارد ادیشن',
+            console='playstation',
+            platforms=['ps5'],
+            legal_account=True,
+            description='کشف‌شده از فروشگاه‌ها — Fc27',
+        )
+        sg = StoreGame.objects.create(store=self.store, game=dup, is_active=True)
+        Offer.objects.create(
+            store_game=sg,
+            store=self.store,
+            game=dup,
+            capacity_id=2,
+            price=497_500,
+            in_stock=True,
+        )
+
+        self.assertEqual(pick_canonical_game([keeper, dup]).id, keeper.id)
+        rows = merge_duplicate_catalog_games(apply=True)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]['keeper'], 'ps-ea-fc-27')
+        self.assertEqual(rows[0]['removed'], 'ps-fc27-standard-edition')
+        self.assertFalse(Game.objects.filter(pk='ps-fc27-standard-edition').exists())
+        offer = Offer.objects.get(game_id='ps-ea-fc-27', store=self.store)
+        self.assertEqual(offer.price, 497_500)
+
 
 class DiscoverySkipsDiacriticDuplicateTests(TestCase):
     @patch('apps.marketplace.scraper.discovery.polite_pause')
@@ -81,6 +118,30 @@ class DiscoverySkipsDiacriticDuplicateTests(TestCase):
         created = discover_new_games(store_ids=['hajigame'], max_new=10, log=lambda _m: None)
         self.assertEqual(created, [])
         self.assertEqual(Game.objects.filter(id__contains='ghost-of-yotei').count(), 1)
+
+    @patch('apps.marketplace.scraper.discovery.polite_pause')
+    @patch('apps.marketplace.scraper.discovery.search_store')
+    def test_does_not_create_fc27_standard_beside_hub(self, mock_search, _pause):
+        Game.objects.create(
+            id='ps-ea-fc-27',
+            title='EA Sports FC 27',
+            title_fa='فیفا ۲۷',
+            console='playstation',
+            platforms=['ps5'],
+            legal_account=True,
+        )
+        mock_search.return_value = [
+            {
+                'title': {
+                    'rendered': 'اکانت قانونی بازی Fc27 Standard Edition ظرفیت سوم اشتراکی'
+                }
+            }
+        ]
+        created = discover_new_games(store_ids=['hajigame'], max_new=10, log=lambda _m: None)
+        self.assertEqual(created, [])
+        self.assertFalse(Game.objects.filter(pk='ps-fc27-standard-edition').exists())
+        self.assertEqual(Game.objects.filter(id__contains='fc-27').count(), 1)
+        self.assertEqual(Game.objects.filter(id__contains='fc27').count(), 0)
 
 
 class TelegramFindOrCreateDedupTests(TestCase):
