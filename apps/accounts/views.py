@@ -116,9 +116,9 @@ class ChangePasswordIdentitySerializer(ChangePasswordSerializer):
 
 
 def _normalize_phone(raw: str) -> str:
-    phone = (raw or '').strip().replace(' ', '')
-    phone = phone.translate(str.maketrans('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩', '01234567890123456789'))
-    return phone
+    return (raw or '').strip().replace(' ', '').translate(
+        str.maketrans('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩', '01234567890123456789')
+    )
 
 
 class ForgotPasswordSerializer(serializers.Serializer):
@@ -127,34 +127,28 @@ class ForgotPasswordSerializer(serializers.Serializer):
     new_password = serializers.CharField(write_only=True, min_length=6)
     new_password_confirm = serializers.CharField(write_only=True, min_length=6)
 
-    def validate_username(self, value):
-        return value.strip()
-
-    def validate_phone(self, value):
-        phone = _normalize_phone(value)
-        if not phone.isdigit() or len(phone) < 10:
-            raise serializers.ValidationError('شماره تلفن معتبر نیست.')
-        return phone
-
     def validate(self, attrs):
         if attrs['new_password'] != attrs['new_password_confirm']:
             raise serializers.ValidationError(
                 {'new_password_confirm': 'رمز جدید و تکرار آن یکسان نیست.'}
             )
-        user = User.objects.filter(username__iexact=attrs['username']).first()
+        username = attrs['username'].strip()
+        phone = _normalize_phone(attrs['phone'])
+        if not phone.isdigit() or len(phone) < 10:
+            raise serializers.ValidationError({'phone': ['شماره تلفن معتبر نیست.']})
+        user = User.objects.filter(username__iexact=username).select_related('profile').first()
         if not user:
             raise serializers.ValidationError(
-                {'username': ['نام کاربری یا شماره تلفن با هم مطابقت ندارند.']}
+                {'detail': 'نام کاربری یا شماره تلفن درست نیست.'}
             )
+        profile_phone = ''
         try:
-            profile = user.profile
-        except Profile.DoesNotExist as exc:
+            profile_phone = _normalize_phone(user.profile.phone or '')
+        except Profile.DoesNotExist:
+            pass
+        if profile_phone != phone:
             raise serializers.ValidationError(
-                {'phone': ['برای این حساب شماره تلفن ثبت نشده است.']}
-            ) from exc
-        if _normalize_phone(profile.phone or '') != attrs['phone']:
-            raise serializers.ValidationError(
-                {'phone': ['نام کاربری یا شماره تلفن با هم مطابقت ندارند.']}
+                {'detail': 'نام کاربری یا شماره تلفن درست نیست.'}
             )
         try:
             validate_password(attrs['new_password'], user=user)

@@ -274,42 +274,36 @@ class PublicAuthTests(TestCase):
         )
         self.assertEqual(res.status_code, 400)
 
-    def test_forgot_password_with_phone(self):
+    def test_forgot_password_with_matching_phone(self):
         user = User.objects.create_user(username='forgot_user', password='OldPass99!')
-        Profile.objects.create(
-            user=user,
-            phone='09123456789',
-            referral_code='abc12345',
-        )
+        Profile.objects.create(user=user, phone='09121112233')
         res = self.client.post(
             '/api/v1/auth/forgot-password/',
             {
                 'username': 'forgot_user',
-                'phone': '09123456789',
-                'newPassword': 'ResetPass99!',
-                'newPasswordConfirm': 'ResetPass99!',
+                'phone': '09121112233',
+                'newPassword': 'NewPass99!',
+                'newPasswordConfirm': 'NewPass99!',
             },
             format='json',
         )
         self.assertEqual(res.status_code, 200, res.content)
         user.refresh_from_db()
-        self.assertTrue(user.check_password('ResetPass99!'))
+        self.assertTrue(user.check_password('NewPass99!'))
 
-    def test_forgot_password_wrong_phone(self):
+    def test_forgot_password_rejects_wrong_phone(self):
         user = User.objects.create_user(username='forgot_bad', password='OldPass99!')
-        Profile.objects.create(
-            user=user,
-            phone='09123456789',
-            referral_code='def67890',
-        )
+        Profile.objects.create(user=user, phone='09121112233')
         res = self.client.post(
             '/api/v1/auth/forgot-password/',
             {
                 'username': 'forgot_bad',
-                'phone': '09999999999',
-                'newPassword': 'ResetPass99!',
-                'newPasswordConfirm': 'ResetPass99!',
+                'phone': '09129998877',
+                'newPassword': 'NewPass99!',
+                'newPasswordConfirm': 'NewPass99!',
             },
             format='json',
         )
         self.assertEqual(res.status_code, 400)
+        user.refresh_from_db()
+        self.assertTrue(user.check_password('OldPass99!'))
