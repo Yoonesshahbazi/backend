@@ -115,6 +115,55 @@ class ChangePasswordIdentitySerializer(ChangePasswordSerializer):
         return username
 
 
+def _normalize_phone(raw: str) -> str:
+    phone = (raw or '').strip().replace(' ', '')
+    phone = phone.translate(str.maketrans('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩', '01234567890123456789'))
+    return phone
+
+
+class ForgotPasswordSerializer(serializers.Serializer):
+    username = serializers.CharField()
+    phone = serializers.CharField(max_length=20)
+    new_password = serializers.CharField(write_only=True, min_length=6)
+    new_password_confirm = serializers.CharField(write_only=True, min_length=6)
+
+    def validate_username(self, value):
+        return value.strip()
+
+    def validate_phone(self, value):
+        phone = _normalize_phone(value)
+        if not phone.isdigit() or len(phone) < 10:
+            raise serializers.ValidationError('شماره تلفن معتبر نیست.')
+        return phone
+
+    def validate(self, attrs):
+        if attrs['new_password'] != attrs['new_password_confirm']:
+            raise serializers.ValidationError(
+                {'new_password_confirm': 'رمز جدید و تکرار آن یکسان نیست.'}
+            )
+        user = User.objects.filter(username__iexact=attrs['username']).first()
+        if not user:
+            raise serializers.ValidationError(
+                {'username': ['نام کاربری یا شماره تلفن با هم مطابقت ندارند.']}
+            )
+        try:
+            profile = user.profile
+        except Profile.DoesNotExist as exc:
+            raise serializers.ValidationError(
+                {'phone': ['برای این حساب شماره تلفن ثبت نشده است.']}
+            ) from exc
+        if _normalize_phone(profile.phone or '') != attrs['phone']:
+            raise serializers.ValidationError(
+                {'phone': ['نام کاربری یا شماره تلفن با هم مطابقت ندارند.']}
+            )
+        try:
+            validate_password(attrs['new_password'], user=user)
+        except DjangoValidationError as e:
+            raise serializers.ValidationError({'new_password': list(e.messages)}) from e
+        attrs['user'] = user
+        return attrs
+
+
 class RegisterView(views.APIView):
     permission_classes = [permissions.AllowAny]
     throttle_classes = [ScopedRateThrottle]
@@ -274,3 +323,15 @@ class ChangePasswordView(views.APIView):
             user,
             ser.validated_data['new_password'],
         )
+
+
+class ForgotPasswordView(views.APIView):
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'login'
+
+    def post(self, request):
+        ser = ForgotPasswordSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        user = ser.validated_data['user']
+        return _change_password_for_user(user, ser.validated_data['new_password'])

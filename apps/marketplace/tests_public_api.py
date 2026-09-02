@@ -10,6 +10,7 @@ from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
 
 from apps.catalog.models import Game
+from apps.accounts.models import Profile
 from apps.common.models import BlogPost, SitePage
 from apps.marketplace.models import Capacity, Offer, Store, StoreGame
 
@@ -268,6 +269,46 @@ class PublicAuthTests(TestCase):
                 'oldPassword': 'wrong',
                 'newPassword': 'NewPass99!',
                 'newPasswordConfirm': 'NewPass99!',
+            },
+            format='json',
+        )
+        self.assertEqual(res.status_code, 400)
+
+    def test_forgot_password_with_phone(self):
+        user = User.objects.create_user(username='forgot_user', password='OldPass99!')
+        Profile.objects.create(
+            user=user,
+            phone='09123456789',
+            referral_code='abc12345',
+        )
+        res = self.client.post(
+            '/api/v1/auth/forgot-password/',
+            {
+                'username': 'forgot_user',
+                'phone': '09123456789',
+                'newPassword': 'ResetPass99!',
+                'newPasswordConfirm': 'ResetPass99!',
+            },
+            format='json',
+        )
+        self.assertEqual(res.status_code, 200, res.content)
+        user.refresh_from_db()
+        self.assertTrue(user.check_password('ResetPass99!'))
+
+    def test_forgot_password_wrong_phone(self):
+        user = User.objects.create_user(username='forgot_bad', password='OldPass99!')
+        Profile.objects.create(
+            user=user,
+            phone='09123456789',
+            referral_code='def67890',
+        )
+        res = self.client.post(
+            '/api/v1/auth/forgot-password/',
+            {
+                'username': 'forgot_bad',
+                'phone': '09999999999',
+                'newPassword': 'ResetPass99!',
+                'newPasswordConfirm': 'ResetPass99!',
             },
             format='json',
         )
