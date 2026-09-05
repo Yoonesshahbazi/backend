@@ -125,6 +125,9 @@ class LoginSerializer(serializers.Serializer):
 
 
 class GameAdminSerializer(serializers.ModelSerializer):
+    in_stock = serializers.SerializerMethodField()
+    in_stock_capacities = serializers.SerializerMethodField()
+
     class Meta:
         model = Game
         fields = (
@@ -144,10 +147,17 @@ class GameAdminSerializer(serializers.ModelSerializer):
             'cover',
             'banner',
             'description',
+            'in_stock',
+            'in_stock_capacities',
             'created_at',
             'updated_at',
         )
-        read_only_fields = ('created_at', 'updated_at')
+        read_only_fields = (
+            'created_at',
+            'updated_at',
+            'in_stock',
+            'in_stock_capacities',
+        )
         extra_kwargs = {
             'id': {'required': False},
             'cover': {'required': False, 'allow_blank': True},
@@ -155,6 +165,22 @@ class GameAdminSerializer(serializers.ModelSerializer):
             'description': {'required': False, 'allow_blank': True},
             'platforms': {'required': False},
         }
+
+    def _in_stock_offers(self, obj):
+        cached = getattr(obj, '_in_stock_offers', None)
+        if cached is not None:
+            return cached
+        return list(
+            obj.offers.filter(in_stock=True).only('id', 'game_id', 'capacity_id')
+        )
+
+    def get_in_stock(self, obj):
+        return bool(self._in_stock_offers(obj))
+
+    def get_in_stock_capacities(self, obj):
+        return sorted(
+            {int(o.capacity_id) for o in self._in_stock_offers(obj) if o.capacity_id}
+        )
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
@@ -1201,8 +1227,19 @@ class GameAdminViewSet(viewsets.ModelViewSet):
     lookup_field = 'id'
 
     def get_queryset(self):
-        # Keep admin list light — no stock/price annotations (storefront-only).
-        qs = Game.objects.all().order_by('-updated_at', 'title')
+        qs = (
+            Game.objects.all()
+            .prefetch_related(
+                Prefetch(
+                    'offers',
+                    queryset=Offer.objects.filter(in_stock=True).only(
+                        'id', 'game_id', 'capacity_id'
+                    ),
+                    to_attr='_in_stock_offers',
+                )
+            )
+            .order_by('-updated_at', 'title')
+        )
         q = self.request.query_params.get('q')
         console = self.request.query_params.get('console')
         kind = (
