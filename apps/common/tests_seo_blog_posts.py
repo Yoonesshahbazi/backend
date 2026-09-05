@@ -108,6 +108,7 @@ class SeoBlogPostsTests(TestCase):
         self.assertIn('فیفا ۲۷', fc.title_fa)
         self.assertIn('فیفا ۲۷', fc.body_fa)
         self.assertIn('/guides/fc-27', fc.body_fa)
+        self.assertIn('/game/ps-ea-fc-27', fc.body_fa)
         self.assertEqual(
             list(SEO_GUIDE_PRIORITY_SLUGS[:3]),
             [

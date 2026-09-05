@@ -106,6 +106,32 @@ class MergeDuplicateCatalogTests(TestCase):
         offer = Offer.objects.get(game_id='ps-ea-fc-27', store=self.store)
         self.assertEqual(offer.price, 497_500)
 
+    def test_merges_ea_sports_fc27_ultimate_into_hub(self):
+        keeper = Game.objects.create(
+            id='ps-ea-fc-27',
+            title='EA Sports FC 27',
+            title_fa='فیفا ۲۷',
+            console='playstation',
+            platforms=['ps5'],
+            legal_account=True,
+        )
+        dup = Game.objects.create(
+            id='ps-ea-sports-fc-27-ultimate-edition',
+            title='EA Sports FC 27 Ultimate Edition',
+            title_fa='فیفا ۲۷ آلتیمیت',
+            console='playstation',
+            platforms=['ps5'],
+            legal_account=True,
+        )
+        rows = merge_duplicate_catalog_games(apply=True)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]['keeper'], 'ps-ea-fc-27')
+        self.assertEqual(rows[0]['removed'], 'ps-ea-sports-fc-27-ultimate-edition')
+        self.assertTrue(Game.objects.filter(pk=keeper.pk).exists())
+        self.assertFalse(
+            Game.objects.filter(pk='ps-ea-sports-fc-27-ultimate-edition').exists()
+        )
+
 
 class DiscoverySkipsDiacriticDuplicateTests(TestCase):
     @patch('apps.marketplace.scraper.discovery.polite_pause')

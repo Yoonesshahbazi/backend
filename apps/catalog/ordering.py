@@ -61,6 +61,9 @@ def _in_stock_game_ids(qs, store_kind=None):
     """
     In-stock game id pool for popular shuffle.
     Cached briefly so homepage popular does not re-scan offers every request.
+
+    Never cache an empty pool — a transient sync/outage must not blank the
+    home «پرطرفدار» grid for the full TTL.
     """
     import hashlib
 
@@ -76,7 +79,8 @@ def _in_stock_game_ids(qs, store_kind=None):
         stock_offer_q(store_kind)
     ).distinct()
     ids = list(base.values_list('id', flat=True))
-    cache.set(cache_key, ids, timeout=120)
+    if ids:
+        cache.set(cache_key, ids, timeout=120)
     return ids
 
 
@@ -101,7 +105,8 @@ def popular_hourly_shuffled(qs=None, store_kind=None, limit=POPULAR_SHUFFLE_LIMI
         pool = list(ids)
         random.Random(f'popular:v2:{hour_key}:{kind_key}').shuffle(pool)
         ordered = pool[:limit]
-        cache.set(cache_key, ordered, timeout=3700)
+        if ordered:
+            cache.set(cache_key, ordered, timeout=3700)
 
     id_set = set(ids)
     ordered = [gid for gid in ordered if gid in id_set]

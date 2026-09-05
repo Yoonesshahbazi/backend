@@ -25,6 +25,8 @@ FORCED_CANONICAL_GAME_IDS: dict[str, str] = {
     'ps-ea-fc-27-standard-edition': 'ps-ea-fc-27',
     'ps-ea-fc-27-ultimate-edition': 'ps-ea-fc-27',
     'ps-ea-fc-27-ultimate': 'ps-ea-fc-27',
+    'ps-ea-sports-fc-27-ultimate-edition': 'ps-ea-fc-27',
+    'ps-ea-sports-fc-27-ultimate-plus-edition': 'ps-ea-fc-27',
     'ps-fc-27': 'ps-ea-fc-27',
 }
 

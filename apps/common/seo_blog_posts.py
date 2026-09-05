@@ -1161,7 +1161,7 @@ SEO_PILLAR_POSTS: list[dict] = [
         'cover_image': 'https://coremega.ir/covers/ps-ea-fc-27-v2.webp',
         'game_ids': ['ps-ea-fc-27'],
         'body_fa': f"""
-<p class="blog-lead">سرچ «<strong>فیفا ۲۷</strong>»، «<strong>FC 27</strong>» یا «<strong>FIFA 27</strong>» معمولاً یعنی فصل جدید فوتبال آمده و می‌خوای بدون سردرگمی بخری. فیفا و FC 27 یکی هستند — ارزان‌ترین عدد اگر ظرفیت یا ادیشن اشتباه باشد، خرید بدی است. اول سبک بازی‌ات را مشخص کن. نقطهٔ شروع: <a href="/guides/fc-27">راهنمای فیفا ۲۷</a>.</p>
+<p class="blog-lead">سرچ «<strong>فیفا ۲۷</strong>»، «<strong>FC 27</strong>» یا «<strong>FIFA 27</strong>» معمولاً یعنی فصل جدید فوتبال آمده و می‌خوای بدون سردرگمی بخری. فیفا و FC 27 یکی هستند — ارزان‌ترین عدد اگر ظرفیت یا ادیشن اشتباه باشد، خرید بدی است. اول سبک بازی‌ات را مشخص کن. نقطهٔ شروع قیمت: <a href="/game/ps-ea-fc-27">جدول اکانت قانونی FC 27</a>؛ جزئیات ظرفیت: <a href="/guides/fc-27">راهنمای فیفا ۲۷</a>.</p>
 
 <h2>الان کجای تقویمیم؟</h2>
 <p>عرضه جهانی <strong>۲۵ سپتامبر ۲۰۲۶</strong> است. Ultimate و Ultimate Plus از <strong>۱۸ سپتامبر</strong> ارلی‌اکسس می‌دهند. تا <strong>۳۱ اوت</strong> پیش‌خرید همین دو ادیشن، یک پک ICON بین‌المللی ۸۵+ غیرقابل‌فروش برای Ultimate Team هم می‌دهد.</p>

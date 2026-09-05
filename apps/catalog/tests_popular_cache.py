@@ -50,3 +50,20 @@ class PopularInStockIdCacheTests(TestCase):
             ).values_list('id', flat=True)
         )
         self.assertEqual(set(second), {'g1', 'g2'})
+
+    def test_empty_in_stock_pool_is_not_cached(self):
+        Offer.objects.all().update(in_stock=False)
+        empty = list(
+            popular_hourly_shuffled(
+                store_kind=Store.KIND_ONLINE, limit=15
+            ).values_list('id', flat=True)
+        )
+        self.assertEqual(empty, [])
+        Offer.objects.all().update(in_stock=True)
+        # Must re-query immediately — empty must not stick in cache for 120s.
+        restored = list(
+            popular_hourly_shuffled(
+                store_kind=Store.KIND_ONLINE, limit=15
+            ).values_list('id', flat=True)
+        )
+        self.assertEqual(set(restored), {'g1', 'g2'})
