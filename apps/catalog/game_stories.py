@@ -129,6 +129,18 @@ GAME_STORIES: tuple[GameStory, ...] = (
             'Legends و کوآپ آنلاین بخش جداست.'
         ),
     ),
+    GameStory(
+        game_id='ps-the-blood-of-dawnwalker',
+        pillar_slug='barrasi-the-blood-of-dawnwalker',
+        story_fa=(
+            'The Blood of Dawnwalker تو را به اروپای قرن چهاردهم می‌برد. '
+            'نقش Coen را می‌گیری: روز انسان، شب خون‌آشام. خانواده در خطر است '
+            'و ساعت بازی حدود سی روز جلو می‌رود؛ هر مأموریت زمان می‌برد. '
+            'استودیو Rebel Wolves از کهنه‌کارهای Witcher 3 است و Bandai Namco '
+            'منتشرش کرده. پایان و پیچش‌ها را اینجا لو نمی‌دهیم. کمپین داستانی '
+            'است؛ قبل از خرید، قیمت اکانت قانونی را همان روز در جدول ببین.'
+        ),
+    ),
 )
 
 _STORY_BY_ID: dict[str, GameStory] = {s.game_id: s for s in GAME_STORIES}

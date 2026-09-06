@@ -24,7 +24,14 @@ SEO_SLUG_RENAMES: tuple[tuple[str, str], ...] = (
     ('gta-6-d327e1b8', 'khabar-gta-6-taaviz-lucia-jason'),
     ('gta-6-8ad08b98', 'khabar-gta-6-netflix-saat-iran'),
     ('gta-6-eb6d75c5', 'khabar-gta-6-faaliat-janebi'),
+    ('blood-of-dawnwalker-b22709b3', 'khabar-dawnwalker-boss-dadgah'),
+    ('post-54387ff1', 'khabar-dawnwalker-infamy-ahkam'),
 )
+
+DAWNWALKER_GAME_ID = 'ps-the-blood-of-dawnwalker'
+DAWNWALKER_REVIEW_SLUG = 'barrasi-the-blood-of-dawnwalker'
+DAWNWALKER_BOSS_SLUG = 'khabar-dawnwalker-boss-dadgah'
+DAWNWALKER_INFAMY_SLUG = 'khabar-dawnwalker-infamy-ahkam'
 
 # Campaign hub article — published for direct/banner links, hidden from /blog guides grid.
 SEO_CAMPAIGN_SLUGS: frozenset[str] = frozenset({'gheymat-account-gta-6'})
@@ -93,6 +100,28 @@ def _side_shot(name: str, alt: str, caption: str) -> str:
         src=f'/blog-media/gta6-side-{name}.webp',
         alt=alt,
         caption=caption,
+    )
+
+
+def _dawn_shot(name: str, alt: str, caption: str) -> str:
+    return _story_frame(
+        src=f'/blog-media/dawnwalker-{name}.webp',
+        alt=alt,
+        caption=caption,
+    )
+
+
+def _dawnwalker_hub_links() -> str:
+    """Price table is the cluster head; blogs point back to it like GTA 6 → /game/ps-gta6."""
+    return (
+        '<ul>'
+        f'<li><a href="/game/{DAWNWALKER_GAME_ID}">'
+        'جدول قیمت اکانت قانونی The Blood of Dawnwalker</a></li>'
+        f'<li><a href="/blog/{DAWNWALKER_REVIEW_SLUG}">'
+        'نقد گیمرانه Dawnwalker؛ روز انسان، شب خون</a></li>'
+        f'<li><a href="/blog/{DAWNWALKER_BOSS_SLUG}">باس‌های دادگاه Dawnwalker</a></li>'
+        f'<li><a href="/blog/{DAWNWALKER_INFAMY_SLUG}">احکام Infamy دادگاه</a></li>'
+        '</ul>'
     )
 
 
@@ -1781,6 +1810,271 @@ SEO_PILLAR_POSTS: list[dict] = [
 ])}
 """.strip(),
     },
+    {
+        'slug': 'barrasi-the-blood-of-dawnwalker',
+        'title': 'The Blood of Dawnwalker gamer review',
+        'title_fa': 'The Blood of Dawnwalker؛ روز انسان، شب خون',
+        'excerpt_fa': (
+            'The Blood of Dawnwalker از نگاه گیمر ایرانی: روز انسان، شب خون‌آشام، '
+            'سی روز برای خانواده. نقد و اسکرین از خود بازی — نه عدد ساختگی قیمت.'
+        ),
+        'cover_image': 'https://coremega.ir/blog-media/dawnwalker-town.webp',
+        'game_ids': ['ps-the-blood-of-dawnwalker'],
+        'body_fa': f"""
+<section class="blog-story" aria-label="نقد و بررسی The Blood of Dawnwalker">
+<p class="blog-story-kicker">نقد و بررسی · The Blood of Dawnwalker · ۶ سپتامبر ۲۰۲۶</p>
+<p class="blog-lead">یه IP تازه است، ولی حس‌ش برای گیمر ایرانی آشناست: جهان قرون‌وسطایی، مأموریت سنگین، و آدمی که شب و روزش یکی نیست. <strong>The Blood of Dawnwalker</strong> را استودیو <strong>Rebel Wolves</strong> ساخته — تیمی که ریشه‌اش به <strong>Witcher 3</strong> می‌رسد — و <strong>Bandai Namco</strong> منتشرش کرده. ۳ سپتامبر ۲۰۲۶ روی <strong>PlayStation 5</strong>، Xbox Series و PC آمد. این مطلب ترجمهٔ نقد خارجی نیست. از نگاه گیمر می‌نویسم؛ نمرهٔ منتقد را جدا می‌گذارم؛ پایان را لو نمی‌دهم.</p>
+
+<p class="blog-story-punch"><strong>حلقهٔ بازی این است: Coen روز انسان است و شب خون‌آشام. خانواده در خطر است. ساعت حدود سی روز جلو می‌رود. هر مأموریتی که برمی‌داری، زمان می‌برد.</strong></p>
+
+<blockquote class="blog-story-pull">
+<p>دشمن فقط هیولا نیست. دشمن ساعت است. اگه همه‌چیز را بخواهی، به همه نمی‌رسی.</p>
+</blockquote>
+
+{_dawn_shot(
+    'town',
+    'میدان شهر The Blood of Dawnwalker در روز',
+    'اسکرین از خود بازی: میدان آفتابی، مغازه، کوه برفی پشت‌سر. این همان دنیایی است که شب، رنگ دیگری می‌گیرد.',
+)}
+
+<h2>این بازی اصلاً چیست؟</h2>
+<p>اکشن‌آرپی‌جی جهان‌باز با فانتزی تاریک. قرن چهاردهم اروپا. تو <strong>Coen</strong> را بازی می‌کنی. روز با شمشیر و بدن انسان جلو می‌روی؛ شب شکل و توانایی عوض می‌شه. دره پر از راز است؛ مسیر نجات خانواده را خودت شکل می‌دهی. این‌ها را ناشر در معرفی رسمی نوشته — حدس کانال تلگرام نیست.</p>
+<p>موتور <strong>Unreal Engine 5</strong> است. تصویر را از روی اسکرین می‌بینی، نه از کاور تبلیغ.</p>
+
+{_story_beats([
+    (
+        'روز',
+        'انسان در شهر و جاده',
+        'راه می‌روی، حرف می‌زنی، با شمشیر و تبر می‌جنگی. مردم میدان را می‌بینی. برای گیمری که Witcher دوست دارد، این لایه آشناست.',
+    ),
+    (
+        'شب',
+        'خون‌آشام در کوچه و جنگل',
+        'حلقه عوض می‌شه: توانایی دیگر، راز دیگر، راه دیگر برای همان هدف. دو بیلد جدا نیست؛ دو نیمه از یک نفر است.',
+    ),
+    (
+        'ساعت',
+        'حدود سی روز',
+        'هر کوئست زمان را جلو می‌برد. نمی‌شه همه را نجات داد. این فشار، هویت بازی است — نه یک تایمر تزئینی.',
+    ),
+])}
+
+{_dawn_shot(
+    'combat',
+    'مبارزه روز The Blood of Dawnwalker با موجود بال‌دار',
+    'روز، کوه و برج و موجودی که از آسمان می‌آید. مبارزه‌اش از نظر منتقدها نقطهٔ قوت مطلق نیست؛ ولی تصویر دنیا را می‌سازد.',
+)}
+
+<h2>از نگاه گیمر چه حسی دارد؟</h2>
+<p>اگه برای «یه خون‌آشام قشنگ بزنم» آمده‌ای، نصف بازی را نفهمیده‌ای. روز باید آدم باشی. شب باید انتخاب کنی چقدر هیولا می‌شوی. این دوقطبی همان چیزی است که بعد از یک ساعت در سرت می‌ماند.</p>
+<p>اگه برای استوری آمده‌ای، فشار زمان مهم‌تر از لوت است. مأموریت فرعی قشنگ ممکن است روزی را بسوزاند که برای خانواده لازم داشتی. این را قبل از ورود به سیو دوم باید بدانی.</p>
+
+{_dawn_shot(
+    'night',
+    'درگیری شب در کوچه The Blood of Dawnwalker',
+    'شب، کوچه خیس، جرقهٔ شمشیر، لباس چهارخونهٔ نگهبان. حس بازی اینجاست، نه در تریلر لوگو.',
+)}
+
+{_dawn_shot(
+    'nightform',
+    'حالت شب Coen در جنگل قرمز The Blood of Dawnwalker',
+    'جنگل قرمز و شمشیر با نقش. اسپویل مهارت نمی‌نویسم؛ فقط همان شبی که گیمر ایرانی با یک اسکرین می‌فهمد بازی چیست.',
+)}
+
+{_dawn_shot(
+    'coen',
+    'کلوزآپ Coen و نشان‌های شب در The Blood of Dawnwalker',
+    'بدن Coen داستان را بدون دیالوگ می‌گوید. جزئیات چهره و نقش را از خود بازی برداشته‌ایم، نه از هوش مصنوعی.',
+)}
+
+<h2>منتقدها چه گفتند — و چه نگفتند</h2>
+<p>اوایل سپتامبر ۲۰۲۶ میانگین <strong>OpenCritic</strong> حدود <strong>۸۴</strong> بود؛ یعنی بین RPGهای امسال بالا می‌ایستد، ولی شاهکار بی‌نقص اعلام نشده. ستایش تکراری نقدها: قصه، شخصیت، کوئست، و اینکه جهان به انتخاب‌ت جواب می‌دهد. گلایه تکراری: مبارزه گاهی خام است، بعضی سیستم‌ها سنگین می‌شوند، و نسخه <strong>PC</strong> لانچ ناهموارتری داشت — استاتتر، کرش شیدر، وصله از راه رسید.</p>
+<p class="blog-story-punch"><strong>نمره منتقد شروع بحث است، نه حکم خرید. گیمر ایرانی باید بپرسد: PS5 می‌خوای یا PC؟ برای استوری آمده‌ای یا برای بیلد خون‌آشام؟</strong></p>
+<p>شایعه را از فکت جدا کن. «همه سیستم‌ها بی‌نقص‌اند» فکت نیست. «استودیو گفت فروش از یک میلیون گذشته، حدود ۴۸ ساعت بعد از لانچ» فکت است — خودشان اعلام کردند. سهم دقیق Steam و کنسول را اینجا عددسازی نمی‌کنم.</p>
+
+{_dawn_shot(
+    'court',
+    'چهره‌های قدرت در کلیسای The Blood of Dawnwalker',
+    'قدرت دره فقط در میدان نیست. اسم و پایان‌شان را لو نمی‌دهم؛ فقط فضا را می‌بینی.',
+)}
+
+<h2>برای گیمر ایرانی الان چه کار دارد؟</h2>
+<p>کمپین تک‌نفره است. اگه برای داستان می‌آیی، اول ادیشن و ظرفیت را بخوان، بعد قیمت را همان روز ببین — نه اسکرین دیروز کانال. Coremega فروشنده نیست؛ جدول فروشگاه‌های واقعی را کنار هم می‌گذارد.</p>
+<p>عدد تومان ثابت نمی‌نویسم. بازار ایران همان روز عوض می‌شه. موج جدا برای گشتن قیمت اکانت می‌ماند؛ این مطلب معرفی و بررسی است.</p>
+<ul>
+<li><a href="/game/ps-the-blood-of-dawnwalker">جدول قیمت اکانت قانونی The Blood of Dawnwalker</a></li>
+<li><a href="/blog/khabar-dawnwalker-boss-dadgah">باس‌های دادگاه Dawnwalker</a></li>
+<li><a href="/blog/khabar-dawnwalker-infamy-ahkam">احکام Infamy دادگاه</a></li>
+<li><a href="/guides/legal-ps-accounts">اکانت قانونی چیست؟</a></li>
+<li><a href="/guides/ps-account-capacities">ظرفیت ۱، ۲ و ۳</a></li>
+</ul>
+
+{_cta('ps-the-blood-of-dawnwalker', 'جدول قیمت Dawnwalker را همین حالا ببین')}
+
+<p>منبع معرفی رسمی: صفحه Bandai Namco و dawnwalkergame.com. نمره: OpenCritic اوایل سپتامبر ۲۰۲۶. فروش یک‌میلیون: اعلام استودیو Rebel Wolves. اسکرین‌ها از گیم‌پلی خود بازی‌اند، نه تصویر ساخته‌شده.</p>
+</section>
+
+{_faq_html([
+    (
+        'The Blood of Dawnwalker چیست؟',
+        'اکشن‌آرپی‌جی جهان‌باز فانتزی تاریک از Rebel Wolves با انتشار Bandai Namco. نقش Coen را می‌گیری: روز انسان، شب خون‌آشام.',
+    ),
+    (
+        'کی منتشر شد؟',
+        '۳ سپتامبر ۲۰۲۶ روی PlayStation 5، Xbox Series X|S و PC.',
+    ),
+    (
+        'برای گیمر ایرانی می‌ارزه؟',
+        'اگر Witcherگونه با فشار زمان می‌خواهی، بله ارزش نگاه دارد. اگر فقط مبارزه‌ی روان AAA می‌خواهی، نقدها همان نقطه را ضعیف‌تر دیده‌اند. نسخه PC لانچ شلوغ‌تری از نظر باگ داشت.',
+    ),
+    (
+        'نمره منتقدها چند است؟',
+        'اوایل سپتامبر ۲۰۲۶ حدود ۸۴ روی OpenCritic. این میانگین نقد است، نه نمره یک سایت.',
+    ),
+    (
+        'قیمت اکانت قانونی چقدر است؟',
+        'یک عدد ثابت نمی‌نویسیم. همان روز جدول فروشگاه‌ها را در صفحه بازی مقایسه کن. Coremega فروشنده نیست.',
+    ),
+])}
+""".strip(),
+    },
+    {
+        'slug': DAWNWALKER_BOSS_SLUG,
+        'title': 'The Blood of Dawnwalker court bosses guide',
+        'title_fa': 'باس‌های دادگاه در The Blood of Dawnwalker',
+        'excerpt_fa': (
+            'سه بویار را با خراب‌کاری در قلمروشان به خشم می‌کشی؛ برنسیس دیرتر می‌آید. '
+            'ترتیب و ترفند، بدون اسپویل داستان. قیمت را از جدول همان روز ببین.'
+        ),
+        'cover_image': 'https://coremega.ir/blog-media/dawnwalker-court.webp',
+        'game_ids': [DAWNWALKER_GAME_ID],
+        'body_fa': f"""
+<section class="blog-story" aria-label="باس‌های دادگاه Dawnwalker">
+<p class="blog-story-kicker">راهنما · The Blood of Dawnwalker · دادگاه</p>
+<p class="blog-lead">دادگاه خون‌آشام چهار رئیس دارد. سه‌تا را وسط کمپین، با خراب‌کاری در قلمروشان، به خشم می‌کشی؛ چهارمی دیرتر می‌آید. این راهنما ترتیب و ترفند است، نه اسپویل داستان.</p>
+<p class="blog-story-punch"><strong>آمبروس، باکیر و زانته هر کدام عملیات خودشان را دارند. خشمشان که پر شود، کوئست باس باز می‌شود. برنسیس جداست و تقریباً اواخر بازی است.</strong></p>
+<p>اسم بازی را لاتین درست بنویس: <strong>The Blood of Dawnwalker</strong>. قهرمان <strong>کوئن</strong> است. نقشه <strong>Vale Sangora</strong>.</p>
+<p>جزئیات منوی دادگاه و سطح Infamy را در <a href="/blog/{DAWNWALKER_INFAMY_SLUG}">راهنمای احکام بدنامی</a> بخوان؛ این‌جا فقط باس‌هاست. معرفی گیمرانه: <a href="/blog/{DAWNWALKER_REVIEW_SLUG}">نقد Dawnwalker</a>.</p>
+
+{_dawn_shot(
+    'court',
+    'چهره‌های قدرت دادگاه در The Blood of Dawnwalker',
+    'اسکرین از خود بازی. اسم پایان را لو نمی‌دهیم؛ فقط فضا را می‌بینی.',
+)}
+
+<h2>چطور باس باز می‌شود</h2>
+<p>روی عملیات هر بویار بزن تا خشمش بالا برود. حداکثر که شد، یک کوئست مهم می‌آید و می‌تونی باهاش بجنگی.</p>
+<p>بعد از برد، انتخاب داری: کامل بکشیش، یا خونش را بنوشی تا یک توانایی خون‌آشامی بگیری. روحشان هم ممکن است گاهی حرف بزند — گیم‌پلی است، داستان را لو نمی‌دهیم.</p>
+<p class="blog-story-punch"><strong>قبل از دوئل، سلاح و زرۀ لجندری بگذار و اسکل‌های درست را بردار. اینا دشمن معمولی نیستن.</strong></p>
+<p>یک لرد خون‌آشام قوی دیگر هم در Vale Sangora هست؛ فقط وسط کوئست همراه <strong>Lacra: Our Rotten Roots</strong> می‌بینیش. این‌جا اسپویلش نمی‌کنیم.</p>
+
+<h2>آمبروس — مشت راست کنیاز</h2>
+<p>شمال Vale Sangora دست آمبروس است. احتمالاً زود با سربازهاش روبه‌رو می‌شی. کوئستش یک دوئل یک‌به‌یک است؛ قدرت را به ظرافت ترجیح می‌دهد.</p>
+<p>جهش شکافنده: عقب می‌رود، آماده می‌شود، بعد از راه دور به جایی که ایستادی می‌زند.</p>
+<p>برش هشت‌لایه: آماده می‌شود و جلو می‌آید با چند ضربه پشت‌سرهم.</p>
+<p>رد کردن گاردش سخت است. بلوک کامل بگیر، بعد ری‌اکشن بزن تا آسیب بره.</p>
+<p>سپر اسکارلت: وقتی شیلدش بالاست، اگه بزنی هیل می‌شود. صبر کن شیلد بره.</p>
+<p>اواخر فایت، وقتی کم‌جون شد، هی تلپورت می‌کند و روی موقعیتت می‌زند.</p>
+<p>اگه کوئست مرتبط را زده باشی، یک سم ناتوان‌کننده روی او می‌ماند و کافی است از ضربه‌هاش در بری تا بیفتد. جزئیات همان کوئست: <strong>Golden Glove / Bitter Toast</strong>.</p>
+
+<h2>باکیر — خان دیوانه</h2>
+<p>باکیر زمانی خان یک خانات فراموش‌شده بود. حالا با حریف‌ها بازی می‌کند و می‌کشاندشان تو مسابقه مرگ.</p>
+<p>نزدیک که باشی مشت‌باران می‌کند. از راه دور هم ممکن است لگد بزند. حرکت موردعلاقه‌اش کوبیدن زمین است؛ یک خط خونین مستقیم می‌آید.</p>
+<p>کوئست باسش <strong>The Lunar Game</strong> است: یک نبرد رویال با تجهیزات سطح پایین. تمام مدت نباید مشکوک بشی — یعنی توانایی خون‌آشامی را این‌جا خرج نکن.</p>
+
+<h2>زانته — معشوقه تاریکی</h2>
+<p>زانته جادوگر است و در <strong>Howling Keep</strong> می‌جنگیش. این فایت مال کوئست <strong>چرخه عشق</strong> است؛ هدف اول اینه که با فانوس به اتاق‌های دیگر قلعه برسی.</p>
+<p>لیست مهارت‌های جدا را این‌جا حدس نمی‌زنیم. چیزی که قطعیه: قلعه، فانوس، بعد خود زانته.</p>
+<p>برنسیس رهبر دادگاه است و جدا از این سه عملیات وسط کمپین می‌آید. پایان بازی را نمی‌نویسیم.</p>
+
+<p>کورمگا فروشنده نیست. هاب خرید همان جدول قیمت است — نه این راهنما.</p>
+{_dawnwalker_hub_links()}
+{_cta(DAWNWALKER_GAME_ID, 'جدول قیمت The Blood of Dawnwalker')}
+</section>
+
+{_faq_html([
+    (
+        'باس‌های دادگاه Dawnwalker کجا خوانده می‌شود؟',
+        'همین مطلب. احکام Infamy صفحه جدا دارد. معرفی گیمرانه هم جداست. خرید از جدول قیمت همان بازی.',
+    ),
+    (
+        'قیمت اکانت را از کجا ببینم؟',
+        'از صفحه مقایسه قیمت The Blood of Dawnwalker در Coremega. عدد ثابت در مطلب نمی‌نویسیم.',
+    ),
+])}
+""".strip(),
+    },
+    {
+        'slug': DAWNWALKER_INFAMY_SLUG,
+        'title': 'The Blood of Dawnwalker Infamy edicts guide',
+        'title_fa': 'احکام Infamy دادگاه در The Blood of Dawnwalker',
+        'excerpt_fa': (
+            'Infamy یعنی چقدر عملیات دادگاه را به‌هم زدی. احکام می‌مانند؛ '
+            'مثل Wanted، فقط جریمه‌اش دائمی است. قیمت اکانت را از جدول ببین.'
+        ),
+        'cover_image': 'https://coremega.ir/blog-media/dawnwalker-nightform.webp',
+        'game_ids': [DAWNWALKER_GAME_ID],
+        'body_fa': f"""
+<section class="blog-story" aria-label="احکام Infamy دادگاه Dawnwalker">
+<p class="blog-story-kicker">راهنما · The Blood of Dawnwalker · Infamy</p>
+<p class="blog-lead">Infamy یعنی چقدر عملیات بویارهای خون‌آشام را در Vale Sangora به‌هم زدی. هر سطح یک حکم جدید می‌آورد — شبیه Wanted، فقط این‌بار جریمه‌ها می‌مانند.</p>
+<p class="blog-story-punch"><strong>منوی دادگاه را باز کن: برنسیس و سه ستوانش آمبروس، باکیر و زانته. الماس کنار پرتره عملیات است؛ رنگ پرتره می‌گوید فعال‌اند، عصبانی‌اند یا شکست خورده‌اند.</strong></p>
+<p>بازی <strong>The Blood of Dawnwalker</strong> است. قهرمان <strong>کوئن</strong>. این مطلب راهنمای سیستم است، نه اسپویل داستان.</p>
+<p>اگه دنبال خود فایت‌ها هستی: <a href="/blog/{DAWNWALKER_BOSS_SLUG}">راهنمای باس‌های دادگاه</a>. معرفی گیمرانه: <a href="/blog/{DAWNWALKER_REVIEW_SLUG}">نقد Dawnwalker</a>.</p>
+
+{_dawn_shot(
+    'nightform',
+    'حالت شب Coen در The Blood of Dawnwalker',
+    'اسکرین از خود بازی. Infamy روی همین حلقه سوار است؛ احکام می‌مانند.',
+)}
+
+<h2>منوی دادگاه چه می‌گوید</h2>
+<p>از منوی دادگاه Infamy را می‌بینی. روی پرتره که کلیک کنی، نوار خشم همان بویار می‌آید.</p>
+<p>پیپ‌های کوچک‌تر مأموریت‌اند. کلیک کن و از ژورنال دنبال کن تا روی نقشه راحت‌تر پیداشان کنی.</p>
+<p>پایین پنل، سطح Infamy فعلی‌ات است.</p>
+
+<h2>هر بویار چه کار می‌کند</h2>
+<p>آمبروس شمال Vale Sangora را دارد: عشر خون و حمل‌ونقل.</p>
+<p>باکیر جنوب‌غربی را کنترل می‌کند: الکل را با خون قاطی می‌کند و مردم را در تپه‌ها مجازات می‌کند.</p>
+<p>زانته تحقیق باطنی می‌کند و برای آزمایش‌هایش آدم می‌رباید. جزئیات داستان را همین‌جا کش نمی‌دهیم.</p>
+<p class="blog-story-punch"><strong>بیشتر این فعالیت‌ها ۳ تکه زمان می‌گیرند. اگه می‌خوای چندتا را پشت‌سرهم بزنی، باید زمان را حساب کنی. بعضی‌ها تا سرنخ پیدا نکنی اصلاً باز نمی‌شوند.</strong></p>
+<p>آمبروس: اردوگاه پردازش اسیر — برو پست استونوارد، اسیرها را آزاد کن. در مسیر The Firebrand / Under Watchful Eyes.</p>
+<p>باکیر: روستای یوریاش — متحدش کن یا نابود. در مسیر آهنگ کوه.</p>
+<p>زانته: ساخت گارگویل — از تله ستاره‌شناس فرار کن و Home Sweet Home را تمام کن.</p>
+
+<h2>احکام Infamy؛ سطح ۱ تا ۹</h2>
+<p>هر فعالیت Infamy را بالا می‌برد. سطح جدید که برسد، برنسیس اول صبح یک حکم صادر می‌کند — کات‌سین منادی با طومار.</p>
+<p>سطح ۱: گشت اضافه در شهرک‌ها.</p>
+<p>سطح ۲: پست بازرسی نظامی در دره.</p>
+<p>سطح ۳: قیمت‌ها در دره بالا می‌رود.</p>
+<p>سطح ۴: سرباز بیشتر در جاده‌ها؛ فرمانده‌ها کوئن را می‌شناسند.</p>
+<p>سطح ۵: بین غروب و سحر آدم کمتری بیرون است.</p>
+<p>سطح ۶: پست بازرسی بیشتر و باز افزایش قیمت.</p>
+<p>سطح ۷: شکارچی سر در دره؛ همه سربازها کوئن را می‌شناسند.</p>
+<p>سطح ۸: همه سربازها قوی‌تر می‌شوند.</p>
+<p>سطح ۹: دروازه شهر Svartrau بسته است.</p>
+<p class="blog-story-punch"><strong>مثل ستارهٔ تحت تعقیب GTA فکر کن، با این فرق که احکام می‌مانند. سطح ۸ مبارزه را سخت می‌کند. سطح ۹ ورود به Svartrau را دردسر می‌کند — شب از دیوار بالا برو یا روز دنبال شکاف بگرد.</strong></p>
+<p>پیشنهاد منبع همین است: ده‌ها ساعت اول را روی گشت و مأموریت‌های غیرمرتبط با دادگاه بگذار. اگه ساید کوئست زیاد زده باشی، فشار احکام کمتر حس می‌شود.</p>
+<p>بویار که به اندازه عصبانی شود، بعضی NPCها ممکن است از نقشه‌ای برای زدنش حرف بزنند.</p>
+<p>از Infamy سطح ۴، مرحله اول کوئست <strong>Where Loyalty Lies</strong> شروع می‌شود. بقیه‌اش را حدس نمی‌زنیم.</p>
+
+<p>کورمگا فروشنده نیست. هاب خرید همان جدول قیمت است — نه این راهنما.</p>
+{_dawnwalker_hub_links()}
+{_cta(DAWNWALKER_GAME_ID, 'جدول قیمت The Blood of Dawnwalker')}
+</section>
+
+{_faq_html([
+    (
+        'Infamy در Dawnwalker چیست؟',
+        'سطح به‌هم‌زدن عملیات دادگاه. هر سطح یک حکم ماندگار می‌آورد. باس‌ها صفحه جدا دارند.',
+    ),
+    (
+        'قیمت اکانت را از کجا ببینم؟',
+        'از صفحه مقایسه قیمت The Blood of Dawnwalker در Coremega. عدد ثابت در مطلب نمی‌نویسیم.',
+    ),
+])}
+""".strip(),
+    },
 ]
 
 
@@ -1789,6 +2083,7 @@ def is_original_source_url(url: str | None) -> bool:
 
 
 def _rename_seo_slugs(*, emit) -> None:
+    pillar_slugs = {item['slug'] for item in SEO_PILLAR_POSTS}
     for old_slug, new_slug in SEO_SLUG_RENAMES:
         old_source = f'{ORIGINAL_SOURCE_PREFIX}{old_slug}'
         new_source = f'{ORIGINAL_SOURCE_PREFIX}{new_slug}'
@@ -1803,7 +2098,13 @@ def _rename_seo_slugs(*, emit) -> None:
             continue
         old.slug = new_slug
         old.source_url = new_source
-        old.save(update_fields=['slug', 'source_url', 'updated_at'])
+        fields = ['slug', 'source_url', 'updated_at']
+        # Adopt crawled/admin-edited news into the pillar so hub links and
+        # indexable slugs stay in code, not frozen on the hashed URL.
+        if new_slug in pillar_slugs and old.admin_edited:
+            old.admin_edited = False
+            fields.append('admin_edited')
+        old.save(update_fields=fields)
         emit(f'  seo blog: renamed {old_slug} -> {new_slug}')
 
 

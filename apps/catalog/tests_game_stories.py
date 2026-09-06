@@ -21,7 +21,7 @@ from apps.catalog.services_descriptions import (
 @override_settings(SECURE_SSL_REDIRECT=False, SECURE_HSTS_SECONDS=0)
 class GameStoriesModuleTests(TestCase):
     def test_all_wave1_games_have_story_and_pillar(self):
-        self.assertEqual(len(GAME_STORIES), 9)
+        self.assertEqual(len(GAME_STORIES), 10)
         for row in GAME_STORIES:
             self.assertTrue(row.story_fa.strip())
             self.assertTrue(row.pillar_slug.strip())
@@ -45,7 +45,18 @@ class GameStoriesModuleTests(TestCase):
             story_pillar_slug('ps-battlefield-6'),
             'gheymat-account-battlefield-6',
         )
+        self.assertEqual(
+            story_pillar_slug('ps-the-blood-of-dawnwalker'),
+            'barrasi-the-blood-of-dawnwalker',
+        )
         self.assertEqual(story_pillar_slug('ps-unknown'), '')
+
+    def test_dawnwalker_story_is_spoiler_safe(self):
+        story = get_game_story('ps-the-blood-of-dawnwalker')
+        self.assertIsNotNone(story)
+        self.assertIn('Coen', story.story_fa)
+        self.assertIn('سی روز', story.story_fa)
+        self.assertNotIn('Xanthe', story.story_fa)
 
 
 class GameStorySeedTests(TestCase):

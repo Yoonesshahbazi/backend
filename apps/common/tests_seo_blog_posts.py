@@ -633,3 +633,84 @@ class SeoBlogPostsTests(TestCase):
         title = payload.get('titleFa') or payload.get('title_fa') or ''
         self.assertEqual(title, 'نقد و بررسی جی‌تی‌ای ۶؛ گیم‌پلی رسمی GTA 6')
         self.assertTrue(BlogPost.objects.filter(slug=slug, is_published=True).exists())
+
+    def test_dawnwalker_gamer_review_has_shots_voice_and_cta(self):
+        ensure_seo_blog_posts()
+        post = BlogPost.objects.get(slug='barrasi-the-blood-of-dawnwalker')
+        self.assertEqual(post.title_fa, 'The Blood of Dawnwalker؛ روز انسان، شب خون')
+        self.assertGreaterEqual(len(post.title_fa), 40)
+        self.assertLessEqual(len(post.title_fa), 60)
+        self.assertEqual(post.related_game_id, 'ps-the-blood-of-dawnwalker')
+        self.assertTrue(post.is_indexable)
+        self.assertTrue(post.is_published)
+        self.assertIn('blog-story', post.body_fa)
+        self.assertIn('blog-story-punch', post.body_fa)
+        self.assertIn('blog-story-frame', post.body_fa)
+        self.assertIn('blog-faq', post.body_fa)
+        self.assertIn('/blog-media/dawnwalker-town.webp', post.body_fa)
+        self.assertIn('/blog-media/dawnwalker-combat.webp', post.body_fa)
+        self.assertIn('/blog-media/dawnwalker-night.webp', post.body_fa)
+        self.assertIn('/blog-media/dawnwalker-coen.webp', post.body_fa)
+        self.assertIn('/blog-media/dawnwalker-nightform.webp', post.body_fa)
+        self.assertIn('/blog-media/dawnwalker-court.webp', post.body_fa)
+        self.assertIn('dawnwalker-town.webp', post.cover_image)
+        self.assertIn('/game/ps-the-blood-of-dawnwalker', post.body_fa)
+        self.assertIn('blog-cta-link', post.body_fa)
+        self.assertIn('/blog/khabar-dawnwalker-boss-dadgah', post.body_fa)
+        self.assertIn('/blog/khabar-dawnwalker-infamy-ahkam', post.body_fa)
+        self.assertIn('Coen', post.body_fa)
+        self.assertIn('Rebel Wolves', post.body_fa)
+        self.assertIn('OpenCritic', post.body_fa)
+        self.assertIn('می‌شه', post.body_fa)
+        self.assertIn('اگه', post.body_fa)
+        self.assertNotIn('Xanthe', post.body_fa)
+        self.assertNotIn('خاطرنشان', post.body_fa)
+        self.assertNotIn('شایان ذکر', post.body_fa)
+        self.assertNotIn('مورد بررسی قرار گرفت', post.body_fa)
+        self.assertNotIn('میلیون تومان', post.body_fa)
+        self.assertIn('عدد تومان ثابت نمی‌نویسم', post.body_fa)
+
+    def test_dawnwalker_hashed_news_renames_to_stable_hub_slugs(self):
+        bosses = BlogPost.objects.create(
+            slug='blood-of-dawnwalker-b22709b3',
+            source_url='https://www.gamespot.com/articles/blood-of-dawnwalker-boss-guide/',
+            title_fa='قدیمی باس',
+            excerpt_fa='x',
+            body_fa='<p><a href="/blog/post-54387ff1">infamy</a></p>',
+            is_published=True,
+            is_indexable=True,
+            related_game_id='ps-the-blood-of-dawnwalker',
+            admin_edited=True,
+        )
+        infamy = BlogPost.objects.create(
+            slug='post-54387ff1',
+            source_url='https://www.gamespot.com/articles/blood-of-dawnwalker-edicts/',
+            title_fa='قدیمی infamy',
+            excerpt_fa='x',
+            body_fa='<p><a href="/blog/blood-of-dawnwalker-b22709b3">boss</a></p>',
+            is_published=True,
+            is_indexable=True,
+            related_game_id='ps-the-blood-of-dawnwalker',
+            admin_edited=True,
+        )
+        ensure_seo_blog_posts()
+        bosses.refresh_from_db()
+        infamy.refresh_from_db()
+        self.assertEqual(bosses.slug, 'khabar-dawnwalker-boss-dadgah')
+        self.assertEqual(infamy.slug, 'khabar-dawnwalker-infamy-ahkam')
+        self.assertEqual(
+            bosses.source_url,
+            f'{ORIGINAL_SOURCE_PREFIX}khabar-dawnwalker-boss-dadgah',
+        )
+        self.assertFalse(bosses.admin_edited)
+        self.assertFalse(
+            BlogPost.objects.filter(slug='blood-of-dawnwalker-b22709b3').exists()
+        )
+        self.assertFalse(BlogPost.objects.filter(slug='post-54387ff1').exists())
+        self.assertIn('/game/ps-the-blood-of-dawnwalker', bosses.body_fa)
+        self.assertIn('/blog/khabar-dawnwalker-infamy-ahkam', bosses.body_fa)
+        self.assertIn('/blog/barrasi-the-blood-of-dawnwalker', bosses.body_fa)
+        self.assertIn('/game/ps-the-blood-of-dawnwalker', infamy.body_fa)
+        self.assertIn('/blog/khabar-dawnwalker-boss-dadgah', infamy.body_fa)
+        self.assertNotIn('/blog/post-54387ff1', bosses.body_fa)
+        self.assertNotIn('/blog/blood-of-dawnwalker-b22709b3', infamy.body_fa)
