@@ -3,6 +3,7 @@ from django.urls import reverse
 
 from apps.common.models import BlogPost
 from apps.common.seo_blog_posts import (
+    DUNE_SOLO_SLUG,
     GTA6_SLEEP_WEIGHT_SLUG,
     ORIGINAL_SOURCE_PREFIX,
     SEO_CAMPAIGN_SLUGS,
@@ -766,3 +767,56 @@ class SeoBlogPostsTests(TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json()['slug'], GTA6_SLEEP_WEIGHT_SLUG)
         self.assertEqual(BlogPost.objects.filter(slug=GTA6_SLEEP_WEIGHT_SLUG).count(), 1)
+
+    def test_crawled_dune_solo_mode_is_adopted_and_rewritten(self):
+        old_slug = 'dune-awakening-mmo-3e0ee18a'
+        crawled = BlogPost.objects.create(
+            slug=old_slug,
+            source_url=(
+                'https://www.gamesradar.com/games/survival/'
+                'dune-awakening-lead-says-the-mmo-can-be-a-really-great-solo-experience-'
+                'but-if-players-expect-it-to-be-like-the-last-of-us-theyre-probably-'
+                'barking-at-the-wrong-tree/'
+            ),
+            title_fa='بازی Dune: Awakening می گوید که MMO می تواند یک تجربه',
+            excerpt_fa='ترجمه ماشینی ناقص Last of Us',
+            body_fa='<p>در این خبر کاربران می‌توانند مشاهده کنند. به درخت اشتباهی پارس می کنند.</p>',
+            is_published=True,
+            related_game_id='ps-dune-awakening',
+        )
+
+        ensure_seo_blog_posts()
+
+        self.assertFalse(BlogPost.objects.filter(slug=old_slug).exists())
+        post = BlogPost.objects.get(pk=crawled.pk)
+        self.assertEqual(post.slug, DUNE_SOLO_SLUG)
+        self.assertEqual(
+            post.source_url,
+            f'{ORIGINAL_SOURCE_PREFIX}{DUNE_SOLO_SLUG}',
+        )
+        self.assertTrue(post.is_indexable)
+        self.assertEqual(
+            post.title_fa,
+            'Dune: Awakening تک‌نفره می‌شه؛ Last of Us نیست',
+        )
+        self.assertGreaterEqual(len(post.title_fa), 40)
+        self.assertLessEqual(len(post.title_fa), 60)
+        self.assertEqual(post.related_game_id, 'ps-dune-awakening')
+        self.assertIn('blog-story-punch', post.body_fa)
+        self.assertIn('Joel Bylos', post.body_fa)
+        self.assertIn('Funcom', post.body_fa)
+        self.assertIn('The Last of Us', post.body_fa)
+        self.assertIn('Gamescom', post.body_fa)
+        self.assertIn('gamesradar.com', post.body_fa)
+        self.assertIn('/game/ps-dune-awakening', post.body_fa)
+        self.assertIn('blog-faq', post.body_fa)
+        self.assertIn('می‌شه', post.body_fa)
+        self.assertIn('اگه', post.body_fa)
+        self.assertNotIn('میلیون تومان', post.body_fa)
+        self.assertNotIn('خاطرنشان', post.body_fa)
+        self.assertNotIn('پارس می کنند', post.body_fa)
+        self.assertNotIn('mashup', post.body_fa.lower())
+        res = self.client.get(reverse('blog-detail', kwargs={'slug': DUNE_SOLO_SLUG}))
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()['slug'], DUNE_SOLO_SLUG)
+        self.assertEqual(BlogPost.objects.filter(slug=DUNE_SOLO_SLUG).count(), 1)

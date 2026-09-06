@@ -10,6 +10,7 @@ ORIGINAL_SOURCE_PREFIX = 'https://coremega.ir/original/'
 
 # Coremega-personalized Persian slug (not a shop product URL).
 GTA6_SLEEP_WEIGHT_SLUG = 'خبر-gta-6-جی-تی-ای-6-خواب-وزن'
+DUNE_SOLO_SLUG = 'خبر-dune-awakening-تک-نفره'
 
 # Merged into gheymat-account-gta-6; keep URL redirects on the front, unpublish here.
 SEO_UNPUBLISH_SLUGS: tuple[str, ...] = (
@@ -28,6 +29,7 @@ SEO_SLUG_RENAMES: tuple[tuple[str, str], ...] = (
     ('gta-6-8ad08b98', 'khabar-gta-6-netflix-saat-iran'),
     ('gta-6-eb6d75c5', 'khabar-gta-6-faaliat-janebi'),
     ('gta-6-7e8a7ed8', GTA6_SLEEP_WEIGHT_SLUG),
+    ('dune-awakening-mmo-3e0ee18a', DUNE_SOLO_SLUG),
     ('blood-of-dawnwalker-b22709b3', 'khabar-dawnwalker-boss-dadgah'),
     ('post-54387ff1', 'khabar-dawnwalker-infamy-ahkam'),
 )
@@ -1252,6 +1254,65 @@ SEO_PILLAR_POSTS: list[dict] = [
     (
         'قیمت اکانت قانونی GTA 6 چقدر است؟',
         'عدد تومان ثابت اینجا نمی‌نویسیم. ادیشن و ظرفیت را مشخص کن، بعد همان روز از جدول مقایسه قیمت ببین.',
+    ),
+])}
+""".strip(),
+    },
+    {
+        'slug': DUNE_SOLO_SLUG,
+        'title': 'Dune Awakening solo mode is survival, not The Last of Us',
+        'title_fa': 'Dune: Awakening تک‌نفره می‌شه؛ Last of Us نیست',
+        'excerpt_fa': (
+            'گیمزرادار از حرف Joel Bylos در Gamescom نوشته: حالت تک‌نفره '
+            'Dune: Awakening برای بقای تنها خوب است، نه جایگزینی The Last of Us. عدد تومان نمی‌سازیم.'
+        ),
+        'cover_image': '/media/blog/cover-2f68af42a8-6e2cedeb36.webp',
+        'game_ids': ['ps-dune-awakening'],
+        'body_fa': f"""
+<section class="blog-story" aria-label="حالت تک‌نفره Dune: Awakening">
+<p class="blog-story-kicker">خبر · Dune: Awakening · Funcom · سپتامبر ۲۰۲۶</p>
+<p class="blog-lead">اگه می‌خوای <strong>Arrakis</strong> را تنها بگردی، Funcom دارد همان بازی آنلاین را تک‌نفره می‌کند. <a href="https://www.gamesradar.com/games/survival/dune-awakening-lead-says-the-mmo-can-be-a-really-great-solo-experience-but-if-players-expect-it-to-be-like-the-last-of-us-theyre-probably-barking-at-the-wrong-tree/" rel="noopener noreferrer" target="_blank">گیمزرادار</a> از حرف <strong>Joel Bylos</strong> — مدیر خلاق Funcom — در <strong>Gamescom</strong> نوشته: این حالت برای بقای تنها خوب است. جایگزینی <strong>The Last of Us</strong> نیست.</p>
+
+<p class="blog-story-punch"><strong>این مصاحبه است، نه لیک. عدد تومان نمی‌سازیم. تاریخ دقیق روز را از این مطلب درنمی‌آریم؛ گیمزرادار نوشته همراه عرضهٔ کنسول، اواخر همین ماه.</strong></p>
+
+<h2>Bylos دقیقاً چی گفته؟</h2>
+<p>گفته اگه این ماه بازی را برداری و دنبال تجربهٔ بقای تک‌نفره باشی، مشکلی نیست. اگه انتظار داری مثل The Last of Us باشد، ژانر را قاطی کرده‌ای. با انتظار درست از سبک بقا، راضی می‌شی.</p>
+<p>گیمزرادار این را از مصاحبهٔ Gamescom آورده. جملهٔ انگلیسی را اینجا کپی نمی‌کنیم؛ معنی‌اش همین است.</p>
+
+<p class="blog-story-punch"><strong>چی قطعیه: حالت تک‌نفره، حرف Bylos دربارهٔ بقا در برابر Last of Us، و اینکه ساختنش سخت بوده. چی شایعه است: ساعت دقیق لانچ کنسول، یا اینکه داستان سینمایی Naughty Dog می‌شود.</strong></p>
+
+<h2>چرا ساختنش سخت بوده؟</h2>
+<p>طرفدارها سفر در اقتباس Funcom از رمان‌های <strong>Frank Herbert</strong> را تنها می‌خواستند؛ گیمزرادار نوشته این درخواست قدیمی است.</p>
+<p>خود استودیو اوایل تابستان نوشته تبدیل یک جهان‌باز پایدار با چند نقشه — که سرور حرف آخر را می‌زند — به تجربهٔ روان لوکال کار کوچکی نیست. <a href="https://duneawakening.com/news/making-the-single-player-experience-in-dune-awakening/" rel="noopener noreferrer" target="_blank">پست فنی Funcom</a> می‌گوید باید ویژگی‌های چندنفره را ترجمه کنند، مبارزه و برداشت منابع را بالانس کنند، و سنگینی کار را روی دستگاه خودت بیندازند.</p>
+
+<h2>پس این بازی چیست؟</h2>
+<p>هنوز <strong>Dune: Awakening</strong> است: بقا، ماسه، Arrakis. گیمزرادار نوشته حالت جدید کنار عرضهٔ کنسول می‌آید. ما از این صفحه روز تقویم نمی‌سازیم.</p>
+<p>خلاصه: تک‌نفره می‌شه، ولی The Last of Us نمی‌شه.</p>
+<p>Coremega فروشنده نیست. اگه اکانت قانونی پلی‌استیشن می‌خوای، اول ببین آفر همان بازی است، بعد ظرفیت. جدول همان روز را ببین؛ اسکرین قدیمی نبند.</p>
+<ul>
+<li><a href="/game/ps-dune-awakening">جدول قیمت اکانت قانونی Dune: Awakening</a></li>
+<li><a href="/guides/legal-ps-accounts">اکانت قانونی چیست؟</a></li>
+<li><a href="/guides/ps-account-capacities">ظرفیت ۱، ۲ و ۳</a></li>
+</ul>
+{_cta('ps-dune-awakening', 'مقایسه قیمت اکانت Dune: Awakening')}
+</section>
+
+{_faq_html([
+    (
+        'حالت تک‌نفره Dune: Awakening مثل The Last of Us است؟',
+        'نه. Bylos به روایت گیمزرادار گفته اگر دنبال بقای تنها باشی اوکی است؛ اگر Last of Us بخواهی ژانر را قاطی کرده‌ای.',
+    ),
+    (
+        'کی روی کنسول می‌آید؟',
+        'گیمزرادار نوشته همراه عرضهٔ کنسول، اواخر همین ماه. روز دقیق را از این مصاحبه درنمی‌آوریم.',
+    ),
+    (
+        'این خبر لیک است؟',
+        'نه. منبع مصاحبهٔ Joel Bylos با گیمزرادار در Gamescom است، به‌علاوه پست فنی خود Funcom.',
+    ),
+    (
+        'قیمت اکانت قانونی چقدر است؟',
+        'عدد تومان ثابت اینجا نمی‌نویسیم. همان روز از جدول مقایسه قیمت Dune: Awakening ببین. کورمگا فروشنده نیست.',
     ),
 ])}
 """.strip(),
