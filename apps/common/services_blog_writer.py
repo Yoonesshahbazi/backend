@@ -264,6 +264,7 @@ def publish_original_post(
         is_published=bool(is_published),
         is_indexable=True,
         related_game_id=gid[:64],
+        admin_edited=True,
     )
     return {
         'ok': True,

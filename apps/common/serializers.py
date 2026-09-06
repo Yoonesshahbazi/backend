@@ -87,6 +87,7 @@ class BlogPostDetailSerializer(BlogPostListSerializer):
 
 class BlogPostAdminSerializer(serializers.ModelSerializer):
     site_name = serializers.CharField(source='trusted_site.name', read_only=True, default='')
+    cover_image = serializers.CharField(allow_blank=True, required=False, max_length=1000)
 
     class Meta:
         model = BlogPost
@@ -107,6 +108,7 @@ class BlogPostAdminSerializer(serializers.ModelSerializer):
             'is_published',
             'is_indexable',
             'related_game_id',
+            'admin_edited',
             'crawled_at',
             'updated_at',
         )

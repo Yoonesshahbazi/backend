@@ -1733,6 +1733,30 @@ class TelegramChannelAdminViewSet(viewsets.ModelViewSet):
         return Response(result)
 
 
+def admin_blog_posts_filtered(qs, raw: str):
+    """Staff search: title/slug/game/body, including 'gta 6' → gta-6."""
+    q = (raw or '').strip()
+    if not q:
+        return qs
+    folded = ' '.join(q.split())
+    variants = {folded, folded.replace(' ', '-').replace('_', '-')}
+    compact = folded.replace(' ', '').replace('-', '')
+    if len(compact) >= 3:
+        variants.add(compact)
+    filt = Q()
+    for token in variants:
+        filt |= (
+            Q(title_fa__icontains=token)
+            | Q(title__icontains=token)
+            | Q(slug__icontains=token)
+            | Q(related_game_id__icontains=token)
+            | Q(excerpt_fa__icontains=token)
+            | Q(body_fa__icontains=token)
+            | Q(source_url__icontains=token)
+        )
+    return qs.filter(filt)
+
+
 class BlogPostAdminViewSet(viewsets.ModelViewSet):
     """Staff list/edit/create blog posts (crawl results + originals)."""
 
@@ -1742,6 +1766,16 @@ class BlogPostAdminViewSet(viewsets.ModelViewSet):
     queryset = BlogPost.objects.select_related('trusted_site').all()
     lookup_field = 'slug'
     http_method_names = ['get', 'post', 'patch', 'put', 'delete', 'head', 'options']
+
+    def get_queryset(self):
+        qs = super().get_queryset().order_by('-published_at', '-crawled_at')
+        return admin_blog_posts_filtered(qs, self.request.query_params.get('q') or '')
+
+    def perform_create(self, serializer):
+        serializer.save(admin_edited=True)
+
+    def perform_update(self, serializer):
+        serializer.save(admin_edited=True)
 
 
 class CrawlBlogView(views.APIView):

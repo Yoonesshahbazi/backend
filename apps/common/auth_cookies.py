@@ -99,17 +99,57 @@ def allowed_origins() -> set[str]:
     return {o.rstrip('/') for o in origins if o}
 
 
+def is_debug_vite_origin(origin: str) -> bool:
+    """Loopback / private LAN Vite (5173–5175) when DJANGO_DEBUG=1."""
+    if not getattr(settings, 'DEBUG', False):
+        return False
+    origin = (origin or '').rstrip('/')
+    if not origin:
+        return False
+    try:
+        parsed = urlparse(origin)
+    except Exception:
+        return False
+    if parsed.scheme != 'http':
+        return False
+    host = (parsed.hostname or '').lower()
+    if parsed.port not in (5173, 5174, 5175):
+        return False
+    if host in ('localhost', '127.0.0.1', '::1'):
+        return True
+    parts = host.split('.')
+    if len(parts) != 4:
+        return False
+    try:
+        nums = [int(p) for p in parts]
+    except ValueError:
+        return False
+    if any(n < 0 or n > 255 for n in nums):
+        return False
+    a, b = nums[0], nums[1]
+    return (
+        a == 10
+        or a == 127
+        or (a == 192 and b == 168)
+        or (a == 198 and b in (18, 19))
+        or (a == 100 and 64 <= b <= 127)
+        or (a == 172 and 16 <= b <= 31)
+    )
+
+
 def request_origin_allowed(request) -> bool:
     """CSRF guard for cookie-based auth on cross-site SPAs."""
     origin = (request.META.get('HTTP_ORIGIN') or '').rstrip('/')
     if origin and origin in allowed_origins():
+        return True
+    if origin and is_debug_vite_origin(origin):
         return True
     referer = request.META.get('HTTP_REFERER') or ''
     if referer:
         try:
             parsed = urlparse(referer)
             ref_origin = f'{parsed.scheme}://{parsed.netloc}'.rstrip('/')
-            if ref_origin in allowed_origins():
+            if ref_origin in allowed_origins() or is_debug_vite_origin(ref_origin):
                 return True
         except Exception:
             pass

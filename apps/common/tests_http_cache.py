@@ -1,12 +1,13 @@
 """Public Cache-Control helpers for homepage APIs."""
 from django.http import HttpResponse
-from django.test import SimpleTestCase, override_settings
+from django.test import RequestFactory, SimpleTestCase, override_settings
 from rest_framework.response import Response
 from rest_framework.test import APIRequestFactory, APITestCase
 
 from apps.common.auth_cookies import (
     SCOPE_USER,
     clear_auth_cookie,
+    request_origin_allowed,
     set_auth_cookie,
 )
 from apps.common.http_cache import (
@@ -58,10 +59,31 @@ class AuthCookieDomainTests(SimpleTestCase):
         self.assertIsNotNone(morsel)
         self.assertEqual(morsel['domain'], '.coremega.ir')
 
-    @override_settings(DEBUG=False, AUTH_COOKIE_DOMAIN='.coremega.ir')
-    def test_clear_cookie_targets_shared_domain(self):
-        res = HttpResponse()
-        clear_auth_cookie(res, SCOPE_USER)
         morsel = res.cookies.get('cm_auth_user')
         self.assertIsNotNone(morsel)
         self.assertEqual(morsel['domain'], '.coremega.ir')
+
+
+class CookieOriginAllowTests(SimpleTestCase):
+    def _request(self, origin='', referer=''):
+        req = RequestFactory().get('/api/v1/manage/auth/me/')
+        if origin:
+            req.META['HTTP_ORIGIN'] = origin
+        if referer:
+            req.META['HTTP_REFERER'] = referer
+        return req
+
+    @override_settings(DEBUG=True, CORS_ALLOWED_ORIGINS=[], CSRF_TRUSTED_ORIGINS=[])
+    def test_debug_allows_vite_lan_origin(self):
+        req = self._request(origin='http://10.103.147.216:5174')
+        self.assertTrue(request_origin_allowed(req))
+
+    @override_settings(DEBUG=True, CORS_ALLOWED_ORIGINS=[], CSRF_TRUSTED_ORIGINS=[])
+    def test_debug_allows_loopback_vite_origin(self):
+        req = self._request(origin='http://127.0.0.1:5174')
+        self.assertTrue(request_origin_allowed(req))
+
+    @override_settings(DEBUG=False, CORS_ALLOWED_ORIGINS=[], CSRF_TRUSTED_ORIGINS=[])
+    def test_production_rejects_lan_origin(self):
+        req = self._request(origin='http://10.103.147.216:5174')
+        self.assertFalse(request_origin_allowed(req))

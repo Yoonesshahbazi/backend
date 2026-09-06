@@ -1,7 +1,9 @@
 """Blog / trusted-site crawler pure helpers (no network)."""
 from __future__ import annotations
 
-from django.test import SimpleTestCase
+from unittest.mock import patch
+
+from django.test import SimpleTestCase, TestCase
 
 from apps.common.services_blog import (
     _escape_html,
@@ -173,3 +175,60 @@ class BlogTextHelperTests(SimpleTestCase):
         )
         self.assertIn(TWITTER_LINK_LABEL, body)
         self.assertNotIn('class="blog-h2">https://twitter.com', body)
+
+    def test_page_cover_skips_gamespot_without_http(self):
+        from apps.common.services_blog import (
+            extract_page_cover,
+            page_cover_host_blocked,
+        )
+
+        self.assertTrue(
+            page_cover_host_blocked(
+                'https://www.gamespot.com/articles/blood-of-dawnwalker-boss-guide/'
+            )
+        )
+        self.assertTrue(
+            page_cover_host_blocked('https://www.ign.com/articles/foo')
+        )
+        self.assertFalse(
+            page_cover_host_blocked('https://www.gamesradar.com/gta-6-news/')
+        )
+        with patch('apps.common.services_blog.requests.get') as get:
+            self.assertEqual(
+                extract_page_cover(
+                    'https://www.gamespot.com/articles/star-wars-zero-company-review/'
+                ),
+                '',
+            )
+            get.assert_not_called()
+
+
+class BlogCoverRepairTests(TestCase):
+    def test_gamespot_empty_cover_uses_related_game_art(self):
+        from apps.catalog.models import Game
+        from apps.common.models import BlogPost
+        from apps.common.services_blog import repair_blog_covers
+
+        Game.objects.create(
+            id='ps-the-blood-of-dawnwalker',
+            title='The Blood of Dawnwalker',
+            title_fa='خون سپیده‌دم',
+            console='playstation',
+            legal_account=True,
+            cover='/covers/ps-the-blood-of-dawnwalker.jpg',
+        )
+        BlogPost.objects.create(
+            slug='dawn-empty',
+            source_url='https://www.gamespot.com/articles/blood-of-dawnwalker-boss-guide/',
+            title='Boss guide',
+            title_fa='راهنما',
+            related_game_id='ps-the-blood-of-dawnwalker',
+            cover_image='',
+            is_published=True,
+        )
+        with patch('apps.common.services_blog.requests.get') as get:
+            summary = repair_blog_covers(limit=10, preserve_media=True)
+        get.assert_not_called()
+        post = BlogPost.objects.get(slug='dawn-empty')
+        self.assertEqual(post.cover_image, '/covers/ps-the-blood-of-dawnwalker.jpg')
+        self.assertEqual(summary['fixed'], 1)

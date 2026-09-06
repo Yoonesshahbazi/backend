@@ -445,6 +445,39 @@ _GS_SCALE_DIRS = (
 # Landscape GTA 6 leak art already on durable media — used when a crawl thumb is unusable.
 GTA6_LEAK_COVER = '/blog-media/gta6-leaks-lucia-jason.jpg'
 
+# Article HTML from these hosts 403s on cloud IPs (Arvan / Railway). Skip the GET.
+PAGE_COVER_SKIP_HOSTS = frozenset(
+    {
+        'gamespot.com',
+        'ign.com',
+        'eurogamer.net',
+    }
+)
+
+
+def page_cover_host_blocked(page_url: str) -> bool:
+    """True when fetching the article page for og:image is known to 403 from cloud."""
+    host = (urlparse(page_url or '').netloc or '').lower()
+    if host.startswith('www.'):
+        host = host[4:]
+    return host in PAGE_COVER_SKIP_HOSTS
+
+
+def related_game_cover(post) -> str:
+    """Catalog cover for a crawled post, if the related game has usable art."""
+    gid = (getattr(post, 'related_game_id', None) or '').strip()
+    if not gid:
+        return ''
+    from apps.catalog.models import Game
+    from apps.common.media_service import is_ephemeral_media_url
+
+    cover = (
+        Game.objects.filter(pk=gid).values_list('cover', flat=True).first() or ''
+    ).strip()
+    if not cover or is_ephemeral_media_url(cover):
+        return ''
+    return cover[:1000]
+
 
 def prefer_hires_cover_url(url: str = '') -> str:
     """Rewrite GameSpot/IGN thumbnail CDN paths to the original upload."""
@@ -476,6 +509,8 @@ def extract_page_cover(page_url: str) -> str:
     link = (page_url or '').strip()
     if not link.startswith(('http://', 'https://')):
         return ''
+    if page_cover_host_blocked(link):
+        return ''
     try:
         resp = requests.get(
             link,
@@ -488,7 +523,11 @@ def extract_page_cover(page_url: str) -> str:
         resp.raise_for_status()
         html = resp.text[:250_000]
     except Exception as exc:
-        logger.warning('page cover fetch failed %s: %s', link[:80], exc)
+        status = getattr(getattr(exc, 'response', None), 'status_code', None)
+        if status in (401, 403, 404):
+            logger.info('page cover fetch skipped %s: %s', link[:80], exc)
+        else:
+            logger.warning('page cover fetch failed %s: %s', link[:80], exc)
         return ''
 
     patterns = [
@@ -617,9 +656,11 @@ def repair_blog_covers(
             skipped += 1
             continue
         image = ''
-        if post.source_url:
+        if post.source_url and not page_cover_host_blocked(post.source_url):
             image = extract_page_cover(post.source_url)
             time.sleep(0.25)
+        if not image:
+            image = related_game_cover(post)
         if image:
             image = persist_remote_cover(image) or image
         # Never keep a /media URL that is missing on disk

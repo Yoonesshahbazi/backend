@@ -36,6 +36,7 @@ class BlogWriterPublishTests(TestCase):
         self.assertTrue(post.source_url.startswith(ORIGINAL_SOURCE_PREFIX))
         self.assertEqual(post.related_game_id, 'ps-astro')
         self.assertEqual(post.cover_image, '/media/blog/astro.webp')
+        self.assertTrue(post.admin_edited)
         self.assertIn('/game/ps-astro', post.body_fa)
 
     def test_publish_api_requires_staff(self):

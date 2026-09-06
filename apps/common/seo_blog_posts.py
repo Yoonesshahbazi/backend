@@ -1820,10 +1820,16 @@ def ensure_seo_blog_posts(*, log=None) -> dict[str, int]:
         source_url = f'{ORIGINAL_SOURCE_PREFIX}{item["slug"]}'
         # A crawler may have published this slug before it became a curated
         # Coremega story. Adopt that row so the public URL remains unchanged.
-        existing_source = BlogPost.objects.filter(source_url=source_url).exists()
-        if not existing_source:
+        existing_source = BlogPost.objects.filter(source_url=source_url).first()
+        if existing_source is not None and existing_source.admin_edited:
+            emit(f'  seo blog: skipped admin-edited {item["slug"]}')
+            continue
+        if existing_source is None:
             crawled = BlogPost.objects.filter(slug=item['slug']).first()
             if crawled is not None:
+                if crawled.admin_edited:
+                    emit(f'  seo blog: skipped admin-edited {item["slug"]}')
+                    continue
                 crawled.source_url = source_url
                 crawled.save(update_fields=['source_url', 'updated_at'])
         defaults = {
@@ -1855,9 +1861,9 @@ def ensure_seo_blog_posts(*, log=None) -> dict[str, int]:
 
     for slug in SEO_UNPUBLISH_SLUGS:
         source_url = f'{ORIGINAL_SOURCE_PREFIX}{slug}'
-        n = BlogPost.objects.filter(source_url=source_url, is_published=True).update(
-            is_published=False
-        )
+        n = BlogPost.objects.filter(
+            source_url=source_url, is_published=True, admin_edited=False
+        ).update(is_published=False)
         if n:
             unpublished += n
             emit(f'  seo blog: unpublished {slug}')

@@ -79,6 +79,11 @@ class BlogPost(models.Model):
         default='',
         help_text='Catalog game matched from title (crawl enrichment)',
     )
+    admin_edited = models.BooleanField(
+        default=False,
+        db_index=True,
+        help_text='Staff edited in Admin; SEO seed must not overwrite',
+    )
     crawled_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

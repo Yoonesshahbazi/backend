@@ -49,6 +49,23 @@ class SeoBlogPostsTests(TestCase):
         self.assertEqual(again['created'], 0)
         self.assertEqual(again['updated'], len(SEO_PILLAR_POSTS))
 
+    def test_ensure_skips_admin_edited_pillar(self):
+        ensure_seo_blog_posts()
+        slug = SEO_PILLAR_POSTS[0]['slug']
+        post = BlogPost.objects.get(slug=slug)
+        post.title_fa = 'ویرایش دستی ادمین'
+        post.body_fa = '<p>متن ادمین که نباید seed عوض کند.</p>'
+        post.cover_image = '/media/blog/admin-cover.webp'
+        post.admin_edited = True
+        post.save(
+            update_fields=['title_fa', 'body_fa', 'cover_image', 'admin_edited', 'updated_at']
+        )
+        ensure_seo_blog_posts()
+        post.refresh_from_db()
+        self.assertEqual(post.title_fa, 'ویرایش دستی ادمین')
+        self.assertIn('متن ادمین', post.body_fa)
+        self.assertEqual(post.cover_image, '/media/blog/admin-cover.webp')
+
     def test_blog_list_hides_campaign_keeps_detail(self):
         ensure_seo_blog_posts()
         campaign_slug = next(iter(SEO_CAMPAIGN_SLUGS))

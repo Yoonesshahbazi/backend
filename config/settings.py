@@ -242,6 +242,21 @@ PARTNER_ORIGIN = os.environ.get(
     'PARTNER_ORIGIN', 'https://partner.coremega.ir'
 ).rstrip('/')
 CORS_ALLOW_CREDENTIALS = True
+# Local Vite may print LAN URLs (10.x / 192.168 / Tailscale). DEBUG only.
+CORS_ALLOWED_ORIGIN_REGEXES = []
+if DEBUG:
+    CORS_ALLOWED_ORIGIN_REGEXES = [
+        r'^http://(localhost|127\.0\.0\.1|\[::1\]):(5173|5174|5175)$',
+        (
+            r'^http://('
+            r'10\.\d{1,3}\.\d{1,3}\.\d{1,3}|'
+            r'192\.168\.\d{1,3}\.\d{1,3}|'
+            r'172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}|'
+            r'198\.1[89]\.\d{1,3}\.\d{1,3}|'
+            r'100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}'
+            r'):(5173|5174|5175)$'
+        ),
+    ]
 
 _DEFAULT_RENDERERS = [
     'djangorestframework_camel_case.render.CamelCaseJSONRenderer',
