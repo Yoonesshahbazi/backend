@@ -766,6 +766,49 @@ class OffersFromPageTests(SimpleTestCase):
         by_cap = {int(o['capacity']): int(o['price']) for o in found}
         self.assertEqual(by_cap, {2: 2_500_000, 3: 3_200_000})
 
+    def test_dawnwalker_account_bazi_h1_without_title_tag_legal(self):
+        """Live Dragon Shop: H1 and <title> are «اکانت بازی», not «قانونی»."""
+        game = SimpleNamespace(
+            id='ps-the-blood-of-dawnwalker',
+            title='The Blood of Dawnwalker',
+            console='playstation',
+            platforms=['ps5'],
+        )
+        variations = [
+            {
+                'is_in_stock': True,
+                'display_price': 2_500_000,
+                'attributes': {'attribute_pa_zarfiat': 'ظرفیت 2 (آنلاین و آفلاین)'},
+            },
+            {
+                'is_in_stock': True,
+                'display_price': 3_200_000,
+                'attributes': {'attribute_pa_zarfiat': 'ظرفیت 3 اختصاصی (آنلاین)'},
+            },
+        ]
+        encoded = html_lib.escape(json.dumps(variations), quote=True)
+        html = (
+            '<html><head><title>خرید اکانت بازی The Blood of Dawnwalker برای PS5'
+            '</title></head>'
+            '<div class="entry-summary">'
+            '<h1>اکانت بازی The Blood of Dawnwalker برای PS5</h1>'
+            '<p class="stock in-stock">موجود</p>'
+            f'<form data-product_variations="{encoded}"></form>'
+            '</div></html>'
+        )
+        found = _offers_from_page(
+            game=game,
+            store_id='dragonshop',
+            link='https://dragon-shop.ir/product/dawnwalker-account/',
+            title='stale',
+            html=html,
+            product=None,
+            cfg=self.cfg,
+            emit=self._emit,
+        )
+        by_cap = {int(o['capacity']): int(o['price']) for o in found}
+        self.assertEqual(by_cap, {2: 2_500_000, 3: 3_200_000})
+
     def test_dawnwalker_disk_rejected_even_if_title_spams_legal(self):
         game = SimpleNamespace(
             id='ps-the-blood-of-dawnwalker',

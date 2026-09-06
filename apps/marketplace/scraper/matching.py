@@ -69,7 +69,13 @@ PHYSICAL_ONLY = re.compile(
     re.I,
 )
 
-LEGAL_ACCOUNT = re.compile(r'اکانت\s*قانونی|legal\s*account', re.I)
+# «اکانت بازی» is the H1 many partner shops use for the same PSN SKU
+# (قانونی often sits in the short description, not the heading). Disk/misc
+# still die in REJECT_TITLE first. «اکانت ظرفیتی» alone is not enough.
+LEGAL_ACCOUNT = re.compile(
+    r'اکانت\s*قانونی|legal\s*account|اکانت\s*بازی',
+    re.I,
+)
 
 # Roman / arabic edition markers
 _ROMAN = {

@@ -19,6 +19,10 @@ from apps.marketplace.models import Store
 class MatchingTests(SimpleTestCase):
     def test_legal_account_title(self):
         self.assertTrue(is_legal_account_title('خرید اکانت قانونی EA FC 25'))
+        self.assertTrue(
+            is_legal_account_title('اکانت بازی The Blood of Dawnwalker برای PS5')
+        )
+        self.assertFalse(is_legal_account_title('اکانت ظرفیتی The Blood of Dawnwalker'))
         self.assertFalse(is_legal_account_title('دیسک بازی FC 25'))
         self.assertFalse(
             is_legal_account_title(
