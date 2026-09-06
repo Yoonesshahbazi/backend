@@ -50,6 +50,16 @@ class MatchingTests(SimpleTestCase):
         queries = build_queries(Game())
         self.assertTrue(any(q.startswith('GTA 6') for q in queries))
 
+    def test_dawnwalker_aliases_in_search_queries(self):
+        class Game:
+            id = 'ps-the-blood-of-dawnwalker'
+            title = 'The Blood of Dawnwalker'
+            console = 'playstation'
+
+        queries = build_queries(Game())
+        self.assertTrue(any('Dawnwalker' in q for q in queries))
+        self.assertTrue(any(q.endswith('اکانت قانونی') for q in queries))
+
     def test_yungcenter_store_api_enabled(self):
         cfg = STORE_CONFIG['yungcenter']
         self.assertTrue(cfg.get('store_api'))

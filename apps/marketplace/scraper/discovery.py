@@ -45,6 +45,13 @@ GENERIC_TITLE = re.compile(
     re.I,
 )
 
+# Deleted add-on SKUs — do not recreate on the next discover pass.
+BLOCKED_DISCOVERY_IDS = frozenset(
+    {
+        'ps-mortal-kombat-1-definitive-edition-upgrade-full-dlc',
+    }
+)
+
 
 def _guess_console(title: str) -> str:
     n = normalize(title)
@@ -208,6 +215,8 @@ def discover_new_games(
 
                 console = _guess_console(product_title)
                 gid = _make_game_id(game_title, console)
+                if gid in BLOCKED_DISCOVERY_IDS:
+                    continue
                 hit = Game.objects.filter(pk=gid).first()
                 if hit:
                     # Same slug = same catalog row (Yōtei vs Yotei). Only suffix

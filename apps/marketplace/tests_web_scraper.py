@@ -10,6 +10,7 @@ from django.test import SimpleTestCase
 from apps.marketplace.scraper.capacity import parse_capacity, parse_capacity_from_title
 from apps.marketplace.scraper.matching import (
     has_capacity_signal,
+    is_account_search_title,
     is_legal_account_title,
     normalize,
     score_product,
@@ -70,6 +71,28 @@ class MatchingHelperTests(SimpleTestCase):
             is_legal_account_title('آرت بوک بازی لست آف آس The Last of Us Part II')
         )
 
+    def test_rejects_mk1_definitive_upgrade_dlc_pack(self):
+        self.assertFalse(
+            is_legal_account_title(
+                'اکانت قانونی Mortal Kombat 1 Definitive Edition Upgrade Full DLC'
+            )
+        )
+        self.assertFalse(
+            is_legal_account_title(
+                'خرید Mortal Kombat 1 Definitive Edition Upgrade ظرفیت 2'
+            )
+        )
+        self.assertTrue(
+            is_legal_account_title(
+                'اکانت قانونی Mortal Kombat 1 Definitive Edition ظرفیت 2'
+            )
+        )
+        self.assertTrue(
+            is_legal_account_title(
+                'اکانت قانونی Mortal Kombat 11 Ultimate Full DLC ظرفیت 2'
+            )
+        )
+
     def test_lost_and_ghost_not_rejected_as_ost(self):
         self.assertTrue(
             is_legal_account_title(
@@ -81,6 +104,40 @@ class MatchingHelperTests(SimpleTestCase):
                 'اکانت قانونی Prince of Persia The Lost Crown ظرفیت 2'
             )
         )
+
+    def test_upgrade_dlc_does_not_score_onto_mk1_hub(self):
+        game = SimpleNamespace(
+            id='ps-mk1-definitive',
+            title='Mortal Kombat 1 Definitive',
+            console='playstation',
+        )
+        scored = score_product(
+            {
+                'title': {
+                    'rendered': (
+                        'اکانت قانونی Mortal Kombat 1 Definitive Edition Upgrade Full DLC'
+                    )
+                }
+            },
+            game,
+        )
+        self.assertFalse(scored['legal'])
+        self.assertLess(scored['score'], 0)
+
+    def test_mk1_upgrade_dlc_slug_stays_blocked_from_discovery(self):
+        from apps.marketplace.scraper.discovery import (
+            BLOCKED_DISCOVERY_IDS,
+            _make_game_id,
+        )
+
+        gid = _make_game_id(
+            'Mortal Kombat 1 Definitive Edition Upgrade Full DLC',
+            'playstation',
+        )
+        self.assertEqual(
+            gid, 'ps-mortal-kombat-1-definitive-edition-upgrade-full-dlc'
+        )
+        self.assertIn(gid, BLOCKED_DISCOVERY_IDS)
 
     def test_capacity_signal(self):
         self.assertTrue(has_capacity_signal('اکانت قانونی FC 25 ظرفیت 2'))
@@ -665,6 +722,149 @@ class OffersFromPageTests(SimpleTestCase):
         )
         by_cap = {int(o['capacity']): int(o['price']) for o in found}
         self.assertEqual(by_cap, {3: 333_000})
+
+    def test_dawnwalker_h1_account_title_tag_legal_yields_caps(self):
+        """Dragon-shop style: H1 is «اکانت بازی», قانونی only in <title>."""
+        game = SimpleNamespace(
+            id='ps-the-blood-of-dawnwalker',
+            title='The Blood of Dawnwalker',
+            console='playstation',
+            platforms=['ps5'],
+        )
+        variations = [
+            {
+                'is_in_stock': True,
+                'display_price': 2_500_000,
+                'attributes': {'attribute_pa_zarfiat': 'ظرفیت 2 (آنلاین و آفلاین)'},
+            },
+            {
+                'is_in_stock': True,
+                'display_price': 3_200_000,
+                'attributes': {'attribute_pa_zarfiat': 'ظرفیت 3 اختصاصی (آنلاین)'},
+            },
+        ]
+        encoded = html_lib.escape(json.dumps(variations), quote=True)
+        html = (
+            '<html><head><title>خرید بازی The Blood of Dawnwalker اکانت قانونی '
+            'PS5 با بهترین قیمت</title></head>'
+            '<div class="entry-summary">'
+            '<h1>اکانت بازی The Blood of Dawnwalker برای PS5</h1>'
+            '<p class="stock in-stock">موجود</p>'
+            f'<form data-product_variations="{encoded}"></form>'
+            '</div></html>'
+        )
+        found = _offers_from_page(
+            game=game,
+            store_id='dragonshop',
+            link='https://dragon-shop.ir/product/dawnwalker-account/',
+            title='stale',
+            html=html,
+            product=None,
+            cfg=self.cfg,
+            emit=self._emit,
+        )
+        by_cap = {int(o['capacity']): int(o['price']) for o in found}
+        self.assertEqual(by_cap, {2: 2_500_000, 3: 3_200_000})
+
+    def test_dawnwalker_disk_rejected_even_if_title_spams_legal(self):
+        game = SimpleNamespace(
+            id='ps-the-blood-of-dawnwalker',
+            title='The Blood of Dawnwalker',
+            console='playstation',
+            platforms=['ps5'],
+        )
+        html = (
+            '<html><head><title>خرید دیسک بازی The Blood of Dawnwalker اکانت قانونی'
+            '</title></head>'
+            '<h1>دیسک بازی The Blood of Dawnwalker برای PS5</h1>'
+            '<p class="price"><span class="woocommerce-Price-amount">'
+            '16,480,000</span></p></html>'
+        )
+        found = _offers_from_page(
+            game=game,
+            store_id='nakhlmarket',
+            link='https://nakhlmarket.com/product/the-blood-of-dawnwalker-ps5-disk/',
+            title='stale legal',
+            html=html,
+            product=None,
+            cfg=self.cfg,
+            emit=self._emit,
+        )
+        self.assertEqual(found, [])
+        self.assertTrue(any('not legal-account' in m for m in self.logs))
+
+    def test_steelbook_h1_still_rejected_when_title_tag_says_legal(self):
+        html = (
+            '<html><head><title>اکانت قانونی Hellblade II Steelbook Edition</title>'
+            '</head><h1>Senua\'s Saga: Hellblade II Steelbook Edition</h1>'
+            '<p class="price"><span class="woocommerce-Price-amount">'
+            '1,200,000</span></p></html>'
+        )
+        found = _offers_from_page(
+            game=self.game,
+            store_id='halagame',
+            link='https://example.com/steelbook-title',
+            title='اکانت قانونی Hellblade II ظرفیت 2',
+            html=html,
+            product=None,
+            cfg=self.cfg,
+            emit=self._emit,
+        )
+        self.assertEqual(found, [])
+        self.assertTrue(any('not legal-account' in m for m in self.logs))
+
+
+class DawnwalkerSearchCandidateTests(SimpleTestCase):
+    def setUp(self):
+        self.game = SimpleNamespace(
+            id='ps-the-blood-of-dawnwalker',
+            title='The Blood of Dawnwalker',
+            console='playstation',
+            platforms=['ps5'],
+        )
+
+    def test_account_card_without_legal_word_is_search_candidate(self):
+        product = {
+            'title': {'rendered': 'اکانت بازی The Blood of Dawnwalker برای PS5'},
+            'link': 'https://dragon-shop.ir/product/dawnwalker-account/',
+        }
+        meta = score_product(product, self.game)
+        self.assertFalse(meta.get('reject_reason'))
+        self.assertTrue(is_account_search_title(meta['title']))
+        self.assertGreaterEqual(meta.get('coverage') or 0, 0.65)
+        self.assertGreaterEqual(meta.get('score') or 0, 16)
+
+    def test_disk_card_is_not_search_candidate(self):
+        product = {
+            'title': {
+                'rendered': 'دیسک بازی Blood of the Dawnwalker برای PS5',
+            },
+            'link': 'https://dragon-shop.ir/product/dawnwalker-disk/',
+        }
+        meta = score_product(product, self.game)
+        self.assertFalse(is_legal_account_title(meta['title']))
+        self.assertFalse(is_account_search_title(meta['title']))
+
+    def test_capacity_only_account_without_legal_is_not_ingested(self):
+        html = (
+            '<html><head><title>اکانت ظرفیتی The Blood of Dawnwalker'
+            '</title></head>'
+            '<h1>اکانت ظرفیتی The Blood of Dawnwalker</h1>'
+            '<p class="stock in-stock">موجود</p>'
+            '<p class="price"><span class="woocommerce-Price-amount">'
+            '6,700,000</span></p></html>'
+        )
+        found = _offers_from_page(
+            game=self.game,
+            store_id='xgames',
+            link='https://xgamesstore.org/product/the-blood-of-dawnwalker/',
+            title='اکانت ظرفیتی The Blood of Dawnwalker',
+            html=html,
+            product=None,
+            cfg={'store_api': None},
+            emit=lambda _m: None,
+        )
+        self.assertEqual(found, [])
 
 
 class DiscoveryDedupTests(SimpleTestCase):

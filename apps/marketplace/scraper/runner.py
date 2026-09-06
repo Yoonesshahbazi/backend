@@ -18,6 +18,7 @@ from .matching import (
     REJECT_TITLE,
     build_queries,
     console_mismatch,
+    is_account_search_title,
     is_legal_account_title,
     score_product,
     strip_tags,
@@ -42,7 +43,9 @@ JUNK_TITLE = re.compile(
     r'دیسک|کارت\s*دانلود|اجاره|نینتندو|پک\s*بازی|'
     r'steel\s*book|steelbook|استیل\s*بوک|استیلبوک|'
     r'فیگور|جعبه\s*فیزیکی|نسخه\s*فیزیکی|بلوری|blu-?ray|'
-    r'گیفت\s*کارت|gift\s*card|کد\s*بازی|آرت\s*بوک',
+    r'گیفت\s*کارت|gift\s*card|کد\s*بازی|آرت\s*بوک|'
+    r'definitive\s*edition\s*upgrade|upgrade\s*(?:pack|kit)|'
+    r'\bupgrade\b.{0,32}\b(?:full\s*)?dlc\b',
     re.I,
 )
 
@@ -86,16 +89,22 @@ def _product_link(product: dict) -> str:
     return (product.get('link') or '').split('?')[0]
 
 
+def _document_title(html: str) -> str:
+    m = re.search(r'<title[^>]*>(.*?)</title>', html, re.I | re.S)
+    if not m:
+        return ''
+    return strip_tags(m.group(1)).strip()[:512]
+
+
 def _title_from_html(html: str) -> str:
     m = re.search(r'<h1[^>]*>(.*?)</h1>', html, re.I | re.S)
     if m:
         t = strip_tags(m.group(1)).strip()
         if t:
             return t[:512]
-    m = re.search(r'<title[^>]*>(.*?)</title>', html, re.I | re.S)
-    if m:
-        t = strip_tags(m.group(1)).strip()
-        t = re.split(r'\s*[|\-–]\s*', t)[0].strip()
+    doc = _document_title(html)
+    if doc:
+        t = re.split(r'\s*[|\-–]\s*', doc)[0].strip()
         if t:
             return t[:512]
     return ''
@@ -190,12 +199,15 @@ def _offers_from_page(
         emit(f'  - {store_id}: empty page title @ {link}')
         return []
 
-    # 1) Legal account required on the *live* page title when available.
-    if not is_legal_account_title(page_title):
+    # 1) Legal account on live H1 and/or <title> — not body spam, not stale DB title.
+    # Some shops put «اکانت قانونی» only in <title> while H1 is «اکانت بازی …».
+    legal_src = ' '.join(part for part in (live, _document_title(html)) if part) or page_title
+    if not is_legal_account_title(legal_src):
         emit(f'  - {store_id}: not legal-account @ {page_title[:80]}')
         return []
 
     # 2–4) Console + game name + franchise/version (hard rejects inside score_product).
+    # Legal already gated on H1+<title>; H1 may omit «قانونی».
     meta = score_product({'title': page_title, 'name': page_title}, game)
     if meta.get('reject_reason'):
         reason = meta['reject_reason']
@@ -206,7 +218,7 @@ def _offers_from_page(
         )
         emit(f'  - {store_id}: {kind} @ {page_title[:80]} ({reason})')
         return []
-    if not meta.get('legal') or meta['score'] < 12 or (meta.get('coverage') or 0) < 0.5:
+    if meta['score'] < 12 or (meta.get('coverage') or 0) < 0.5:
         emit(f'  - {store_id}: weak game match @ {page_title[:80]}')
         return []
 
@@ -349,7 +361,7 @@ def _collect_candidates(
             meta = score_product(p, game)
             if meta.get('reject_reason'):
                 continue
-            if not meta.get('legal'):
+            if not is_account_search_title(meta.get('title') or ''):
                 continue
             # Stricter bar reduces cross-franchise false positives
             if meta['score'] < 16 or (meta.get('coverage') or 0) < 0.65:

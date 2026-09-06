@@ -53,6 +53,12 @@ REJECT_TITLE = re.compile(
     r'گیفت\s*کارت|gift\s*card|کد\s*بازی|cd\s*key|steam\s*key|'
     r'کیس\s*بازی|game\s*case|آرت\s*بوک|art\s*book|'
     r'ساوندترک|soundtrack|\bost\b|'
+    # Upgrade / add-on DLC packs (not the base legal-account SKU)
+    r'definitive\s*edition\s*upgrade|'
+    r'\bupgrade\b.{0,32}\b(?:full\s*)?dlc\b|'
+    r'\b(?:full\s*)?dlc\b.{0,32}\bupgrade\b|'
+    r'upgrade\s*(?:pack|kit|path)|'
+    r'نسخه\s*ارتقا|آپگرید\s*(?:کامل|فول|dlc)|'
     # News / wiki pages that spam «اکانت قانونی» in the title
     r'رازها\s*و\s*حقایق|حقایق\s*کشف',
     re.I,
@@ -198,6 +204,13 @@ GAME_ALIASES: dict[str, list[str]] = {
         'فیفا 27',
         'فیفا ۲۷',
     ],
+    'ps-the-blood-of-dawnwalker': [
+        'The Blood of Dawnwalker',
+        'Blood of Dawnwalker',
+        'Dawnwalker',
+        'بلاد آف داون واکر',
+        'داون واکر',
+    ],
 }
 
 
@@ -337,6 +350,16 @@ def is_legal_account_title(title: str = '') -> bool:
     if not LEGAL_ACCOUNT.search(t):
         return False
     return True
+
+
+def is_account_search_title(title: str = '') -> bool:
+    """Search-hit gate: an account SKU, not disk/misc. Live page still needs قانونی."""
+    t = decode_html(title or '')
+    if not t or REJECT_TITLE.search(t):
+        return False
+    if is_legal_account_title(t):
+        return True
+    return bool(re.search(r'اکانت', t))
 
 
 def has_capacity_signal(title: str = '') -> bool:
@@ -805,6 +828,9 @@ def score_product(product: dict[str, Any], game) -> dict[str, Any]:
 
     if legal:
         score += 20
+    elif is_account_search_title(title):
+        # H1/card often says «اکانت بازی»; قانونی may live in <title>. Don't bury it.
+        score += 4
     else:
         score -= 40
 
