@@ -39,6 +39,19 @@ class BlogWriterPublishTests(TestCase):
         self.assertTrue(post.admin_edited)
         self.assertIn('/game/ps-astro', post.body_fa)
 
+    def test_publish_original_post_uses_persian_slug(self):
+        result = publish_original_post(
+            title_fa='قیمت اکانت قانونی جی تی ای ۶ خواب وزن',
+            body_fa='<p>خواب و وزن را با جدول قیمت جدا کن.</p>',
+            game_id='ps-astro',
+        )
+        self.assertTrue(result['ok'])
+        slug = result['post']['slug']
+        self.assertIn('جی-تی-ای', slug)
+        self.assertIn('خواب', slug)
+        self.assertNotRegex(slug, r'-[0-9a-f]{8}$')
+        self.assertTrue(BlogPost.objects.filter(slug=slug).exists())
+
     def test_publish_api_requires_staff(self):
         client = APIClient()
         res = client.post(

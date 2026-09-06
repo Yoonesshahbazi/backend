@@ -113,3 +113,6 @@ class BlogPostAdminSerializer(serializers.ModelSerializer):
             'updated_at',
         )
         read_only_fields = ('id', 'crawled_at', 'updated_at', 'site_name')
+        extra_kwargs = {
+            'slug': {'allow_unicode': True, 'max_length': 220},
+        }

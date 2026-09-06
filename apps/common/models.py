@@ -49,7 +49,7 @@ class TrustedSite(models.Model):
 class BlogPost(models.Model):
     """Localized blog post imported from a trusted site."""
 
-    slug = models.SlugField(unique=True, max_length=220)
+    slug = models.SlugField(unique=True, max_length=220, allow_unicode=True)
     trusted_site = models.ForeignKey(
         TrustedSite,
         on_delete=models.CASCADE,

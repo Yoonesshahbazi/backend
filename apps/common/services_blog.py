@@ -427,7 +427,8 @@ def format_zoomg_article(title_fa: str, body_fa: str) -> tuple[str, str, str]:
 
 
 def _unique_slug(title: str, source_url: str) -> str:
-    base = slugify(title)[:80] or 'post'
+    """Persian-first public slug + short hash so crawl news stay unique/noindex."""
+    base = slugify(title, allow_unicode=True)[:80] or 'post'
     digest = hashlib.sha1(source_url.encode('utf-8')).hexdigest()[:8]
     return f'{base}-{digest}'
 

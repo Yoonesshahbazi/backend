@@ -10,6 +10,7 @@ from apps.common.services_blog import (
     _first_image,
     _split_paragraphs,
     _strip_html,
+    _unique_slug,
     clean_title_of_source,
     looks_like_fetch_error,
     parse_feed,
@@ -201,6 +202,19 @@ class BlogTextHelperTests(SimpleTestCase):
                 '',
             )
             get.assert_not_called()
+
+    def test_unique_slug_keeps_persian_and_hash_suffix(self):
+        slug = _unique_slug(
+            'GTA 6 واقعی می‌شه؛ خواب و وزن لوسیا و جیسون',
+            'https://www.gamesradar.com/gta-6-sleep/',
+        )
+        self.assertIn('gta-6', slug)
+        self.assertIn('خواب', slug)
+        self.assertIn('وزن', slug)
+        self.assertRegex(slug, r'-[0-9a-f]{8}$')
+        latin_only = _unique_slug('GTA 6 leak', 'https://example.com/a')
+        self.assertTrue(latin_only.startswith('gta-6-leak-'))
+
 
 
 class BlogCoverRepairTests(TestCase):

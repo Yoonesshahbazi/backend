@@ -3,6 +3,7 @@ from django.urls import reverse
 
 from apps.common.models import BlogPost
 from apps.common.seo_blog_posts import (
+    GTA6_SLEEP_WEIGHT_SLUG,
     ORIGINAL_SOURCE_PREFIX,
     SEO_CAMPAIGN_SLUGS,
     SEO_GUIDE_PRIORITY_SLUGS,
@@ -192,6 +193,7 @@ class SeoBlogPostsTests(TestCase):
         self.assertIn('/blog/khabar-gta-6-netflix-pasfarda', campaign.body_fa)
         self.assertIn('/blog/khabar-gta-6-netflix-saat-iran', campaign.body_fa)
         self.assertIn('/blog/khabar-gta-6-faaliat-janebi', campaign.body_fa)
+        self.assertIn(f'/blog/{GTA6_SLEEP_WEIGHT_SLUG}', campaign.body_fa)
         self.assertNotIn('/blog/khabar-gta-6-cyberleek-lik-rakstar', campaign.body_fa)
 
     def test_gta6_gameplay_netflix_breakdown_has_systems_and_links(self):
@@ -714,3 +716,53 @@ class SeoBlogPostsTests(TestCase):
         self.assertIn('/blog/khabar-dawnwalker-boss-dadgah', infamy.body_fa)
         self.assertNotIn('/blog/post-54387ff1', bosses.body_fa)
         self.assertNotIn('/blog/blood-of-dawnwalker-b22709b3', infamy.body_fa)
+
+    def test_crawled_gta6_sleep_weight_is_adopted_and_rewritten(self):
+        old_slug = 'gta-6-7e8a7ed8'
+        crawled = BlogPost.objects.create(
+            slug=old_slug,
+            source_url=(
+                'https://www.gamesradar.com/games/grand-theft-auto/'
+                'gta-6-is-a-bit-too-real-for-me-rockstar-will-punish-you-'
+                'if-jason-and-lucia-dont-get-a-good-nights-sleep-we-track-lots-of-things/'
+            ),
+            title_fa='GTA 6 برای من کمی واقعی است - اگر جیسون و لوسیا خوب',
+            excerpt_fa='ترجمه ماشینی ناقص سلامت و خواب',
+            body_fa='<p>در این خبر کاربران می‌توانند مشاهده کنند. سوخت خودرو و وزن.</p>',
+            is_published=True,
+            related_game_id='ps-gta6',
+        )
+
+        ensure_seo_blog_posts()
+
+        self.assertFalse(BlogPost.objects.filter(slug=old_slug).exists())
+        post = BlogPost.objects.get(pk=crawled.pk)
+        self.assertEqual(post.slug, GTA6_SLEEP_WEIGHT_SLUG)
+        self.assertEqual(
+            post.source_url,
+            f'{ORIGINAL_SOURCE_PREFIX}{GTA6_SLEEP_WEIGHT_SLUG}',
+        )
+        self.assertTrue(post.is_indexable)
+        self.assertEqual(post.title_fa, 'GTA 6 واقعی می‌شه؛ خواب و وزن لوسیا و جیسون')
+        self.assertGreaterEqual(len(post.title_fa), 40)
+        self.assertLessEqual(len(post.title_fa), 60)
+        self.assertIn('blog-story-punch', post.body_fa)
+        self.assertIn('Rob Nelson', post.body_fa)
+        self.assertIn('Lucia', post.body_fa)
+        self.assertIn('Jason', post.body_fa)
+        self.assertIn('TGG', post.body_fa)
+        self.assertIn('gamesradar.com', post.body_fa)
+        self.assertIn('/landing/gta6', post.body_fa)
+        self.assertIn('/game/ps-gta6', post.body_fa)
+        self.assertIn('blog-faq', post.body_fa)
+        self.assertIn('می‌شه', post.body_fa)
+        self.assertIn('اگه', post.body_fa)
+        self.assertNotIn('میلیون تومان', post.body_fa)
+        self.assertNotIn('خاطرنشان', post.body_fa)
+        self.assertNotIn('طبق گزارش', post.body_fa)
+        res = self.client.get(
+            reverse('blog-detail', kwargs={'slug': GTA6_SLEEP_WEIGHT_SLUG})
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()['slug'], GTA6_SLEEP_WEIGHT_SLUG)
+        self.assertEqual(BlogPost.objects.filter(slug=GTA6_SLEEP_WEIGHT_SLUG).count(), 1)

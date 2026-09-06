@@ -15,7 +15,7 @@ urlpatterns = [
     path('blog/', BlogPostListView.as_view(), name='blog-list'),
     path('blog/home/', BlogHomeTeaserView.as_view(), name='blog-home'),
     path('blog/calendar/', HotGameCalendarView.as_view(), name='blog-calendar'),
-    path('blog/<slug:slug>/', BlogPostDetailView.as_view(), name='blog-detail'),
+    path('blog/<str:slug>/', BlogPostDetailView.as_view(), name='blog-detail'),
     path('analytics/collect/', AnalyticsCollectView.as_view(), name='analytics-collect'),
     path('health/', HealthView.as_view(), name='health'),
 ]

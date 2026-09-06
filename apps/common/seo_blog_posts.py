@@ -8,6 +8,9 @@ from apps.common.models import BlogPost
 
 ORIGINAL_SOURCE_PREFIX = 'https://coremega.ir/original/'
 
+# Coremega-personalized Persian slug (not a shop product URL).
+GTA6_SLEEP_WEIGHT_SLUG = 'خبر-gta-6-جی-تی-ای-6-خواب-وزن'
+
 # Merged into gheymat-account-gta-6; keep URL redirects on the front, unpublish here.
 SEO_UNPUBLISH_SLUGS: tuple[str, ...] = (
     'kharid-account-gta-6',
@@ -24,6 +27,7 @@ SEO_SLUG_RENAMES: tuple[tuple[str, str], ...] = (
     ('gta-6-d327e1b8', 'khabar-gta-6-taaviz-lucia-jason'),
     ('gta-6-8ad08b98', 'khabar-gta-6-netflix-saat-iran'),
     ('gta-6-eb6d75c5', 'khabar-gta-6-faaliat-janebi'),
+    ('gta-6-7e8a7ed8', GTA6_SLEEP_WEIGHT_SLUG),
     ('blood-of-dawnwalker-b22709b3', 'khabar-dawnwalker-boss-dadgah'),
     ('post-54387ff1', 'khabar-dawnwalker-infamy-ahkam'),
 )
@@ -224,7 +228,7 @@ SEO_PILLAR_POSTS: list[dict] = [
 
 <h2>تا انتشار چه خبرهایی رو دنبال کنیم؟</h2>
 <p>نگاه تمدیدشده رسمی ۲۷ اوت روی نت‌فلیکس پخش شد. <a href="/blog/khabar-gta-6-gameplay-netflix">نقد و بررسی جی‌تی‌ای ۶</a> و <a href="/blog/khabar-gta-6-faaliat-janebi">فعالیت‌های جانبی همان فوتیج</a> را بخوان. ساعت پخش: <a href="/blog/khabar-gta-6-netflix-pasfarda">خبر نت‌فلیکس</a> و <a href="/blog/khabar-gta-6-netflix-saat-iran">ساعت ایران برای یوتیوب</a>. هاب خرید: <a href="/landing/gta6">لندینگ جی‌تی‌ای ۶</a>.</p>
-<p>لیک سایبرلیک این رویداد را کنسل نکرد و تاریخ ۱۹ نوامبر سر جایش است. گزارش کامل لیک: <a href="/blog/khabar-gta-6-cyberleek-lik-rockstar">سایبرلیک و تعقیب راکستار</a>. خبر همه‌گیر دیگر: <a href="/blog/khabar-gta-6-merkhasi-artesh-amerika">مرخصی جی‌تی‌ای ۶ برای سربازان ارتش آمریکا</a>. این مطلب با خبر رسمی به‌روز می‌شه؛ نه با هر شایعه. نزدیک عرضه دوباره <a href="/game/ps-gta6">جدول قیمت</a> رو چک کن.</p>
+<p>لیک سایبرلیک این رویداد را کنسل نکرد و تاریخ ۱۹ نوامبر سر جایش است. گزارش کامل لیک: <a href="/blog/khabar-gta-6-cyberleek-lik-rockstar">سایبرلیک و تعقیب راکستار</a>. خبر همه‌گیر دیگر: <a href="/blog/khabar-gta-6-merkhasi-artesh-amerika">مرخصی جی‌تی‌ای ۶ برای سربازان ارتش آمریکا</a>. خواب و وزن لوسیا و جیسون: <a href="/blog/خبر-gta-6-جی-تی-ای-6-خواب-وزن">اپ سلامت داخل بازی</a>. این مطلب با خبر رسمی به‌روز می‌شه؛ نه با هر شایعه. نزدیک عرضه دوباره <a href="/game/ps-gta6">جدول قیمت</a> رو چک کن.</p>
 
 <h2>خلاصهٔ ماجرا</h2>
 <p>GTA 6 در <strong>۱۹ نوامبر ۲۰۲۶</strong> برای PS5 و Xbox Series X|S می‌آد. برای خرید عجله نکن؛ اول ادیشن و ظرفیت مناسب خودت رو انتخاب کن، بعد <a href="/game/ps-gta6">قیمت فروشگاه‌ها رو کنار هم ببین</a>.</p>
@@ -1095,7 +1099,7 @@ SEO_PILLAR_POSTS: list[dict] = [
 
 <h2>باشگاه</h2>
 {_side_shot('gym', 'Lucia در حال وزنه زدن در باشگاه GTA 6', 'Lucia وزنه می‌زنه؛ تو فوتیج پرامپت دکمه هم دیده شد.')}
-<p>یکی از حرف‌های راکستار اینه که غذا روی ظاهر Jason و Lucia اثر می‌ذاره. پس باشگاه بی‌دلیل نیست. Extended Look Lucia را وزنه می‌زنه نشون داد و پرامپت دکمه هم بود. بقیه دستگاه‌ها هنوز دیده نشده.</p>
+<p>یکی از حرف‌های راکستار اینه که غذا روی ظاهر Jason و Lucia اثر می‌ذاره. پس باشگاه بی‌دلیل نیست. Extended Look Lucia را وزنه می‌زنه نشون داد و پرامپت دکمه هم بود. جزئیات خواب، وزن و اپ سلامت تو <a href="/blog/خبر-gta-6-جی-تی-ای-6-خواب-وزن">خبر خواب و وزن GTA 6</a> است. بقیه دستگاه‌ها هنوز دیده نشده.</p>
 
 <h2>هدست VR</h2>
 {_side_shot('vr', 'شخصیتی پشت پنجره با هدست واقعیت مجازی در GTA 6', 'هدست VR پشت پنجره دیده شد. کاربردش هنوز معلوم نیست.')}
@@ -1145,6 +1149,7 @@ SEO_PILLAR_POSTS: list[dict] = [
 <ul>
 <li><a href="/landing/gta6">خوشه اصلی جی‌تی‌ای ۶ — انتشار، ادیشن، قیمت</a></li>
 <li><a href="/blog/khabar-gta-6-gameplay-netflix">نقد و بررسی جی‌تی‌ای ۶</a></li>
+<li><a href="/blog/خبر-gta-6-جی-تی-ای-6-خواب-وزن">خواب و وزن لوسیا و جیسون</a></li>
 <li><a href="/blog/gheymat-account-gta-6">مقاله کمپین — تاریخ تا قیمت</a></li>
 <li><a href="/blog/khabar-gta-6-netflix-pasfarda">ساعت پخش نت‌فلیکس</a></li>
 <li><a href="/game/ps-gta6">مقایسه قیمت اکانت قانونی GTA 6</a></li>
@@ -1175,6 +1180,78 @@ SEO_PILLAR_POSTS: list[dict] = [
     (
         'برای خرید اکانت قانونی چه کنم؟',
         'از راهنمای جی‌تی‌ای ۶ شروع کن، ظرفیت و ادیشن را بخوان، بعد در صفحه مقایسه قیمت فروشگاه‌ها را ببین. کورمگا فروشنده نیست.',
+    ),
+])}
+""".strip(),
+    },
+    {
+        'slug': GTA6_SLEEP_WEIGHT_SLUG,
+        'title': 'GTA 6 health app tracks Jason and Lucia sleep and weight',
+        'title_fa': 'GTA 6 واقعی می‌شه؛ خواب و وزن لوسیا و جیسون',
+        'excerpt_fa': (
+            'گیمزرادار از حرف Rob Nelson به TGG نوشته: اپ سلامت داخل GTA 6 '
+            'خواب لوسیا و جیسون را می‌سنجه و روی ریکاوری اثر می‌ذاره. وزن و عضله هم مثل San Andreas می‌مونه — نه عدد تومان.'
+        ),
+        'cover_image': '/media/blog/cover-8dea976ab4-158b32c384.webp',
+        'game_ids': ['ps-gta6'],
+        'body_fa': f"""
+<section class="blog-story" aria-label="خواب و وزن لوسیا و جیسون در GTA 6">
+<p class="blog-story-kicker">خبر · GTA 6 · سلامت · سپتامبر ۲۰۲۶</p>
+<p class="blog-lead">اگه عادت داری بگی «یه دست دیگه» تا ساعت سه صبح، <strong>GTA 6</strong> ممکنه کمی زیادی واقعی بشه. <a href="https://www.gamesradar.com/games/grand-theft-auto/gta-6-is-a-bit-too-real-for-me-rockstar-will-punish-you-if-jason-and-lucia-dont-get-a-good-nights-sleep-we-track-lots-of-things/" rel="noopener noreferrer" target="_blank">گیمزرادار</a> از حرف <strong>Rob Nelson</strong> — مسئول توسعه Rockstar North — به کانال <strong>TGG</strong> نوشته: تو بازی یه اپ سلامت هست که خواب <strong>Lucia</strong> و <strong>Jason</strong> را می‌سنجه.</p>
+
+<p class="blog-story-punch"><strong>این از مصاحبه است، نه از کلیپ لیک. لینک فایل لیک این‌جا نمی‌ذاریم. عدد تومان هم نمی‌سازیم.</strong></p>
+
+<h2>اپ سلامت چی کار می‌کنه؟</h2>
+<p>Nelson گفته اپ می‌گه خسته‌ای یا خوابت کامل بوده. همان حالت روی ریکاوری بعضی ویژگی‌ها اثر می‌ذاره. جمله‌اش اینه: کلی چیز را ردگیری می‌کنیم.</p>
+<p>گیمزرادار نوشته تنبیه بی‌خوابی داخل بازی، قبل از تنبیه بی‌خوابی خودت برای GTA، یعنی هنر از زندگی کپی می‌کنه. این شوخی نویسنده است، نه جمله راکستار.</p>
+
+<p class="blog-story-punch"><strong>چی قطعیه: اپ سلامت، وضعیت استراحت، و اثر روی ریکاوری از زبان Nelson به روایت گیمزرادار آمده. چی شایعه است: درصد دقیق، دکمه، یا اینکه بی‌خوابی مأموریت را قفل می‌کنه.</strong></p>
+
+<h2>وزن و عضله؛ آشنا، ولی جلوتر</h2>
+<p><strong>GTA San Andreas</strong> وزن CJ را با فست‌فود و باشگاه عوض می‌کرد. <strong>Red Dead Redemption 2</strong> هم وزن Arthur را داشت؛ ریش و کثیفی هم اگر رسیدگی نمی‌کردی می‌اومد.</p>
+<p>گیمزرادار می‌گه GTA 6 چند پله جلوتر رفته. اگه زیاد بخوری، Lucia و Jason کمی چاق می‌شن؛ تو بعضی اسکرین‌شات هم دیده می‌شه. خود منبع نوشته باید خیلی زیاد بخوری تا معلوم بشه.</p>
+<p>برعکسش هم هست: عضله اگر نگهش نداری می‌ره. باشگاه تو نگاه تمدیدشده بی‌دلیل نبود؛ همان فریم‌ها تو <a href="/blog/khabar-gta-6-faaliat-janebi">فعالیت‌های جانبی GTA 6</a> است.</p>
+
+<h2>چی راکستار قطع کرد؟</h2>
+<p>خرید مواد و پر کردن یخچال خانه Jason و Lucia را تیم آزمایش کرده و برداشته؛ می‌گفتن مکانیک شلوغ می‌شه. گیمزرادار این را جدا نوشته. پس شبیه‌سازی زندگی کامل سوپرمارکت نیست.</p>
+<p>همان مطلب گیمزرادار چند سیستم دیگر را هم کنار خواب آورده: بنزین زدن ماشین، تغییر قیافه بعد از شب‌بیداری جرمی، و اسکرول تو فید اجتماعی داخل بازی. اینا گزارش گیمزرادار است از حرف‌های راکستار؛ جزئیات دکمه را ما حدس نمی‌زنیم.</p>
+
+<blockquote class="blog-story-pull">
+<p>تاریخ عرضه همان <strong>۱۹ نوامبر ۲۰۲۶</strong> روی PS5 و Xbox Series X|S است. PC همزمان نمی‌آید. کورمگا فروشنده نیست.</p>
+</blockquote>
+
+<h2>این یعنی برای خرید چی؟</h2>
+<p>هیچ‌کدام از این سیستم‌ها ادیشن یا ظرفیت را عوض نمی‌کنه. مسیر همان است: ادیشن درست، ظرفیت درست، بعد جدول همان روز.</p>
+<ul>
+<li><a href="/landing/gta6">لندینگ جی‌تی‌ای ۶ — تاریخ، ادیشن، لوسیا</a></li>
+<li><a href="/blog/khabar-gta-6-faaliat-janebi">فعالیت‌های جانبی از نگاه تمدیدشده</a></li>
+<li><a href="/blog/khabar-gta-6-taaviz-lucia-jason">تعویض Lucia و Jason</a></li>
+<li><a href="/blog/gheymat-account-gta-6">مقاله کمپین — از تاریخ تا قیمت</a></li>
+<li><a href="/game/ps-gta6">جدول مقایسه قیمت اکانت قانونی GTA 6</a></li>
+</ul>
+{_cta('ps-gta6', 'مقایسه قیمت اکانت GTA 6')}
+</section>
+
+{_faq_html([
+    (
+        'این خبر رسمی است یا لیک؟',
+        'گزارش گیمزرادار از مصاحبه Rob Nelson با TGG است، نه کلیپ لیک. لینک فایل لیک نمی‌گذاریم.',
+    ),
+    (
+        'بی‌خوابی تو GTA 6 تنبیه دارد؟',
+        'Nelson گفته اپ سلامت می‌گوید خسته‌ای یا نه و روی ریکاوری بعضی ویژگی‌ها اثر می‌گذارد. درصد و قفل مأموریت اعلام نشده.',
+    ),
+    (
+        'وزن مثل San Andreas است؟',
+        'ایده آشناست. گیمزرادار نوشته زیاد خوردن Lucia و Jason را چاق می‌کند و عضله اگر نگهداری نشود می‌رود. باید خیلی زیاد بخوری تا دیده شود.',
+    ),
+    (
+        'باید یخچال خانه را پر کنم؟',
+        'نه. راکستار سیستم خرید مواد و پر کردن یخچال را آزمایش کرد و برداشت چون مکانیک شلوغ می‌شد.',
+    ),
+    (
+        'قیمت اکانت قانونی GTA 6 چقدر است؟',
+        'عدد تومان ثابت اینجا نمی‌نویسیم. ادیشن و ظرفیت را مشخص کن، بعد همان روز از جدول مقایسه قیمت ببین.',
     ),
 ])}
 """.strip(),

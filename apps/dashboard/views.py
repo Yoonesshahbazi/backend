@@ -1765,6 +1765,7 @@ class BlogPostAdminViewSet(viewsets.ModelViewSet):
     pagination_class = AdminPagination
     queryset = BlogPost.objects.select_related('trusted_site').all()
     lookup_field = 'slug'
+    lookup_value_regex = r'[^/]+'
     http_method_names = ['get', 'post', 'patch', 'put', 'delete', 'head', 'options']
 
     def get_queryset(self):

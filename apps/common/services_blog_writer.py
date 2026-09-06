@@ -183,7 +183,7 @@ def _unique_original_slug(base: str) -> str:
 
     from apps.common.models import BlogPost
 
-    root = slugify(base)[:70] or 'coremega-post'
+    root = slugify(base, allow_unicode=True)[:70] or 'coremega-post'
     candidate = root
     n = 2
     while BlogPost.objects.filter(slug=candidate).exists():
