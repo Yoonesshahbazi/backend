@@ -10,6 +10,8 @@ ORIGINAL_SOURCE_PREFIX = 'https://coremega.ir/original/'
 
 # Coremega-personalized Persian slug (not a shop product URL).
 GTA6_SLEEP_WEIGHT_SLUG = 'خبر-gta-6-جی-تی-ای-6-خواب-وزن'
+GTA6_WEAPONS_NPC_SLUG = 'خبر-gta-6-اسلحه-npc'
+FC27_EARLY_ACCESS_SLUG = 'خبر-fc-27-ارلی-اکسس-امتیاز'
 DUNE_SOLO_SLUG = 'خبر-dune-awakening-تک-نفره'
 
 # Merged into gheymat-account-gta-6; keep URL redirects on the front, unpublish here.
@@ -230,7 +232,7 @@ SEO_PILLAR_POSTS: list[dict] = [
 
 <h2>تا انتشار چه خبرهایی رو دنبال کنیم؟</h2>
 <p>نگاه تمدیدشده رسمی ۲۷ اوت روی نت‌فلیکس پخش شد. <a href="/blog/khabar-gta-6-gameplay-netflix">نقد و بررسی جی‌تی‌ای ۶</a> و <a href="/blog/khabar-gta-6-faaliat-janebi">فعالیت‌های جانبی همان فوتیج</a> را بخوان. ساعت پخش: <a href="/blog/khabar-gta-6-netflix-pasfarda">خبر نت‌فلیکس</a> و <a href="/blog/khabar-gta-6-netflix-saat-iran">ساعت ایران برای یوتیوب</a>. هاب خرید: <a href="/landing/gta6">لندینگ جی‌تی‌ای ۶</a>.</p>
-<p>لیک سایبرلیک این رویداد را کنسل نکرد و تاریخ ۱۹ نوامبر سر جایش است. گزارش کامل لیک: <a href="/blog/khabar-gta-6-cyberleek-lik-rockstar">سایبرلیک و تعقیب راکستار</a>. خبر همه‌گیر دیگر: <a href="/blog/khabar-gta-6-merkhasi-artesh-amerika">مرخصی جی‌تی‌ای ۶ برای سربازان ارتش آمریکا</a>. خواب و وزن لوسیا و جیسون: <a href="/blog/خبر-gta-6-جی-تی-ای-6-خواب-وزن">اپ سلامت داخل بازی</a>. این مطلب با خبر رسمی به‌روز می‌شه؛ نه با هر شایعه. نزدیک عرضه دوباره <a href="/game/ps-gta6">جدول قیمت</a> رو چک کن.</p>
+<p>لیک سایبرلیک این رویداد را کنسل نکرد و تاریخ ۱۹ نوامبر سر جایش است. گزارش کامل لیک: <a href="/blog/khabar-gta-6-cyberleek-lik-rockstar">سایبرلیک و تعقیب راکستار</a>. خبر همه‌گیر دیگر: <a href="/blog/khabar-gta-6-merkhasi-artesh-amerika">مرخصی جی‌تی‌ای ۶ برای سربازان ارتش آمریکا</a>. خواب و وزن لوسیا و جیسون: <a href="/blog/خبر-gta-6-جی-تی-ای-6-خواب-وزن">اپ سلامت داخل بازی</a>. اسلحه و واکنش مردم: <a href="/blog/خبر-gta-6-اسلحه-npc">شاتگان از هوا درنمیاد</a>. این مطلب با خبر رسمی به‌روز می‌شه؛ نه با هر شایعه. نزدیک عرضه دوباره <a href="/game/ps-gta6">جدول قیمت</a> رو چک کن.</p>
 
 <h2>خلاصهٔ ماجرا</h2>
 <p>GTA 6 در <strong>۱۹ نوامبر ۲۰۲۶</strong> برای PS5 و Xbox Series X|S می‌آد. برای خرید عجله نکن؛ اول ادیشن و ظرفیت مناسب خودت رو انتخاب کن، بعد <a href="/game/ps-gta6">قیمت فروشگاه‌ها رو کنار هم ببین</a>.</p>
@@ -1228,6 +1230,7 @@ SEO_PILLAR_POSTS: list[dict] = [
 <li><a href="/landing/gta6">لندینگ جی‌تی‌ای ۶ — تاریخ، ادیشن، لوسیا</a></li>
 <li><a href="/blog/khabar-gta-6-faaliat-janebi">فعالیت‌های جانبی از نگاه تمدیدشده</a></li>
 <li><a href="/blog/khabar-gta-6-taaviz-lucia-jason">تعویض Lucia و Jason</a></li>
+<li><a href="/blog/{GTA6_WEAPONS_NPC_SLUG}">اسلحه و واکنش مردم شهر</a></li>
 <li><a href="/blog/gheymat-account-gta-6">مقاله کمپین — از تاریخ تا قیمت</a></li>
 <li><a href="/game/ps-gta6">جدول مقایسه قیمت اکانت قانونی GTA 6</a></li>
 </ul>
@@ -1250,6 +1253,91 @@ SEO_PILLAR_POSTS: list[dict] = [
     (
         'باید یخچال خانه را پر کنم؟',
         'نه. راکستار سیستم خرید مواد و پر کردن یخچال را آزمایش کرد و برداشت چون مکانیک شلوغ می‌شد.',
+    ),
+    (
+        'قیمت اکانت قانونی GTA 6 چقدر است؟',
+        'عدد تومان ثابت اینجا نمی‌نویسیم. ادیشن و ظرفیت را مشخص کن، بعد همان روز از جدول مقایسه قیمت ببین.',
+    ),
+])}
+""".strip(),
+    },
+    {
+        'slug': GTA6_WEAPONS_NPC_SLUG,
+        'title': 'GTA 6 visible guns make NPCs react, not GTA 5 magic inventory',
+        'title_fa': 'GTA 6 شاتگان از هوا درنمیاد؛ مردم فاصله می‌گیرن',
+        'excerpt_fa': (
+            'گیمزرادار از حرف Rob Nelson به TGG نوشته: تو GTA 6 دو کلت مخفی '
+            'همراهته؛ سلاح بلند روی کمر یا تو دست دیده می‌شه و مردم واکنش می‌دن. عدد تومان نمی‌سازیم.'
+        ),
+        'cover_image': '/blog-media/gta6-weapons-npc-cover.webp',
+        'game_ids': ['ps-gta6'],
+        'body_fa': f"""
+<section class="blog-story" aria-label="اسلحه و واکنش مردم در GTA 6">
+<p class="blog-story-kicker">خبر · GTA 6 · اسلحه · سپتامبر ۲۰۲۶</p>
+<p class="blog-lead">تو <strong>GTA 5</strong> می‌شد جلوی جمعیت شاتگان بکشی و انگار هیچی نشده. تو <strong>GTA 6</strong> این قصه تمومه. <a href="https://www.gamesradar.com/games/grand-theft-auto/rockstar-boss-says-gta-6-doesnt-just-let-you-easily-walk-around-with-guns-because-gta-5s-approach-doesnt-work-at-this-resolution/" rel="noopener noreferrer" target="_blank">گیمزرادار</a> از حرف <strong>Rob Nelson</strong> — مسئول توسعه Rockstar North — به کانال <strong>TGG</strong> نوشته: آدم‌های شهر اسلحهٔ دیده را می‌بینن و واکنش می‌دن.</p>
+
+<p class="blog-story-punch"><strong>این از مصاحبه است، نه از کلیپ لیک. لینک فایل لیک این‌جا نمی‌ذاریم. عدد تومان هم نمی‌سازیم.</strong></p>
+
+{_story_frame(
+    src='/blog-media/gta6-weapons-npc-cover.webp',
+    alt='خیابان شبانه با نئون؛ از پشت کسی با سلاح بلند روی کمر بین عابرها راه می‌رود',
+    caption='اسلحه دیگر تو جیب نامرئی نیست. این تصویر توضیحی است، اسکرین رسمی Rockstar نیست.',
+)}
+
+<h2>چقدر اسلحه همراهته؟</h2>
+<p>Nelson گفته همیشه دو کلت مخفی همراهته. دو سلاح بلند هم می‌تونی برداری؛ ولی هر دو روی کمر جا نمی‌شه. یکی می‌ره پشت، دومی باید تو دست باشد.</p>
+<p>گیمزرادار همین را از مصاحبه با TGG آورده. جملهٔ انگلیسی را اینجا کپی نمی‌کنیم؛ معنی‌اش همین است.</p>
+
+{_story_frame(
+    src='/blog-media/gta6-weapons-carry.webp',
+    alt='دو پنل: دو کلت مخفی در برابر یک سلاح بلند روی کمر و یکی در دست',
+    caption='چپ: دو کلت مخفی. راست: یک سلاح بلند روی کمر، دومی تو دست. از حرف Nelson به روایت گیمزرادار.',
+)}
+
+<p class="blog-story-punch"><strong>چی قطعیه: دو کلت مخفی، دو سلاح بلند که هر دو روی کمر نمی‌روند، و اینکه سلاح بلند دیده می‌شود. چی شایعه است: دکمه، ظرفیت خشاب، یا اینکه پلیس از جیب زنگ می‌زند.</strong></p>
+
+<h2>مردم کی فاصله می‌گیرن؟</h2>
+<p>اگه سلاح بلند فقط روی کمر باشد، Nelson گفته معمولاً اوکی است. اگه همان سلاح را تو دست بگیری، مردم خوششان نمی‌آید و فاصله می‌گیرند.</p>
+<p>گیمزرادار نوشته رفتار آدم‌های شهر تو GTA 6 باید باورپذیرتر از GTA 5 باشد. تو پنج، شاتگان از هوا درمی‌اومد و کسی محل نمی‌گذاشت. Nelson گفته اینجا کار نمی‌کند.</p>
+
+{_story_frame(
+    src='/blog-media/gta6-weapons-npc-react.webp',
+    alt='دو پنل: سلاح روی کمر و عابرهای آرام در برابر سلاح در دست و مردمی که فاصله می‌گیرند',
+    caption='روی کمر: مردم رد می‌شن. تو دست: فاصله می‌گیرن. فکت مصاحبه است؛ زنگ اضطراری را از این صفحه درنمی‌آریم.',
+)}
+
+<h2>این همان موج خواب و وزن است</h2>
+<p>همان مصاحبهٔ Nelson با TGG است که <a href="/blog/{GTA6_SLEEP_WEIGHT_SLUG}">خواب و وزن Lucia و Jason</a> را ازش نوشتیم. زاویه این‌بار اسلحه و نگاه مردم است، نه اپ سلامت.</p>
+<p>از پیش‌نمایش کریتورها جزئیات اضافه نمی‌سازیم. این مطلب فقط همان نقل گیمزرادار است.</p>
+
+<blockquote class="blog-story-pull">
+<p>تاریخ عرضه همان <strong>۱۹ نوامبر ۲۰۲۶</strong> روی PS5 و Xbox Series X|S است. PC همزمان نمی‌آید. کورمگا فروشنده نیست.</p>
+</blockquote>
+
+<h2>این یعنی برای خرید چی؟</h2>
+<p>این سیستم ادیشن یا ظرفیت را عوض نمی‌کنه. مسیر همان است: ادیشن درست، ظرفیت درست، بعد جدول همان روز.</p>
+<ul>
+<li><a href="/landing/gta6">لندینگ جی‌تی‌ای ۶ — تاریخ، ادیشن، لوسیا</a></li>
+<li><a href="/blog/{GTA6_SLEEP_WEIGHT_SLUG}">خواب و وزن لوسیا و جیسون</a></li>
+<li><a href="/blog/khabar-gta-6-faaliat-janebi">فعالیت‌های جانبی از نگاه تمدیدشده</a></li>
+<li><a href="/blog/gheymat-account-gta-6">مقاله کمپین — از تاریخ تا قیمت</a></li>
+<li><a href="/game/ps-gta6">جدول مقایسه قیمت اکانت قانونی GTA 6</a></li>
+</ul>
+{_cta('ps-gta6', 'مقایسه قیمت اکانت GTA 6')}
+</section>
+
+{_faq_html([
+    (
+        'این خبر رسمی است یا لیک؟',
+        'گزارش گیمزرادار از مصاحبه Rob Nelson با TGG است، نه کلیپ لیک. لینک فایل لیک نمی‌گذاریم.',
+    ),
+    (
+        'تو GTA 6 چند تا اسلحه همراه داری؟',
+        'Nelson گفته دو کلت مخفی همیشه همراه است. دو سلاح بلند هم می‌شود برداشت؛ یکی روی کمر، دومی باید در دست باشد.',
+    ),
+    (
+        'اگه سلاح را روی کمر بگذارم مردم فرار می‌کنند؟',
+        'به روایت گیمزرادار اگر سلاح بلند روی کمر باشد معمولاً مشکلی نیست. در دست گرفتن همان سلاح مردم را وادار به فاصله گرفتن می‌کند.',
     ),
     (
         'قیمت اکانت قانونی GTA 6 چقدر است؟',
@@ -1318,6 +1406,87 @@ SEO_PILLAR_POSTS: list[dict] = [
 """.strip(),
     },
     {
+        'slug': FC27_EARLY_ACCESS_SLUG,
+        'title': 'FC 27 early access 18 September and ratings vote until 10 September',
+        'title_fa': 'فیفا ۲۷ ارلی‌اکسس ۱۸ سپتامبر؛ رای امتیاز تا ۱۰',
+        'excerpt_fa': (
+            'EA تاریخ زده: ارلی‌اکسس Ultimate از ۱۸ سپتامبر، لانچ ۲۵ سپتامبر. '
+            'رای Destined for Glory تا ۱۰ سپتامبر باز است. تاریخ وب‌اپ را حدس نمی‌زنیم.'
+        ),
+        'cover_image': '/blog-media/fc27-early-access-cover.webp',
+        'game_ids': ['ps-ea-fc-27'],
+        'body_fa': f"""
+<section class="blog-story" aria-label="ارلی‌اکسس و امتیاز فیفا ۲۷">
+<p class="blog-story-kicker">خبر · فیفا ۲۷ · FC 27 · سپتامبر ۲۰۲۶</p>
+<p class="blog-lead">اگه <strong>فیفا ۲۷</strong> را برای Ultimate Team می‌خوای، تقویم همین دو هفته است. <a href="https://www.ea.com/games/ea-sports-fc/fc-27/news/fc-27-editions-and-release-dates" rel="noopener noreferrer" target="_blank">صفحهٔ ادیشن EA</a> نوشته ارلی‌اکسس <strong>Ultimate</strong> و <strong>Ultimate Plus</strong> از <strong>۱۸ سپتامبر</strong> شروع می‌شود. لانچ جهانی <strong>۲۵ سپتامبر ۲۰۲۶</strong> است.</p>
+
+<p class="blog-story-punch"><strong>این تاریخ رسمی EA است، نه لیک. عدد تومان نمی‌سازیم. تاریخ وب‌اپ را هم از این صفحه درنمی‌آریم.</strong></p>
+
+{_story_frame(
+    src='/blog-media/fc27-early-access-cover.webp',
+    alt='ورزشگاه شب؛ توپ روی نقطهٔ وسط زمین زیر نورافکن',
+    caption='تصویر توضیحی است، کاور رسمی EA نیست.',
+)}
+
+<h2>این هفته چی می‌رسه؟</h2>
+<p><a href="https://www.ea.com/games/ea-sports-fc/fc-27/news/pitch-notes-fc27-ratings-deep-dive" rel="noopener noreferrer" target="_blank">Pitch Notes امتیاز</a> نوشته رای کمپین <strong>Destined for Glory</strong> از ۲۱ اوت تا <strong>۱۰ سپتامبر ساعت ۸ صبح به وقت پسیفیک</strong> باز است. خود کمپین از ۲۵ سپتامبر تا ۹ اکتبر روی Ultimate Team می‌آید.</p>
+<p>آپدیت نهایی دیتابیس امتیاز با PlayStyles را EA برای «سپتامبر» گفته؛ روز دقیق را از این مطلب نمی‌سازیم.</p>
+
+{_story_frame(
+    src='/blog-media/fc27-calendar.webp',
+    alt='سه قدم تقویم: پایان رای ۱۰ سپتامبر، ارلی‌اکسس ۱۸ سپتامبر، لانچ ۲۵ سپتامبر',
+    caption='۱۰ سپتامبر پایان رای. ۱۸ سپتامبر ارلی‌اکسس. ۲۵ سپتامبر لانچ. منبع: EA.',
+)}
+
+<p class="blog-story-punch"><strong>چی قطعیه: ۱۸ سپتامبر ارلی‌اکسس Ultimate و Ultimate Plus، ۲۵ سپتامبر لانچ، پایان رای ۱۰ سپتامبر. چی شایعه است: ساعت ورود وب‌اپ، یا اینکه استاندارد هم ارلی‌اکسس دارد.</strong></p>
+
+<h2>استاندارد ارلی‌اکسس ندارد</h2>
+<p>EA سه ادیشن گذاشته: استاندارد، Ultimate، Ultimate Plus. ارلی‌اکسس تا هفت روز فقط روی دو تای آخر است. استاندارد از ۲۵ سپتامبر بازی می‌شود.</p>
+<p>از ۱۸ سپتامبر، اعضای <strong>EA Play</strong> تریال ۱۰ ساعته دارند. این را EA در خبر معرفی نوشته. Pro جداست؛ جزئیات اشتراک را از خود EA بخوان، اینجا پلن نمی‌سازیم.</p>
+
+{_story_frame(
+    src='/blog-media/fc27-editions-early.webp',
+    alt='سه کارت ادیشن: استاندارد بدون ارلی‌اکسس، Ultimate و Ultimate Plus از ۱۸ سپتامبر',
+    caption='استاندارد ارلی‌اکسس ندارد. Ultimate و Ultimate Plus از ۱۸ سپتامبر. از صفحهٔ ادیشن EA.',
+)}
+
+<h2>برای خرید اکانت یعنی چی؟</h2>
+<p>اگه ارلی‌اکسس می‌خوای، اسم ادیشن آفر باید Ultimate یا Ultimate Plus باشد. «فیفا ۲۷» خالی کافی نیست. از ۱۸ سپتامبر می‌شه زد تو بازی — فقط با همین دو ادیشن. ظرفیت Ultimate Team معمولاً ۲ یا ۳ است؛ ظرفیت ۱ فقط آفلاین است.</p>
+<p>پنجرهٔ Ultimate Plus تا ۳۱ اوت بود. الان آن پنجره گذشته؛ موجودی فروشگاه را همان روز در جدول ببین.</p>
+<ul>
+<li><a href="/game/ps-ea-fc-27">جدول قیمت اکانت قانونی فیفا ۲۷</a></li>
+<li><a href="/guides/fc-27">راهنمای فیفا ۲۷ — ظرفیت و ادیشن</a></li>
+<li><a href="/blog/gheymat-account-fc-27">راهنمای خرید اکانت FC 27</a></li>
+<li><a href="/guides/ps-account-capacities">ظرفیت ۱، ۲ و ۳</a></li>
+</ul>
+{_cta('ps-ea-fc-27', 'مقایسه قیمت اکانت FC 27')}
+</section>
+
+{_faq_html([
+    (
+        'ارلی‌اکسس فیفا ۲۷ کی است؟',
+        'به گفته EA از ۱۸ سپتامبر برای Ultimate و Ultimate Plus، تا هفت روز. لانچ همه ادیشن‌ها ۲۵ سپتامبر است.',
+    ),
+    (
+        'استاندارد هم زودتر باز می‌شود؟',
+        'نه. صفحهٔ ادیشن EA ارلی‌اکسس را برای Ultimate و Ultimate Plus نوشته. استاندارد از لانچ جهانی است.',
+    ),
+    (
+        'رای امتیاز تا کی است؟',
+        'Pitch Notes نوشته رای Destined for Glory تا ۱۰ سپتامبر ساعت ۸ صبح به وقت پسیفیک باز است. خود کمپین از ۲۵ سپتامبر تا ۹ اکتبر است.',
+    ),
+    (
+        'وب‌اپ کی می‌آید؟',
+        'EA تاریخ وب‌اپ را در این صفحات نزده. حدس ۱۶ یا ۱۷ سپتامبر را مبنای خرید نگذار.',
+    ),
+    (
+        'قیمت اکانت قانونی فیفا ۲۷ چقدر است؟',
+        'عدد تومان ثابت اینجا نمی‌نویسیم. ادیشن و ظرفیت را مشخص کن، بعد همان روز از جدول مقایسه قیمت ببین. کورمگا فروشنده نیست.',
+    ),
+])}
+""".strip(),
+    },
+    {
         'slug': 'gheymat-account-fc-27',
         'title': 'EA Sports FC 27 legal account price guide',
         'title_fa': 'فیفا ۲۷ (FC 27) — قیمت اکانت قانونی، ظرفیت و ادیشن',
@@ -1332,7 +1501,7 @@ SEO_PILLAR_POSTS: list[dict] = [
 
 <h2>الان کجای تقویمیم؟</h2>
 <p>عرضه جهانی <strong>۲۵ سپتامبر ۲۰۲۶</strong> است. Ultimate و Ultimate Plus از <strong>۱۸ سپتامبر</strong> ارلی‌اکسس می‌دهند. تا <strong>۳۱ اوت</strong> پیش‌خرید همین دو ادیشن، یک پک ICON بین‌المللی ۸۵+ غیرقابل‌فروش برای Ultimate Team هم می‌دهد.</p>
-<p>۱۷ اوت EA ریتینگ تاپ ۲۷ را گذاشت: کیلیان امباپه، ارلینگ هالند و آلکسیا پوتياس هر سه <strong>۹۱</strong>. ۲۴ اوت کلاس ICON سال ۲۷ آمد؛ اسم‌های درشتش سرخیو آگوئرو، رافائل واران، پپه و کریستین سینکلر است. لوسیو و یایا توره هم از Hero رفتن بالا ICON شدن. عدد ریتینگ نزدیک لانچ با آپدیت اسکواد عوض می‌شود — اسکرین امروز را تا ابد نبند.</p>
+<p>۱۷ اوت EA ریتینگ تاپ ۲۷ را گذاشت: کیلیان امباپه، ارلینگ هالند و آلکسیا پوتياس هر سه <strong>۹۱</strong>. ۲۴ اوت کلاس ICON سال ۲۷ آمد؛ اسم‌های درشتش سرخیو آگوئرو، رافائل واران، پپه و کریستین سینکلر است. لوسیو و یایا توره هم از Hero رفتن بالا ICON شدن. عدد ریتینگ نزدیک لانچ با آپدیت اسکواد عوض می‌شود — اسکرین امروز را تا ابد نبند. تقویم نزدیک لانچ: <a href="/blog/{FC27_EARLY_ACCESS_SLUG}">ارلی‌اکسس ۱۸ سپتامبر و رای امتیاز</a>.</p>
 
 <h2>اکانت قانونی یعنی چه؟</h2>
 <p>یعنی فروشگاه واقعی، ظرفیت مشخص و خرید در همان صفحهٔ محصول فروشگاه — نه وعدهٔ مبهم در چت. توضیح کامل: <a href="/guides/legal-ps-accounts">اکانت قانونی چیست؟</a></p>

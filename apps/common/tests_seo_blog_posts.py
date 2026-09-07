@@ -4,7 +4,9 @@ from django.urls import reverse
 from apps.common.models import BlogPost
 from apps.common.seo_blog_posts import (
     DUNE_SOLO_SLUG,
+    FC27_EARLY_ACCESS_SLUG,
     GTA6_SLEEP_WEIGHT_SLUG,
+    GTA6_WEAPONS_NPC_SLUG,
     ORIGINAL_SOURCE_PREFIX,
     SEO_CAMPAIGN_SLUGS,
     SEO_GUIDE_PRIORITY_SLUGS,
@@ -195,6 +197,7 @@ class SeoBlogPostsTests(TestCase):
         self.assertIn('/blog/khabar-gta-6-netflix-saat-iran', campaign.body_fa)
         self.assertIn('/blog/khabar-gta-6-faaliat-janebi', campaign.body_fa)
         self.assertIn(f'/blog/{GTA6_SLEEP_WEIGHT_SLUG}', campaign.body_fa)
+        self.assertIn(f'/blog/{GTA6_WEAPONS_NPC_SLUG}', campaign.body_fa)
         self.assertNotIn('/blog/khabar-gta-6-cyberleek-lik-rakstar', campaign.body_fa)
 
     def test_gta6_gameplay_netflix_breakdown_has_systems_and_links(self):
@@ -767,6 +770,99 @@ class SeoBlogPostsTests(TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json()['slug'], GTA6_SLEEP_WEIGHT_SLUG)
         self.assertEqual(BlogPost.objects.filter(slug=GTA6_SLEEP_WEIGHT_SLUG).count(), 1)
+
+    def test_gta6_weapons_npc_original_is_indexable(self):
+        ensure_seo_blog_posts()
+        post = BlogPost.objects.get(slug=GTA6_WEAPONS_NPC_SLUG)
+        self.assertEqual(
+            post.source_url,
+            f'{ORIGINAL_SOURCE_PREFIX}{GTA6_WEAPONS_NPC_SLUG}',
+        )
+        self.assertTrue(post.is_indexable)
+        self.assertTrue(post.is_published)
+        self.assertEqual(
+            post.title_fa,
+            'GTA 6 شاتگان از هوا درنمیاد؛ مردم فاصله می‌گیرن',
+        )
+        self.assertGreaterEqual(len(post.title_fa), 40)
+        self.assertLessEqual(len(post.title_fa), 60)
+        self.assertIn('blog-story-punch', post.body_fa)
+        self.assertIn('Rob Nelson', post.body_fa)
+        self.assertIn('TGG', post.body_fa)
+        self.assertIn('gamesradar.com', post.body_fa)
+        self.assertIn('دو کلت مخفی', post.body_fa)
+        self.assertIn('دو سلاح بلند', post.body_fa)
+        self.assertIn('/blog-media/gta6-weapons-npc-cover.webp', post.body_fa)
+        self.assertIn('/blog-media/gta6-weapons-carry.webp', post.body_fa)
+        self.assertIn('/blog-media/gta6-weapons-npc-react.webp', post.body_fa)
+        self.assertIn(f'/blog/{GTA6_SLEEP_WEIGHT_SLUG}', post.body_fa)
+        self.assertIn('/landing/gta6', post.body_fa)
+        self.assertIn('/game/ps-gta6', post.body_fa)
+        self.assertIn('می‌شه', post.body_fa)
+        self.assertIn('اگه', post.body_fa)
+        self.assertIn('blog-faq', post.body_fa)
+        self.assertNotIn('میلیون تومان', post.body_fa)
+        self.assertNotIn('خاطرنشان', post.body_fa)
+        self.assertNotIn('۱۱۰', post.body_fa)
+        self.assertNotIn('911', post.body_fa)
+        self.assertNotIn('30fps', post.body_fa.lower())
+        self.assertNotIn('۳۰fps', post.body_fa)
+        self.assertNotIn('اول‌شخص', post.body_fa)
+        sleep = BlogPost.objects.get(slug=GTA6_SLEEP_WEIGHT_SLUG)
+        self.assertIn(f'/blog/{GTA6_WEAPONS_NPC_SLUG}', sleep.body_fa)
+        res = self.client.get(
+            reverse('blog-detail', kwargs={'slug': GTA6_WEAPONS_NPC_SLUG})
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()['slug'], GTA6_WEAPONS_NPC_SLUG)
+
+    def test_fc27_early_access_original_is_indexable(self):
+        ensure_seo_blog_posts()
+        post = BlogPost.objects.get(slug=FC27_EARLY_ACCESS_SLUG)
+        self.assertEqual(
+            post.source_url,
+            f'{ORIGINAL_SOURCE_PREFIX}{FC27_EARLY_ACCESS_SLUG}',
+        )
+        self.assertTrue(post.is_indexable)
+        self.assertTrue(post.is_published)
+        self.assertEqual(post.related_game_id, 'ps-ea-fc-27')
+        self.assertEqual(
+            post.title_fa,
+            'فیفا ۲۷ ارلی‌اکسس ۱۸ سپتامبر؛ رای امتیاز تا ۱۰',
+        )
+        self.assertGreaterEqual(len(post.title_fa), 40)
+        self.assertLessEqual(len(post.title_fa), 60)
+        self.assertIn('blog-story-punch', post.body_fa)
+        self.assertIn('ea.com', post.body_fa)
+        self.assertIn('Destined for Glory', post.body_fa)
+        self.assertIn('۱۸ سپتامبر', post.body_fa)
+        self.assertIn('۲۵ سپتامبر', post.body_fa)
+        self.assertIn('۱۰ سپتامبر', post.body_fa)
+        self.assertIn('Ultimate Plus', post.body_fa)
+        self.assertIn('EA Play', post.body_fa)
+        self.assertIn('/blog-media/fc27-early-access-cover.webp', post.body_fa)
+        self.assertIn('/blog-media/fc27-calendar.webp', post.body_fa)
+        self.assertIn('/blog-media/fc27-editions-early.webp', post.body_fa)
+        self.assertIn('/game/ps-ea-fc-27', post.body_fa)
+        self.assertIn('/guides/fc-27', post.body_fa)
+        self.assertIn('/blog/gheymat-account-fc-27', post.body_fa)
+        self.assertIn('می‌شه', post.body_fa)
+        self.assertIn('اگه', post.body_fa)
+        self.assertIn('blog-faq', post.body_fa)
+        self.assertNotIn('میلیون تومان', post.body_fa)
+        self.assertNotIn('خاطرنشان', post.body_fa)
+        self.assertNotIn('طبق گزارش', post.body_fa)
+        self.assertNotIn('وب‌اپ از ۱۶', post.body_fa)
+        self.assertNotIn('وب‌اپ ۱۶', post.body_fa)
+        self.assertNotIn('آپدیت امتیاز ۱۰ سپتامبر', post.body_fa)
+        self.assertIn('حدس', post.body_fa)
+        fc = BlogPost.objects.get(slug='gheymat-account-fc-27')
+        self.assertIn(f'/blog/{FC27_EARLY_ACCESS_SLUG}', fc.body_fa)
+        res = self.client.get(
+            reverse('blog-detail', kwargs={'slug': FC27_EARLY_ACCESS_SLUG})
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()['slug'], FC27_EARLY_ACCESS_SLUG)
 
     def test_crawled_dune_solo_mode_is_adopted_and_rewritten(self):
         old_slug = 'dune-awakening-mmo-3e0ee18a'
