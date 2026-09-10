@@ -11,8 +11,14 @@ ORIGINAL_SOURCE_PREFIX = 'https://coremega.ir/original/'
 # Coremega-personalized Persian slug (not a shop product URL).
 GTA6_SLEEP_WEIGHT_SLUG = 'خبر-gta-6-جی-تی-ای-6-خواب-وزن'
 GTA6_WEAPONS_NPC_SLUG = 'خبر-gta-6-اسلحه-npc'
+GTA6_UNLOCK_TIMES_SLUG = 'خبر-gta6-ساعت-باز-شدن-gta-6-دور-دنیا-یکی-نیست'
+GTA6_HEAT_SLUG = 'خبر-gta-6-heat-پلیس'
 FC27_EARLY_ACCESS_SLUG = 'خبر-fc-27-ارلی-اکسس-امتیاز'
 DUNE_SOLO_SLUG = 'خبر-dune-awakening-تک-نفره'
+DAWNWALKER_MILLION_SLUG = (
+    'خبر-the-blood-of-dawnwalker-dawnwalker-یک-میلیون-فروخت-استودیو-نویسنده-میخواد'
+)
+BF6_RAPID_ROYALE_SLUG = 'خبر-مود-تازه-battlefield-6-شبیه-بتلرویال-سریع-وارزون-است'
 
 # Merged into gheymat-account-gta-6; keep URL redirects on the front, unpublish here.
 SEO_UNPUBLISH_SLUGS: tuple[str, ...] = (
@@ -129,6 +135,7 @@ def _dawnwalker_hub_links() -> str:
         'نقد گیمرانه Dawnwalker؛ روز انسان، شب خون</a></li>'
         f'<li><a href="/blog/{DAWNWALKER_BOSS_SLUG}">باس‌های دادگاه Dawnwalker</a></li>'
         f'<li><a href="/blog/{DAWNWALKER_INFAMY_SLUG}">احکام Infamy دادگاه</a></li>'
+        f'<li><a href="/blog/{DAWNWALKER_MILLION_SLUG}">Dawnwalker زد یک میلیون</a></li>'
         '</ul>'
     )
 
@@ -232,7 +239,7 @@ SEO_PILLAR_POSTS: list[dict] = [
 
 <h2>تا انتشار چه خبرهایی رو دنبال کنیم؟</h2>
 <p>نگاه تمدیدشده رسمی ۲۷ اوت روی نت‌فلیکس پخش شد. <a href="/blog/khabar-gta-6-gameplay-netflix">نقد و بررسی جی‌تی‌ای ۶</a> و <a href="/blog/khabar-gta-6-faaliat-janebi">فعالیت‌های جانبی همان فوتیج</a> را بخوان. ساعت پخش: <a href="/blog/khabar-gta-6-netflix-pasfarda">خبر نت‌فلیکس</a> و <a href="/blog/khabar-gta-6-netflix-saat-iran">ساعت ایران برای یوتیوب</a>. هاب خرید: <a href="/landing/gta6">لندینگ جی‌تی‌ای ۶</a>.</p>
-<p>لیک سایبرلیک این رویداد را کنسل نکرد و تاریخ ۱۹ نوامبر سر جایش است. گزارش کامل لیک: <a href="/blog/khabar-gta-6-cyberleek-lik-rockstar">سایبرلیک و تعقیب راکستار</a>. خبر همه‌گیر دیگر: <a href="/blog/khabar-gta-6-merkhasi-artesh-amerika">مرخصی جی‌تی‌ای ۶ برای سربازان ارتش آمریکا</a>. خواب و وزن لوسیا و جیسون: <a href="/blog/خبر-gta-6-جی-تی-ای-6-خواب-وزن">اپ سلامت داخل بازی</a>. اسلحه و واکنش مردم: <a href="/blog/خبر-gta-6-اسلحه-npc">شاتگان از هوا درنمیاد</a>. این مطلب با خبر رسمی به‌روز می‌شه؛ نه با هر شایعه. نزدیک عرضه دوباره <a href="/game/ps-gta6">جدول قیمت</a> رو چک کن.</p>
+<p>لیک سایبرلیک این رویداد را کنسل نکرد و تاریخ ۱۹ نوامبر سر جایش است. گزارش کامل لیک: <a href="/blog/khabar-gta-6-cyberleek-lik-rockstar">سایبرلیک و تعقیب راکستار</a>. خبر همه‌گیر دیگر: <a href="/blog/khabar-gta-6-merkhasi-artesh-amerika">مرخصی جی‌تی‌ای ۶ برای سربازان ارتش آمریکا</a>. خواب و وزن لوسیا و جیسون: <a href="/blog/خبر-gta-6-جی-تی-ای-6-خواب-وزن">اپ سلامت داخل بازی</a>. اسلحه و واکنش مردم: <a href="/blog/خبر-gta-6-اسلحه-npc">شاتگان از هوا درنمیاد</a>. ساعت لانچ: <a href="/blog/خبر-gta6-ساعت-باز-شدن-gta-6-دور-دنیا-یکی-نیست">ریجن اکانت، نه نیمه‌شب جهانی</a>. Heat بعد از فرار: <a href="/blog/خبر-gta-6-heat-پلیس">پلیس ولت نمی‌کنه</a>. این مطلب با خبر رسمی به‌روز می‌شه؛ نه با هر شایعه. نزدیک عرضه دوباره <a href="/game/ps-gta6">جدول قیمت</a> رو چک کن.</p>
 
 <h2>خلاصهٔ ماجرا</h2>
 <p>GTA 6 در <strong>۱۹ نوامبر ۲۰۲۶</strong> برای PS5 و Xbox Series X|S می‌آد. برای خرید عجله نکن؛ اول ادیشن و ظرفیت مناسب خودت رو انتخاب کن، بعد <a href="/game/ps-gta6">قیمت فروشگاه‌ها رو کنار هم ببین</a>.</p>
@@ -1687,6 +1694,7 @@ SEO_PILLAR_POSTS: list[dict] = [
 
 <h2>آپدیت Top Gun و تریال</h2>
 <p>۱۸ اوت آپدیت 1.4.2.0 آمد: نقشه <strong>Wake Island</strong> برگشت، حالت Carrier Strike و دو جت دونفره. تریال رایگان از ۱۸ تا ۲۵ اوت بود. اگه از دست دادی، مسیر خرید همان <a href="/game/ps-battlefield-6">جدول قیمت</a> است — نه لینک مبهم تریال تمام‌شده.</p>
+<p>مود تازه بتل‌رویال <strong>Rapid Royale</strong> با فصل پنج می‌آد، نه از ۱۵ سپتامبر. جزئیات: <a href="/blog/خبر-مود-تازه-battlefield-6-شبیه-بتلرویال-سریع-وارزون-است">مود سریع Redsec</a>.</p>
 
 <h2>دو راه، یک جمعه</h2>
 <p>این بازی کمپین تنهایی هم دارد، ولی چیزی که دوستان برایش بیدار می‌مانند آنلاین است. قبل از اینکه به <a href="/guides/legal-ps-accounts">اکانت قانونی</a> و جدول قیمت برسی، یک انتخاب ساده است:</p>
@@ -2382,6 +2390,247 @@ SEO_PILLAR_POSTS: list[dict] = [
 ])}
 """.strip(),
     },
+    {
+        'slug': GTA6_UNLOCK_TIMES_SLUG,
+        'title': 'GTA 6 unlock times differ by PlayStation store region',
+        'title_fa': 'ساعت لانچ GTA 6 دور دنیا یکی نیست',
+        'excerpt_fa': (
+            'GTA 6 می\u200cآد ۱۹ نوامبر؛ ولی PS5 و Xbox یه ساعت جهانی باز نمی\u200cشن. ریجن اکانت مشخص می\u200cکنه کی دستت می\u200cرسه.'
+        ),
+        'cover_image': '/media/blog/cover-67903972b7-f50f6b7bb6.webp',
+        'game_ids': ['ps-gta6'],
+        'body_fa': """
+<section class="blog-story" aria-label="ساعت لانچ GTA 6">
+<p class="blog-story-kicker">خبر · GTA 6 · لانچ · سپتامبر ۲۰۲۶</p>
+<p class="blog-lead"><strong>GTA 6</strong> روی <strong>PS5</strong> و <strong>Xbox Series X|S</strong> می‌آد ۱۹ نوامبر. ولی این یعنی همه‌جا نیمه‌شب همون روز باز می‌شه؟ نه. <a href="https://www.eurogamer.net/gta-6-worldwide-release-unlock-times-ps5-xbox-series-x-s" rel="noopener noreferrer" target="_blank">Eurogamer</a> از جدول استور نوشته ساعت‌ها غلتانن.</p>
+
+<p class="blog-story-punch"><strong>برای PlayStation حدود ۱۵ منطقه جدا هست. اگه دیجیتال پیش‌خرید کرده باشی، ساعت باز شدن مال ریجن همون اکانتـه؛ نه جایی که نشستی.</strong></p>
+
+<p>یعنی اگه تو کانادایی و از استور انگلیس خریدی، با انگلیس باز می‌شه. جابه‌جا شدن فیزیکی کمکت نمی‌کنه.</p>
+
+<h2>کی اول می‌گیره؟</h2>
+<p>طرفدارها از داده استور درآوردن فاصله حدود ۱۹ ساعته: زودترین حدود ۱۱ به وقت جهانی ۱۸ نوامبر، دیرترین حدود ۶ به وقت جهانی ۱۹ نوامبر. نیوزیلند معمولاً اوله؛ مکزیک و چند کشور آمریکای مرکزی آخر.</p>
+<p>برای چند کشور اصلاً ساعت روی صفحه استور نیست. این رو Eurogamer از همون جدول آورده، نه از اعلام جداگانه Rockstar.</p>
+
+<p class="blog-story-punch"><strong>شایعه ساعت جهانی واحد نیست. فکت همین جدول ریجنـه. عدد تومان هم از این خبر درنمیاد.</strong></p>
+
+<h2>Xbox چی؟</h2>
+<p>روی Xbox می‌شه ریجن سیستم رو عوض کرد. همون ترفند نیوزیلند که برای Call of Duty هم بلدن، این‌جا هم کار می‌کنه. این ترفند PlayStation دیجیتال نیست.</p>
+<p>نسخه فیزیکی کد داخل جعبه‌ست و قفل ریجن داره. Rockstar گفته کد رو باید تو همون کشوری فعال کنی که خریدیش.</p>
+
+<blockquote class="blog-story-pull">
+<p>تاریخ عرضه همان <strong>۱۹ نوامبر ۲۰۲۶</strong> است. PC همزمان نمیاد. کورمگا فروشنده نیست.</p>
+</blockquote>
+
+<h2>برای خرید چی؟</h2>
+<p>این جدول ریجن ادیشن یا ظرفیت رو عوض نمی‌کنه. مسیر همونه: ادیشن درست، ظرفیت درست، بعد جدول همان روز.</p>
+<ul>
+<li><a href="/landing/gta6">لندینگ جی‌تی‌ای ۶ — تاریخ، ادیشن، لوسیا</a></li>
+<li><a href="/blog/gheymat-account-gta-6">مقاله کمپین — از تاریخ تا قیمت</a></li>
+<li><a href="/game/ps-gta6">جدول مقایسه قیمت اکانت قانونی GTA 6</a></li>
+</ul>
+<p class="blog-cta"><a class="blog-cta-link" href="/game/ps-gta6">مقایسه قیمت اکانت GTA 6</a></p>
+</section>
+
+<section class="blog-faq" aria-label="سوالات پرتکرار">
+<h2>سوالات پرتکرار</h2>
+<details class="blog-faq-item"><summary>ساعت لانچ GTA 6 دنیا یکی‌ئه؟</summary><div class="blog-faq-a"><p>خیر؛ Eurogamer از جدول استور نوشته PS5 چند ریجن جدا داره. ریجن اکانت مشخص می‌کنه کی باز می‌شه.</p></div></details>
+<details class="blog-faq-item"><summary>روی Xbox می‌شه زودتر زد؟</summary><div class="blog-faq-a"><p>آره؛ روی Xbox می‌شه ریجن سیستم رو عوض کرد. همون ترفند نیوزیلند که برای Call of Duty بلدن.</p></div></details>
+<details class="blog-faq-item"><summary>نسخه فیزیکی ریجن‌لاک داره؟</summary><div class="blog-faq-a"><p>آره؛ کد داخل جعبه قفل ریجن داره. Rockstar گفته همون کشور خرید رو فعال کن.</p></div></details>
+<details class="blog-faq-item"><summary>قیمت اکانت قانونی GTA 6 چقدره؟</summary><div class="blog-faq-a"><p>عدد تومان ثابت اینجا نمی‌نویسیم. ادیشن و ظرفیت رو مشخص کن، بعد همان روز از جدول مقایسه قیمت ببین.</p></div></details>
+</section>
+
+""".strip(),
+    },
+    {
+        'slug': GTA6_HEAT_SLUG,
+        'title': 'GTA 6 Heat stays after you lose the cops',
+        'title_fa': 'بعد از فرار تموم نمی‌شه؛ پلیس ولت نمی‌کنه',
+        'excerpt_fa': (
+            'راب نلسون به Famitsu گفته تو GTA 6 تعقیب که قطع شد، Heat می‌مونه. '
+            'لباس عوض کنی یا اسلحه بیندازی، سوءظن پایین می‌آد.'
+        ),
+        'cover_image': '/blog-media/gta6-heat-cover.webp',
+        'game_ids': ['ps-gta6'],
+        'body_fa': f"""
+<section class="blog-story" aria-label="سیستم Heat در GTA 6 از مصاحبه فامیتسو">
+<p class="blog-story-kicker">خبر · GTA 6 · پلیس · سپتامبر ۲۰۲۶</p>
+<p class="blog-lead">تو <strong>GTA 5</strong> معمولاً پلیس را که جا می‌ذاشتی، کار تموم بود. تو <strong>GTA 6</strong> راب نلسون می‌گه پرونده هنوز باز است. نلسون مسئول توسعه <strong>Rockstar North</strong> است؛ حرف‌ها از مصاحبه‌اش با <strong>Famitsu</strong> آمده، ترجمهٔ انگلیسی‌اش روی <a href="https://www.gtavice.net/news/gta-6-famitsus-full-rob-nelson-interview-translated-into-english" rel="noopener noreferrer" target="_blank">GTAVice</a>. اسم این وضعیت را راکستار <strong>Heat</strong> گذاشته.</p>
+
+<p class="blog-story-punch"><strong>چی قطعیه: Heat بعد از فرار می‌ماند، منطقهٔ جست‌وجو دارد، و لباس یا اسلحهٔ گزارش‌شده سوءظن را نگه می‌دارد. چی شایعه است: عدد ستاره، دکمه، یا اینکه Heat تا صبح روی کل نقشه قفل است.</strong></p>
+
+<h2>Heat یعنی چی؟</h2>
+<p>مالک ماشین دزدیده‌شده ممکنه به پلیس زنگ بزند. پلیس جای دقیق تو را ندارد، ولی تحقیق را با لباس، قیافه و همان ماشین شروع می‌کند. نلسون همین را Heat صدا می‌کند.</p>
+<p>اگه از ماشین پیاده شی، آیکون ماشین می‌رود؛ ولی اگر گزارش گفته باشد اسلحه دستت بوده، هنوز مظنون حساب می‌شوی.</p>
+
+{_story_frame(
+    src='/blog-media/gta6-heat-hud.webp',
+    alt='رابط شش‌ستاره با آیکون دوربین، شاهد، لباس، قیافه و اسلحه',
+    caption='آیکون لباس، قیافه و اسلحه همان چیزهایی است که نلسون گفته گزارش پلیس باهاش می‌ماند. این طرح رابط است، اسکرین رسمی راکستار نیست.',
+)}
+
+<h2>چطور سوءظن پایین می‌آد؟</h2>
+<p>اسلحهٔ همان سرقت را بیندازی، سوءظن کم می‌شود؛ اسلحه را از دست می‌دهی. لباس و ظاهرت هم تو گزارش باشد، کندن لباس یا عوض کردنش تو فروشگاه یعنی دیگر با گزارش جور درنمی‌آیی.</p>
+<p>ماسک هم همین منطق را دارد. نلسون گفته اگه با ماسک گزارش شده باشی، درآوردنش تشخیص پلیس را پایین می‌آورد. بعد اسلحه را جمع می‌کنی، یک ماشین کهنه برمی‌داری که پلیس نمی‌شناسد، و آروم می‌رانی. از ماشین پیاده شوی و لباس عوض نکنی، ممکن است از روی لباس بشناسندت.</p>
+
+{_story_frame(
+    src='/blog-media/gta6-heat-mask.webp',
+    alt='جیسون با دستمال روی صورت، اسلحه را به سمت دوربین گرفته',
+    caption='با ماسک گزارش شده باشی، درآوردنش تشخیص را پایین می‌آورد. فریم گیم‌پلی است.',
+)}
+
+<h2>Heat Area</h2>
+<p>پلیس منطقه‌ای را می‌گردد که نلسون اسمش را Heat Area گذاشته. تا داخلش باشی Heat پاک نمی‌شود. از منطقه بزنی بیرون، تعقیب‌کننده‌ها می‌روند. باز هم نمی‌شود ول کرد: سوار ماشینی شوی که قبلاً شناسایی شده، ممکن است دوباره ببیننت.</p>
+<p>تو Pay ’n’ Spray می‌شود ماشین را تعمیر کرد و رنگ زد تا از Heat دربروی. آنجا عملاً فقط رنگ عوض می‌شود؛ کار مفصل می‌رود تعمیرگاه تیونینگ.</p>
+
+{_story_frame(
+    src='/blog-media/gta6-heat-chase.webp',
+    alt='لوسیا با سلاح بلند، از سوراخ دیوار یک ساختمون خراب را نگاه می‌کند',
+    caption='تا داخل Heat Area باشی، پرونده باز است. فریم گیم‌پلی است، نه نقشهٔ Heat.',
+)}
+
+<h2>ماشین کهنه راحت‌تر دزدیده می‌شه</h2>
+<p>نلسون گفته دزدی ماشین هم لایه دارد. ماشین ارزون را با ابزار قفل می‌شود باز کرد؛ لوکس معمولاً کلید دیجیتال و ردیاب می‌خواهد. شیشه را بشکنی آلارم می‌زند. مالک که گزارش بدهد، همان Heat شروع می‌شود.</p>
+
+{_story_frame(
+    src='/blog-media/gta6-heat-car.webp',
+    alt='جیسون کنار ماشین قرمز؛ انتخاب باز کردن قفل یا شکستن شیشه',
+    caption='قفل یا شیشه. نلسون گفته شکستن شیشه آلارم را می‌زند. فریم گیم‌پلی است.',
+)}
+
+<h2>سرقت آرام، نه فقط تیراندازی</h2>
+<p>نلسون یک سرقت فروشگاه را نشان داده: از در پشتی می‌روند که دیده نشوند. در را لگد کنی آلارم می‌زند. ابزار قفل — snap gun — دارند، پس بی‌صدا وارد می‌شوند. دوربین را بزنی کسی نمی‌بیند؛ سیستم امنیتی را خاموش کنی آلارم هم نمی‌زند. پول صندوق را برمی‌داری و می‌روی؛ اگر همین‌طور بروی، کسی نمی‌فهمد آنجا چه شده.</p>
+<p>آتش سرکوب هم هست: لازم نیست آدم را بزنی؛ کنارش شلیک می‌کنی تا بترسد یا گیج شود و وقت فرار بگیری. این با داستان یک زوج فراری جور است. جنگ تمام‌عیار می‌توانی بکنی، ولی روی Criminal Profile اثر می‌گذارد و پلیس این بازی سرسخت است.</p>
+
+<blockquote class="blog-story-pull">
+<p>تاریخ عرضه همان <strong>۱۹ نوامبر ۲۰۲۶</strong> روی PS5 و Xbox Series X|S است. PC همزمان نمی‌آید.</p>
+</blockquote>
+
+<h2>این یعنی برای خرید چی؟</h2>
+<p>Heat ادیشن یا ظرفیت را عوض نمی‌کند. مسیر همان است: ادیشن درست، ظرفیت درست، بعد جدول همان روز.</p>
+<ul>
+<li><a href="/landing/gta6">لندینگ جی‌تی‌ای ۶ — تاریخ، ادیشن، لوسیا</a></li>
+<li><a href="/blog/{GTA6_WEAPONS_NPC_SLUG}">اسلحه و واکنش مردم شهر</a></li>
+<li><a href="/blog/{GTA6_UNLOCK_TIMES_SLUG}">ساعت لانچ دور دنیا یکی نیست</a></li>
+<li><a href="/blog/khabar-gta-6-gameplay-netflix">نگاه تمدیدشده و گیم‌پلی رسمی</a></li>
+<li><a href="/blog/gheymat-account-gta-6">مقاله کمپین — از تاریخ تا قیمت</a></li>
+<li><a href="/game/ps-gta6">جدول مقایسه قیمت اکانت قانونی GTA 6</a></li>
+</ul>
+{_cta('ps-gta6', 'مقایسه قیمت اکانت GTA 6')}
+</section>
+
+{_faq_html([
+    (
+        'راب نلسون کیست؟',
+        'Rob Nelson مسئول توسعه و هم‌رئیس استودیوی Rockstar North است؛ همان استودیوی ادینبورگ که GTA 6 را می‌سازد. روی Max Payne 3 و Red Dead Redemption 2 هم کار کرده. از ۲۰۰۳ در راکستار است.',
+    ),
+    (
+        'این خبر رسمی است یا لیک؟',
+        'خیر؛ لیک نیست. مصاحبهٔ Famitsu با نلسون است؛ ترجمهٔ انگلیسی‌اش روی GTAVice.',
+    ),
+    (
+        'بعد از فرار از پلیس، کار تمام است؟',
+        'خیر؛ نلسون گفته تعقیب قطع می‌شود ولی Heat می‌ماند تا از منطقه بزنی بیرون، لباس عوض کنی، یا اسلحهٔ گزارش‌شده را بیندازی.',
+    ),
+    (
+        'عوض کردن لباس Heat را پایین می‌آورد؟',
+        'آره؛ اگر لباس و ظاهر تو گزارش باشد، عوض کردنش یعنی دیگر با آن گزارش جور درنمی‌آیی.',
+    ),
+    (
+        'می‌شود فروشگاه را بی‌صدا زد؟',
+        'آره؛ نلسون در پشتی، ابزار قفل، دوربین و آلارم را نشان داده؛ اگر آروم بروی ممکن است کسی نفهمد.',
+    ),
+    (
+        'قیمت اکانت قانونی GTA 6 چقدر است؟',
+        'ادیشن و ظرفیت را مشخص کن، بعد همان روز از جدول مقایسه قیمت ببین.',
+    ),
+])}
+""".strip(),
+    },
+    {
+        'slug': DAWNWALKER_MILLION_SLUG,
+        'title': 'Dawnwalker sold a million; studio hiring sequel writer',
+        'title_fa': 'Dawnwalker زد یک میلیون؛ نویسنده برای بعدی',
+        'excerpt_fa': (
+            'The Blood of Dawnwalker چند روز بعد از عرضه از یک میلیون نسخه رد شد. Rebel Wolves داره برای فصل بعد نویسنده ارشد می\u200cگیره؛ تاریخ سیکوئل نیومده.'
+        ),
+        'cover_image': '/media/blog/cover-8bac9efbd3-839259998f.webp',
+        'game_ids': ['ps-the-blood-of-dawnwalker'],
+        'body_fa': """
+<section class="blog-story" aria-label="فروش Dawnwalker و استخدام سیکوئل">
+<p class="blog-story-kicker">خبر · Dawnwalker · سپتامبر ۲۰۲۶</p>
+<p class="blog-lead"><strong>The Blood of Dawnwalker</strong> ۳ سپتامبر اومد. تا ۵ سپتامبر استودیو <strong>Rebel Wolves</strong> گفت فروش از یک میلیون نسخه رد شده. <a href="https://www.gamesradar.com/games/action-rpg/the-blood-of-dawnwalker-studio-is-hiring-for-a-sequel-after-selling-1-million-copies-in-3-days-were-not-resting-on-our-laurels/" rel="noopener noreferrer" target="_blank">GamesRadar</a> نوشته همین استودیو الان دنبال نویسنده ارشد برای فصل بعده.</p>
+
+<p class="blog-story-punch"><strong>این استخدامه، نه تریلر سیکوئل و نه تاریخ عرضه بازی دوم. آگهی شغل داستان قسمت بعد رو لو نداده.</strong></p>
+
+<h2>چی قطعیه؟</h2>
+<p>مدیر روایت تو LinkedIn نوشته روی برگ برنده‌ها نمی‌شینن و دنبال نویسنده ارشدن. کارگردان بازی از قبل گفته این یک saga است؛ انتخاب سیو آخر قراره بره قسمت بعد.</p>
+<p>GamesRadar همین نقل رو آورده. جمله انگلیسی رو اینجا کپی نمی‌کنیم.</p>
+
+<p class="blog-story-punch"><strong>چی شایعه است: سال عرضه سیکوئل، اسم بازی دوم، یا اینکه همین هفته ساخت شروع شده. از آگهی شغل این‌ها درنمیاد.</strong></p>
+
+<h2>برای خرید چی؟</h2>
+<p>فروش خوب ادیشن یا ظرفیت رو عوض نمی‌کنه. اگه می‌خوای الان بازی کنی، جدول همان روز رو ببین.</p>
+<ul>
+<li><a href="/blog/barrasi-the-blood-of-dawnwalker">نقد The Blood of Dawnwalker</a></li>
+<li><a href="/game/ps-the-blood-of-dawnwalker">جدول قیمت اکانت قانونی Dawnwalker</a></li>
+</ul>
+<p class="blog-cta"><a class="blog-cta-link" href="/game/ps-the-blood-of-dawnwalker">مقایسه قیمت اکانت The Blood of Dawnwalker</a></p>
+</section>
+
+<section class="blog-faq" aria-label="سوالات پرتکرار">
+<h2>سوالات پرتکرار</h2>
+<details class="blog-faq-item"><summary>Dawnwalker یک میلیون فروخته؟</summary><div class="blog-faq-a"><p>آره؛ استودیو تا ۵ سپتامبر گفته فروش از یک میلیون نسخه رد شده. GamesRadar همین رو نوشته.</p></div></details>
+<details class="blog-faq-item"><summary>سیکوئل تاریخ خورده؟</summary><div class="blog-faq-a"><p>خیر؛ فقط آگهی نویسنده ارشد برای فصل بعد است. سال و اسم بازی دوم اعلام نشده.</p></div></details>
+<details class="blog-faq-item"><summary>انتخاب‌های این قسمت می‌ره بعدی؟</summary><div class="blog-faq-a"><p>آره؛ کارگردان از قبل گفته saga است و سیو آخر باهات می‌ره. جزئیات سیستم رو از آگهی شغل درنیار.</p></div></details>
+</section>
+
+""".strip(),
+    },
+    {
+        'slug': BF6_RAPID_ROYALE_SLUG,
+        'title': 'Battlefield 6 Rapid Royale copies Warzone Resurgence',
+        'title_fa': 'Battlefield 6 مود سریع Redsec می\u200cآره',
+        'excerpt_fa': (
+            'Battlefield 6 تو Redsec مود Rapid Royale می\u200cآره؛ استودیو گفته نسخه سریع و کوچک Resurgence وارزون است. تاریخ فصل پنج هنوز نیومده.'
+        ),
+        'cover_image': '/media/blog/cover-e4893b442e-14d396a11d.webp',
+        'game_ids': ['ps-battlefield-6'],
+        'body_fa': """
+<section class="blog-story" aria-label="مود تازه Battlefield 6">
+<p class="blog-story-kicker">خبر · Battlefield 6 · Redsec · سپتامبر ۲۰۲۶</p>
+<p class="blog-lead"><strong>Battlefield 6</strong> تو حالت بتل‌رویال <strong>Redsec</strong> یه مود تازه می‌آره. اسمش Rapid Royaleـه. <a href="https://www.eurogamer.net/battlefield-6-redsec-warzone-resurgence-rapid-royale" rel="noopener noreferrer" target="_blank">Eurogamer</a> نوشته استودیو این رو نسخه Resurgence وارزون می‌دونه: نقشه کوچک‌تر، دایره سریع‌تر، مسابقه کوتاه‌تر.</p>
+
+<p class="blog-story-punch"><strong>تاریخ فصل پنج قطعی نیست. فقط گفتن زمستان ۲۰۲۶. این مود با همان فصل می‌آد، نه فردا صبح.</strong></p>
+
+<h2>این مود چیه؟</h2>
+<p>تعداد بازیکن کمتره، نقشه از بتل‌رویال اصلی کوچک‌تره، و بعد مرگ می‌شه برگشت. برای همین درگیری زودتر جمع می‌شه.</p>
+<p>تا فصل پنج برسه، مرحله آخر فصل چهار از ۱۵ سپتامبر شروع می‌شه و چت نزدیک رو اول تو بتل‌رویال می‌آره؛ قول دادن بعداً بره مولتی‌پلیر.</p>
+
+<p class="blog-story-punch"><strong>چی قطعیه: اسم مود، شکل سریع، و اینکه با فصل پنج می‌آد. چی شایعه است: تاریخ روز عرضه فصل پنج و سه نقشه جدید با اسم.</strong></p>
+
+<h2>فصل چهار چی آورد؟</h2>
+<p>نبرد دریایی، نقشه بزرگ، همکاری Top Gun، بازسازی Wake Island و حالت ناو. Eurogamer همین‌ها رو برای زمینه فصل پنج تکرار کرده؛ خبر تازه همان Rapid Royaleـه.</p>
+
+<h2>برای خرید چی؟</h2>
+<p>این مود ادیشن رو عوض نمی‌کنه. اگه اکانت قانونی می‌خوای، جدول همان روز رو ببین.</p>
+<ul>
+<li><a href="/blog/gheymat-account-battlefield-6">راهنمای قیمت Battlefield 6</a></li>
+<li><a href="/game/ps-battlefield-6">جدول مقایسه قیمت اکانت قانونی Battlefield 6</a></li>
+</ul>
+<p class="blog-cta"><a class="blog-cta-link" href="/game/ps-battlefield-6">مقایسه قیمت اکانت Battlefield 6</a></p>
+</section>
+
+<section class="blog-faq" aria-label="سوالات پرتکرار">
+<h2>سوالات پرتکرار</h2>
+<details class="blog-faq-item"><summary>تاریخ فصل پنج Battlefield 6 قطعیه؟</summary><div class="blog-faq-a"><p>خیر؛ Eurogamer نوشته فقط زمستان ۲۰۲۶ گفته‌ن. روز دقیق نیومده.</p></div></details>
+<details class="blog-faq-item"><summary>Rapid Royale همون Resurgence وارزونه؟</summary><div class="blog-faq-a"><p>آره؛ استودیو گفته نسخه Redsec از همان ایده است: نقشه کوچک، سرعت بالا، برگشت بعد مرگ.</p></div></details>
+<details class="blog-faq-item"><summary>از ۱۵ سپتامبر این مود می‌آد؟</summary><div class="blog-faq-a"><p>خیر؛ ۱۵ سپتامبر مرحله آخر فصل چهار و چت نزدیکـه. Rapid Royale مال فصل پنجه.</p></div></details>
+</section>
+
+""".strip(),
+    },
+
 ]
 
 
@@ -2430,13 +2679,29 @@ def ensure_seo_blog_posts(*, log=None) -> dict[str, int]:
         # Coremega story. Adopt that row so the public URL remains unchanged.
         existing_source = BlogPost.objects.filter(source_url=source_url).first()
         if existing_source is not None and existing_source.admin_edited:
-            emit(f'  seo blog: skipped admin-edited {item["slug"]}')
+            if not existing_source.is_indexable or not existing_source.is_published:
+                existing_source.is_indexable = True
+                existing_source.is_published = True
+                existing_source.save(
+                    update_fields=['is_indexable', 'is_published', 'updated_at']
+                )
+                emit(f'  seo blog: indexable admin-edited {item["slug"]}')
+            else:
+                emit(f'  seo blog: skipped admin-edited {item["slug"]}')
             continue
         if existing_source is None:
             crawled = BlogPost.objects.filter(slug=item['slug']).first()
             if crawled is not None:
                 if crawled.admin_edited:
-                    emit(f'  seo blog: skipped admin-edited {item["slug"]}')
+                    if not crawled.is_indexable or not crawled.is_published:
+                        crawled.is_indexable = True
+                        crawled.is_published = True
+                        crawled.save(
+                            update_fields=['is_indexable', 'is_published', 'updated_at']
+                        )
+                        emit(f'  seo blog: indexable admin-edited {item["slug"]}')
+                    else:
+                        emit(f'  seo blog: skipped admin-edited {item["slug"]}')
                     continue
                 crawled.source_url = source_url
                 crawled.save(update_fields=['source_url', 'updated_at'])

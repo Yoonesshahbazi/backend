@@ -3,9 +3,13 @@ from django.urls import reverse
 
 from apps.common.models import BlogPost
 from apps.common.seo_blog_posts import (
+    BF6_RAPID_ROYALE_SLUG,
+    DAWNWALKER_MILLION_SLUG,
     DUNE_SOLO_SLUG,
     FC27_EARLY_ACCESS_SLUG,
     GTA6_SLEEP_WEIGHT_SLUG,
+    GTA6_HEAT_SLUG,
+    GTA6_UNLOCK_TIMES_SLUG,
     GTA6_WEAPONS_NPC_SLUG,
     ORIGINAL_SOURCE_PREFIX,
     SEO_CAMPAIGN_SLUGS,
@@ -198,6 +202,8 @@ class SeoBlogPostsTests(TestCase):
         self.assertIn('/blog/khabar-gta-6-faaliat-janebi', campaign.body_fa)
         self.assertIn(f'/blog/{GTA6_SLEEP_WEIGHT_SLUG}', campaign.body_fa)
         self.assertIn(f'/blog/{GTA6_WEAPONS_NPC_SLUG}', campaign.body_fa)
+        self.assertIn(f'/blog/{GTA6_UNLOCK_TIMES_SLUG}', campaign.body_fa)
+        self.assertIn(f'/blog/{GTA6_HEAT_SLUG}', campaign.body_fa)
         self.assertNotIn('/blog/khabar-gta-6-cyberleek-lik-rakstar', campaign.body_fa)
 
     def test_gta6_gameplay_netflix_breakdown_has_systems_and_links(self):
@@ -815,6 +821,128 @@ class SeoBlogPostsTests(TestCase):
         )
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json()['slug'], GTA6_WEAPONS_NPC_SLUG)
+
+    def test_gta6_heat_famitsu_original_is_indexable(self):
+        ensure_seo_blog_posts()
+        post = BlogPost.objects.get(slug=GTA6_HEAT_SLUG)
+        self.assertEqual(
+            post.source_url,
+            f'{ORIGINAL_SOURCE_PREFIX}{GTA6_HEAT_SLUG}',
+        )
+        self.assertTrue(post.is_indexable)
+        self.assertTrue(post.is_published)
+        self.assertEqual(post.related_game_id, 'ps-gta6')
+        self.assertEqual(
+            post.title_fa,
+            'بعد از فرار تموم نمی‌شه؛ پلیس ولت نمی‌کنه',
+        )
+        self.assertGreaterEqual(len(post.title_fa), 40)
+        self.assertLessEqual(len(post.title_fa), 60)
+        self.assertIn('blog-story-punch', post.body_fa)
+        self.assertIn('Rob Nelson', post.body_fa)
+        self.assertIn('Famitsu', post.body_fa)
+        self.assertIn('gtavice.net', post.body_fa)
+        self.assertIn('Heat', post.body_fa)
+        self.assertIn('Heat Area', post.body_fa)
+        self.assertIn('snap gun', post.body_fa)
+        self.assertIn('/blog-media/gta6-heat-cover.webp', post.cover_image)
+        self.assertIn('/blog-media/gta6-heat-hud.webp', post.body_fa)
+        self.assertIn('/blog-media/gta6-heat-chase.webp', post.body_fa)
+        self.assertIn('ساختمون خراب', post.body_fa)
+        self.assertIn('/blog-media/gta6-heat-mask.webp', post.body_fa)
+        self.assertIn('/blog-media/gta6-heat-car.webp', post.body_fa)
+        self.assertNotIn('/blog-media/gta6-heat-cover.webp', post.body_fa)
+        self.assertIn('راب نلسون کیست', post.body_fa)
+        self.assertIn('آره؛', post.body_fa)
+        self.assertIn('خیر؛', post.body_fa)
+        self.assertIn('/landing/gta6', post.body_fa)
+        self.assertIn('/game/ps-gta6', post.body_fa)
+        self.assertIn(f'/blog/{GTA6_WEAPONS_NPC_SLUG}', post.body_fa)
+        self.assertIn('می‌شه', post.body_fa)
+        self.assertIn('اگه', post.body_fa)
+        self.assertIn('blog-faq', post.body_fa)
+        self.assertNotIn('میلیون تومان', post.body_fa)
+        self.assertNotIn('خاطرنشان', post.body_fa)
+        self.assertNotIn('طبق گزارش', post.body_fa)
+        self.assertNotIn('لینک فایل لیک', post.body_fa)
+        self.assertNotIn('عدد تومان هم نمی‌سازیم', post.body_fa)
+        self.assertNotIn('عدد تومان ثابت', post.body_fa)
+        self.assertNotIn('ژاپنی اصلی', post.body_fa)
+        campaign = BlogPost.objects.get(slug='gheymat-account-gta-6')
+        self.assertIn(f'/blog/{GTA6_HEAT_SLUG}', campaign.body_fa)
+        res = self.client.get(reverse('blog-detail', kwargs={'slug': GTA6_HEAT_SLUG}))
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()['slug'], GTA6_HEAT_SLUG)
+
+    def test_rewritten_crawl_news_are_indexable_originals(self):
+        ensure_seo_blog_posts()
+        cases = (
+            (
+                GTA6_UNLOCK_TIMES_SLUG,
+                'ps-gta6',
+                'ساعت لانچ GTA 6 دور دنیا یکی نیست',
+                'eurogamer.net',
+                '/landing/gta6',
+            ),
+            (
+                DAWNWALKER_MILLION_SLUG,
+                'ps-the-blood-of-dawnwalker',
+                'Dawnwalker زد یک میلیون؛ نویسنده برای بعدی',
+                'gamesradar.com',
+                '/game/ps-the-blood-of-dawnwalker',
+            ),
+            (
+                BF6_RAPID_ROYALE_SLUG,
+                'ps-battlefield-6',
+                'Battlefield 6 مود سریع Redsec می‌آره',
+                'eurogamer.net',
+                '/game/ps-battlefield-6',
+            ),
+        )
+        for slug, game_id, title_fa, source_host, hub in cases:
+            post = BlogPost.objects.get(slug=slug)
+            self.assertEqual(post.source_url, f'{ORIGINAL_SOURCE_PREFIX}{slug}')
+            self.assertTrue(post.is_indexable)
+            self.assertTrue(post.is_published)
+            self.assertEqual(post.related_game_id, game_id)
+            self.assertEqual(post.title_fa, title_fa)
+            self.assertIn('blog-story-punch', post.body_fa)
+            self.assertIn('blog-faq', post.body_fa)
+            self.assertIn('آره؛', post.body_fa)
+            self.assertIn('خیر؛', post.body_fa)
+            self.assertIn(source_host, post.body_fa)
+            self.assertIn(hub, post.body_fa)
+            self.assertIn('اگه', post.body_fa)
+            self.assertNotIn('میلیون تومان', post.body_fa)
+            self.assertNotIn('خاطرنشان', post.body_fa)
+            res = self.client.get(reverse('blog-detail', kwargs={'slug': slug}))
+            self.assertEqual(res.status_code, 200)
+            self.assertEqual(res.json()['slug'], slug)
+            self.assertTrue(res.json()['isIndexable'])
+        bf6 = BlogPost.objects.get(slug='gheymat-account-battlefield-6')
+        self.assertIn(f'/blog/{BF6_RAPID_ROYALE_SLUG}', bf6.body_fa)
+
+    def test_admin_edited_crawled_pillar_becomes_indexable(self):
+        BlogPost.objects.create(
+            slug=GTA6_UNLOCK_TIMES_SLUG,
+            source_url=(
+                'https://www.eurogamer.net/'
+                'gta-6-worldwide-release-unlock-times-ps5-xbox-series-x-s'
+            ),
+            title_fa='قدیمی',
+            excerpt_fa='x',
+            body_fa='<p>قدیمی</p>',
+            is_published=True,
+            is_indexable=False,
+            admin_edited=True,
+        )
+        ensure_seo_blog_posts()
+        post = BlogPost.objects.get(slug=GTA6_UNLOCK_TIMES_SLUG)
+        self.assertTrue(post.is_indexable)
+        self.assertTrue(post.is_published)
+        self.assertTrue(post.admin_edited)
+        self.assertEqual(post.title_fa, 'قدیمی')
+        self.assertIn('قدیمی', post.body_fa)
 
     def test_fc27_early_access_original_is_indexable(self):
         ensure_seo_blog_posts()
