@@ -7,6 +7,7 @@ from apps.common.seo_blog_posts import (
     DAWNWALKER_MILLION_SLUG,
     DUNE_SOLO_SLUG,
     FC27_EARLY_ACCESS_SLUG,
+    FC27_LITE_SLUG,
     GTA6_SLEEP_WEIGHT_SLUG,
     GTA6_HEAT_SLUG,
     GTA6_UNLOCK_TIMES_SLUG,
@@ -986,11 +987,52 @@ class SeoBlogPostsTests(TestCase):
         self.assertIn('حدس', post.body_fa)
         fc = BlogPost.objects.get(slug='gheymat-account-fc-27')
         self.assertIn(f'/blog/{FC27_EARLY_ACCESS_SLUG}', fc.body_fa)
+        self.assertIn(f'/blog/{FC27_LITE_SLUG}', fc.body_fa)
         res = self.client.get(
             reverse('blog-detail', kwargs={'slug': FC27_EARLY_ACCESS_SLUG})
         )
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json()['slug'], FC27_EARLY_ACCESS_SLUG)
+
+    def test_fc27_lite_original_is_indexable(self):
+        ensure_seo_blog_posts()
+        post = BlogPost.objects.get(slug=FC27_LITE_SLUG)
+        self.assertEqual(
+            post.source_url,
+            f'{ORIGINAL_SOURCE_PREFIX}{FC27_LITE_SLUG}',
+        )
+        self.assertTrue(post.is_indexable)
+        self.assertTrue(post.is_published)
+        self.assertEqual(post.related_game_id, 'ps-ea-fc-27')
+        self.assertEqual(
+            post.title_fa,
+            'فیفا ۲۷ Lite رایگانه؛ Kick-Off است نه کل بازی',
+        )
+        self.assertGreaterEqual(len(post.title_fa), 40)
+        self.assertLessEqual(len(post.title_fa), 60)
+        self.assertEqual(post.cover_image, '/blog-media/fc27-lite-cover.webp')
+        self.assertIn('blog-story-punch', post.body_fa)
+        self.assertIn('ea.com', post.body_fa)
+        self.assertIn('Kick-Off', post.body_fa)
+        self.assertIn('۱۶ UTC', post.body_fa)
+        self.assertIn('۲۵ سپتامبر', post.body_fa)
+        self.assertIn('EA Play', post.body_fa)
+        self.assertIn('/game/ps-ea-fc-27', post.body_fa)
+        self.assertIn('/guides/fc-27', post.body_fa)
+        self.assertIn(f'/blog/{FC27_EARLY_ACCESS_SLUG}', post.body_fa)
+        self.assertIn('آره؛', post.body_fa)
+        self.assertIn('خیر؛', post.body_fa)
+        self.assertIn('می‌شه', post.body_fa)
+        self.assertIn('اگه', post.body_fa)
+        self.assertNotIn('میلیون تومان', post.body_fa)
+        self.assertNotIn('خاطرنشان', post.body_fa)
+        self.assertNotIn('لینک فایل لیک', post.body_fa)
+        self.assertNotIn('عدد تومان هم نمی‌سازیم', post.body_fa)
+        early = BlogPost.objects.get(slug=FC27_EARLY_ACCESS_SLUG)
+        self.assertIn(f'/blog/{FC27_LITE_SLUG}', early.body_fa)
+        res = self.client.get(reverse('blog-detail', kwargs={'slug': FC27_LITE_SLUG}))
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()['slug'], FC27_LITE_SLUG)
 
     def test_crawled_dune_solo_mode_is_adopted_and_rewritten(self):
         old_slug = 'dune-awakening-mmo-3e0ee18a'

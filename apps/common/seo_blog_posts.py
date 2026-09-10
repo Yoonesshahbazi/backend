@@ -14,6 +14,7 @@ GTA6_WEAPONS_NPC_SLUG = 'خبر-gta-6-اسلحه-npc'
 GTA6_UNLOCK_TIMES_SLUG = 'خبر-gta6-ساعت-باز-شدن-gta-6-دور-دنیا-یکی-نیست'
 GTA6_HEAT_SLUG = 'خبر-gta-6-heat-پلیس'
 FC27_EARLY_ACCESS_SLUG = 'خبر-fc-27-ارلی-اکسس-امتیاز'
+FC27_LITE_SLUG = 'خبر-fc-27-lite-رایگان'
 DUNE_SOLO_SLUG = 'خبر-dune-awakening-تک-نفره'
 DAWNWALKER_MILLION_SLUG = (
     'خبر-the-blood-of-dawnwalker-dawnwalker-یک-میلیون-فروخت-استودیو-نویسنده-میخواد'
@@ -1463,6 +1464,7 @@ SEO_PILLAR_POSTS: list[dict] = [
 <ul>
 <li><a href="/game/ps-ea-fc-27">جدول قیمت اکانت قانونی فیفا ۲۷</a></li>
 <li><a href="/guides/fc-27">راهنمای فیفا ۲۷ — ظرفیت و ادیشن</a></li>
+<li><a href="/blog/{FC27_LITE_SLUG}">فیفا ۲۷ Lite رایگان روز لانچ</a></li>
 <li><a href="/blog/gheymat-account-fc-27">راهنمای خرید اکانت FC 27</a></li>
 <li><a href="/guides/ps-account-capacities">ظرفیت ۱، ۲ و ۳</a></li>
 </ul>
@@ -1494,6 +1496,74 @@ SEO_PILLAR_POSTS: list[dict] = [
 """.strip(),
     },
     {
+        'slug': FC27_LITE_SLUG,
+        'title': 'FC 27 Lite is free on launch day, not the full game',
+        'title_fa': 'فیفا ۲۷ Lite رایگانه؛ Kick-Off است نه کل بازی',
+        'excerpt_fa': (
+            'EA نسخهٔ رایگان FC 27 Lite را روز لانچ ۲۵ سپتامبر ساعت ۱۶ UTC می‌آورد. '
+            'Kick-Off هست؛ بازی کامل نیست. هر وقت خواستی می‌شه ارتقا داد.'
+        ),
+        'cover_image': '/blog-media/fc27-lite-cover.webp',
+        'game_ids': ['ps-ea-fc-27'],
+        'body_fa': f"""
+<section class="blog-story" aria-label="نسخه رایگان FC 27 Lite">
+<p class="blog-story-kicker">خبر · فیفا ۲۷ · FC 27 · سپتامبر ۲۰۲۶</p>
+<p class="blog-lead">اگه منتظری <strong>فیفا ۲۷</strong> را عجله بخری، EA یک راه وسط گذاشته. <strong>FC 27 Lite</strong> دانلود رایگان است؛ پیش‌نمایش محدود، روز لانچ. <a href="https://www.ea.com/games/ea-sports-fc/fc-27/news/fc-27-editions-and-release-dates" rel="noopener noreferrer" target="_blank">صفحهٔ ادیشن EA</a> نوشته چند مود انتخابی را می‌شه زد؛ مثالش <strong>Kick-Off</strong> است. هر وقت خواستی می‌شه به بازی کامل ارتقا داد.</p>
+
+<p class="blog-story-punch"><strong>چی قطعیه: رایگان، روز لانچ، Kick-Off، ارتقا. چی شایعه است: FUT داخل Lite، انتقال سیو، یا اینکه همهٔ مودها باز است.</strong></p>
+
+<h2>چی توش است؟</h2>
+<p>Lite بازی کامل نیست. EA فقط Kick-Off را اسم برده. Career، Ultimate Team و The Grounds را از این جمله درنمیاد. سقف ساعت هم نزده؛ فقط گفته پیش‌نمایش است و ارتقا هر وقت ممکن است.</p>
+
+<h2>کی می‌آد؟</h2>
+<p>۲۵ سپتامبر ۲۰۲۶، ساعت ۱۶ UTC — حدود ۱۹:۳۰ به وقت ایران. پلتفرم‌هایی که EA برای Lite نوشته: PlayStation 4، PlayStation 5، Xbox One، Xbox Series X|S، EA App، Steam و Epic Games Store. Nintendo Switch و Switch 2 تو همان لیست Lite نیستند؛ نسخهٔ پولی‌شان جداست.</p>
+<p>ارلی‌اکسس ۱۸ سپتامبر مال Ultimate و Ultimate Plus است. Lite از آن تاریخ باز نمی‌شود.</p>
+
+<p class="blog-story-punch"><strong>Lite از ۱۸ سپتامبر باز نمی‌شود. آن تاریخ مال ادیشن پولی Ultimate است، نه دانلود رایگان.</strong></p>
+
+<h2>با تریال EA Play قاطی نکن</h2>
+<p>از ۱۸ سپتامبر، EA Play تریال ۱۰ ساعتهٔ بازی کامل دارد. Lite برعکس است: پول نمی‌خواهی، محتوا کم است. اگه Career یا FUT را می‌خواهی تست کنی، تریال به کارت می‌آید. اگه فقط یک Kick-Off می‌خواهی ببینی بازی چطور است، Lite همان روز لانچ کافی است.</p>
+
+<h2>برای خرید یعنی چی؟</h2>
+<p>اگه Ultimate Team می‌خواهی و ۱۸ سپتامبر باید تو بازی باشی، Lite کمکت نمی‌کند؛ ادیشن آفر باید Ultimate یا Ultimate Plus باشد. اگه هنوز شک داری استاندارد بگیری، ۲۵ سپتامبر Lite را بزن، بعد تصمیم بگیر. اسم ادیشن را با آفر فروشگاه یکی کن.</p>
+<ul>
+<li><a href="/game/ps-ea-fc-27">جدول قیمت اکانت قانونی فیفا ۲۷</a></li>
+<li><a href="/guides/fc-27">راهنمای فیفا ۲۷ — ظرفیت و ادیشن</a></li>
+<li><a href="/blog/{FC27_EARLY_ACCESS_SLUG}">ارلی‌اکسس ۱۸ سپتامبر</a></li>
+<li><a href="/blog/gheymat-account-fc-27">راهنمای خرید اکانت FC 27</a></li>
+</ul>
+{_cta('ps-ea-fc-27', 'مقایسه قیمت اکانت FC 27')}
+</section>
+
+{_faq_html([
+    (
+        'فیفا ۲۷ رایگان می‌شود؟',
+        'آره؛ Lite رایگان دانلود می‌شود. بازی کامل نیست.',
+    ),
+    (
+        'Lite همان استاندارد است؟',
+        'خیر؛ EA گفته پیش‌نمایش محدود است. مثال مودش Kick-Off است.',
+    ),
+    (
+        'تو Lite می‌شه Ultimate Team زد؟',
+        'خیر؛ EA برای Lite حالت Ultimate Team ننوشته. فقط Kick-Off را مثال زده.',
+    ),
+    (
+        'از ۱۸ سپتامبر Lite باز می‌شود؟',
+        'خیر؛ EA نوشته ۲۵ سپتامبر ساعت ۱۶ UTC. ارلی‌اکسس مال Ultimate و Ultimate Plus است.',
+    ),
+    (
+        'روی Switch هم Lite هست؟',
+        'خیر؛ لیست EA برای Lite پلی‌استیشن، Xbox و فروشگاه‌های PC است. Switch آن‌جا نیست.',
+    ),
+    (
+        'قیمت اکانت قانونی فیفا ۲۷ چقدر است؟',
+        'ادیشن و ظرفیت را مشخص کن، بعد همان روز از جدول مقایسه قیمت ببین.',
+    ),
+])}
+""".strip(),
+    },
+    {
         'slug': 'gheymat-account-fc-27',
         'title': 'EA Sports FC 27 legal account price guide',
         'title_fa': 'فیفا ۲۷ (FC 27) — قیمت اکانت قانونی، ظرفیت و ادیشن',
@@ -1508,7 +1578,7 @@ SEO_PILLAR_POSTS: list[dict] = [
 
 <h2>الان کجای تقویمیم؟</h2>
 <p>عرضه جهانی <strong>۲۵ سپتامبر ۲۰۲۶</strong> است. Ultimate و Ultimate Plus از <strong>۱۸ سپتامبر</strong> ارلی‌اکسس می‌دهند. تا <strong>۳۱ اوت</strong> پیش‌خرید همین دو ادیشن، یک پک ICON بین‌المللی ۸۵+ غیرقابل‌فروش برای Ultimate Team هم می‌دهد.</p>
-<p>۱۷ اوت EA ریتینگ تاپ ۲۷ را گذاشت: کیلیان امباپه، ارلینگ هالند و آلکسیا پوتياس هر سه <strong>۹۱</strong>. ۲۴ اوت کلاس ICON سال ۲۷ آمد؛ اسم‌های درشتش سرخیو آگوئرو، رافائل واران، پپه و کریستین سینکلر است. لوسیو و یایا توره هم از Hero رفتن بالا ICON شدن. عدد ریتینگ نزدیک لانچ با آپدیت اسکواد عوض می‌شود — اسکرین امروز را تا ابد نبند. تقویم نزدیک لانچ: <a href="/blog/{FC27_EARLY_ACCESS_SLUG}">ارلی‌اکسس ۱۸ سپتامبر و رای امتیاز</a>.</p>
+<p>۱۷ اوت EA ریتینگ تاپ ۲۷ را گذاشت: کیلیان امباپه، ارلینگ هالند و آلکسیا پوتياس هر سه <strong>۹۱</strong>. ۲۴ اوت کلاس ICON سال ۲۷ آمد؛ اسم‌های درشتش سرخیو آگوئرو، رافائل واران، پپه و کریستین سینکلر است. لوسیو و یایا توره هم از Hero رفتن بالا ICON شدن. عدد ریتینگ نزدیک لانچ با آپدیت اسکواد عوض می‌شود — اسکرین امروز را تا ابد نبند. تقویم نزدیک لانچ: <a href="/blog/{FC27_EARLY_ACCESS_SLUG}">ارلی‌اکسس ۱۸ سپتامبر و رای امتیاز</a>. نسخهٔ رایگان روز لانچ: <a href="/blog/{FC27_LITE_SLUG}">FC 27 Lite</a>.</p>
 
 <h2>اکانت قانونی یعنی چه؟</h2>
 <p>یعنی فروشگاه واقعی، ظرفیت مشخص و خرید در همان صفحهٔ محصول فروشگاه — نه وعدهٔ مبهم در چت. توضیح کامل: <a href="/guides/legal-ps-accounts">اکانت قانونی چیست؟</a></p>
