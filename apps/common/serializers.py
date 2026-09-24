@@ -64,6 +64,7 @@ class BlogPostListSerializer(serializers.ModelSerializer):
             'excerpt',
             'excerpt_fa',
             'cover_image',
+            'voice_url',
             'source_url',
             'published_at',
             'is_published',
@@ -88,6 +89,7 @@ class BlogPostDetailSerializer(BlogPostListSerializer):
 class BlogPostAdminSerializer(serializers.ModelSerializer):
     site_name = serializers.CharField(source='trusted_site.name', read_only=True, default='')
     cover_image = serializers.CharField(allow_blank=True, required=False, max_length=1000)
+    voice_url = serializers.CharField(allow_blank=True, required=False, max_length=1000)
 
     class Meta:
         model = BlogPost
@@ -104,6 +106,7 @@ class BlogPostAdminSerializer(serializers.ModelSerializer):
             'body',
             'body_fa',
             'cover_image',
+            'voice_url',
             'published_at',
             'is_published',
             'is_indexable',

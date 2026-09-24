@@ -1770,6 +1770,12 @@ class BlogPostAdminViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         qs = super().get_queryset().order_by('-published_at', '-crawled_at')
+        raw = (
+            self.request.query_params.get('has_voice')
+            or self.request.query_params.get('hasVoice')
+        )
+        if str(raw or '').strip().lower() in {'1', 'true', 'yes'}:
+            qs = qs.exclude(voice_url='')
         return admin_blog_posts_filtered(qs, self.request.query_params.get('q') or '')
 
     def perform_create(self, serializer):
@@ -1971,6 +1977,9 @@ class BlogWriterPublishView(views.APIView):
         cover = (
             request.data.get('coverImage') or request.data.get('cover_image') or ''
         ).strip()
+        voice = (
+            request.data.get('voiceUrl') or request.data.get('voice_url') or ''
+        ).strip()
         slug = (request.data.get('slug') or '').strip()
         is_published = request.data.get('isPublished')
         if is_published is None:
@@ -1984,6 +1993,7 @@ class BlogWriterPublishView(views.APIView):
             excerpt_fa=excerpt_fa,
             game_id=game_id,
             cover_image=cover,
+            voice_url=voice,
             slug=slug,
             is_published=bool(is_published),
         )

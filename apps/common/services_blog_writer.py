@@ -13,6 +13,7 @@ Env (same as blog voice):
 """
 from __future__ import annotations
 
+import html
 import json
 import logging
 import re
@@ -178,6 +179,21 @@ def _parse_writer_payload(content: str) -> tuple[str, str]:
     )
 
 
+def normalize_writer_body(text: str) -> str:
+    """Keep HTML as-is; wrap plain paragraphs for the voice/manual form."""
+    raw = (text or '').strip()
+    if not raw:
+        return ''
+    if re.search(r'</?(p|h2|ul|ol|div|section)\b', raw, re.I):
+        return raw
+    chunks = [c.strip() for c in re.split(r'\n\s*\n', raw) if c.strip()]
+    if not chunks:
+        return ''
+    return '\n'.join(
+        f'<p>{html.escape(c).replace(chr(10), "<br>")}</p>' for c in chunks
+    )
+
+
 def _unique_original_slug(base: str) -> str:
     from django.utils.text import slugify
 
@@ -199,6 +215,7 @@ def publish_original_post(
     excerpt_fa: str = '',
     game_id: str = '',
     cover_image: str = '',
+    voice_url: str = '',
     slug: str = '',
     is_published: bool = True,
 ) -> dict[str, Any]:
@@ -210,7 +227,7 @@ def publish_original_post(
     from apps.common.seo_blog_posts import ORIGINAL_SOURCE_PREFIX
 
     title = (title_fa or '').strip()
-    body = (body_fa or '').strip()
+    body = normalize_writer_body(body_fa)
     if not title or not body:
         return {'ok': False, 'error': 'title_fa and body_fa are required', 'post': None}
 
@@ -260,6 +277,7 @@ def publish_original_post(
         body='',
         body_fa=body,
         cover_image=(cover_image or '')[:1000],
+        voice_url=(voice_url or '')[:1000],
         published_at=timezone.now(),
         is_published=bool(is_published),
         is_indexable=True,
@@ -276,6 +294,7 @@ def publish_original_post(
             'is_published': post.is_published,
             'is_indexable': post.is_indexable,
             'related_game_id': post.related_game_id,
+            'voice_url': post.voice_url,
             'path': f'/blog/{post.slug}',
         },
     }

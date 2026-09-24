@@ -148,6 +148,9 @@ MEDIA_ROOT = Path(
 )
 MEDIA_URL = os.environ.get('MEDIA_URL', '/media/')
 MEDIA_UPLOAD_MAX_BYTES = int(os.environ.get('MEDIA_UPLOAD_MAX_BYTES', str(5 * 1024 * 1024)))
+MEDIA_VOICE_UPLOAD_MAX_BYTES = int(
+    os.environ.get('MEDIA_VOICE_UPLOAD_MAX_BYTES', str(25 * 1024 * 1024))
+)
 # Optional CDN / public API origin for absolute media URLs
 MEDIA_CDN_URL = os.environ.get('MEDIA_CDN_URL', '').rstrip('/')
 PUBLIC_API_ORIGIN = os.environ.get(

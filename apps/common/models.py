@@ -65,6 +65,11 @@ class BlogPost(models.Model):
     body = models.TextField(blank=True)
     body_fa = models.TextField(blank=True)
     cover_image = models.URLField(blank=True, max_length=1000)
+    voice_url = models.CharField(
+        blank=True,
+        max_length=1000,
+        help_text='Optional uploaded voice note (/media/voice/…)',
+    )
     published_at = models.DateTimeField(null=True, blank=True)
     is_published = models.BooleanField(default=True)
     # SEO: original guides + catalog-matched crawl news. Weak off-topic news stay False.

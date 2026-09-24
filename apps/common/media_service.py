@@ -23,7 +23,7 @@ from django.core.files.storage import default_storage
 
 logger = logging.getLogger(__name__)
 
-ALLOWED_FOLDERS = frozenset({'covers', 'banners', 'stores', 'sponsors', 'blog'})
+ALLOWED_FOLDERS = frozenset({'covers', 'banners', 'stores', 'sponsors', 'blog', 'voice'})
 ALLOWED_CONTENT = {
     'image/jpeg': '.jpg',
     'image/jpg': '.jpg',
@@ -31,6 +31,22 @@ ALLOWED_CONTENT = {
     'image/webp': '.webp',
     'image/gif': '.gif',
 }
+ALLOWED_AUDIO_CONTENT = {
+    'audio/mpeg': '.mp3',
+    'audio/mp3': '.mp3',
+    'audio/mp4': '.m4a',
+    'audio/x-m4a': '.m4a',
+    'audio/aac': '.aac',
+    'audio/x-aac': '.aac',
+    'audio/ogg': '.ogg',
+    'audio/opus': '.opus',
+    'audio/wav': '.wav',
+    'audio/x-wav': '.wav',
+    'audio/wave': '.wav',
+    'audio/webm': '.webm',
+}
+ALLOWED_AUDIO_EXT = frozenset({'.mp3', '.m4a', '.aac', '.ogg', '.oga', '.opus', '.wav', '.webm'})
+AUDIO_MAX_BYTES = 25 * 1024 * 1024
 
 # Soft caps — keeps LCP images small without looking soft on phone screens
 MAX_EDGE = {
@@ -369,6 +385,73 @@ def write_cover_card_variant(
     return card_rel
 
 
+def audio_extension(upload) -> str:
+    """Return a safe audio suffix, or raise ValueError for non-voice files."""
+    content_type = (getattr(upload, 'content_type', '') or '').lower().split(';')[0].strip()
+    ext = ALLOWED_AUDIO_CONTENT.get(content_type)
+    name_ext = Path(getattr(upload, 'name', '') or '').suffix.lower()
+    if name_ext == '.oga':
+        name_ext = '.ogg'
+    if ext:
+        return ext
+    if name_ext in ALLOWED_AUDIO_EXT:
+        return name_ext
+    raise ValueError('فقط MP3 / M4A / AAC / OGG / WAV / WEBM مجاز است.')
+
+
+def save_audio_upload(upload, folder: str = 'voice', request=None, *, max_bytes: int | None = None) -> dict:
+    """Persist a voice file without image optimization."""
+    folder = (folder or 'voice').strip().lower()
+    if folder != 'voice':
+        raise ValueError('فایل صوتی فقط در پوشه voice ذخیره می‌شود.')
+    limit = int(
+        max_bytes
+        if max_bytes is not None
+        else getattr(settings, 'MEDIA_VOICE_UPLOAD_MAX_BYTES', AUDIO_MAX_BYTES)
+    )
+    size = getattr(upload, 'size', None)
+    if size and size > limit:
+        mb = max(1, round(limit / (1024 * 1024)))
+        raise ValueError(f'حجم فایل صوتی حداکثر {mb} مگابایت است.')
+    ext = audio_extension(upload)
+    raw = upload.read()
+    if not raw:
+        raise ValueError('فایل صوتی خالی است.')
+    if len(raw) > limit:
+        mb = max(1, round(limit / (1024 * 1024)))
+        raise ValueError(f'حجم فایل صوتی حداکثر {mb} مگابایت است.')
+    filename = f'{_safe_stem(getattr(upload, "name", "voice"))}-{uuid.uuid4().hex[:10]}{ext}'
+    relative = f'{folder}/{filename}'
+    if storage_kind() == 'filesystem':
+        try:
+            Path(str(settings.MEDIA_ROOT)).mkdir(parents=True, exist_ok=True)
+        except Exception:
+            pass
+    saved = default_storage.save(relative, ContentFile(raw, name=filename))
+    try:
+        storage_url = default_storage.url(saved)
+    except Exception:
+        storage_url = ''
+    media_path = f'/media/{saved.lstrip("/")}'
+    if storage_kind() == 's3' and storage_url and str(storage_url).startswith(('http://', 'https://')):
+        url = str(storage_url)
+        path = media_path
+    else:
+        path = media_path
+        url = public_media_url(media_path, request=request)
+    return {
+        'ok': True,
+        'path': path if str(path).startswith('/') else path,
+        'url': url,
+        'durable': is_durable_media(),
+        'storage': storage_kind(),
+        'folder': folder,
+        'name': Path(saved).name,
+        'bytes': len(raw),
+        'card_path': '',
+    }
+
+
 def optimize_image(upload, folder: str = 'covers') -> tuple[ContentFile, str, str, int]:
     """
     Returns (content_file, ext, content_type, byte_size).
@@ -459,6 +542,8 @@ def save_upload(
     folder = (folder or 'covers').strip().lower()
     if folder not in ALLOWED_FOLDERS:
         folder = 'covers'
+    if folder == 'voice':
+        return save_audio_upload(upload, folder=folder, request=request, max_bytes=max_bytes)
 
     limit = int(
         max_bytes
