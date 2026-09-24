@@ -89,7 +89,7 @@ class BlogPostDetailSerializer(BlogPostListSerializer):
 class BlogPostAdminSerializer(serializers.ModelSerializer):
     site_name = serializers.CharField(source='trusted_site.name', read_only=True, default='')
     cover_image = serializers.CharField(allow_blank=True, required=False, max_length=1000)
-    voice_url = serializers.CharField(allow_blank=True, required=False, max_length=1000)
+    voice_url = serializers.CharField(allow_blank=True, required=False, max_length=4000)
 
     class Meta:
         model = BlogPost

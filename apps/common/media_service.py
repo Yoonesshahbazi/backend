@@ -46,7 +46,14 @@ ALLOWED_AUDIO_CONTENT = {
     'audio/webm': '.webm',
 }
 ALLOWED_AUDIO_EXT = frozenset({'.mp3', '.m4a', '.aac', '.ogg', '.oga', '.opus', '.wav', '.webm'})
+ALLOWED_ZIP_CONTENT = frozenset({
+    'application/zip',
+    'application/x-zip',
+    'application/x-zip-compressed',
+    'application/octet-stream',
+})
 AUDIO_MAX_BYTES = 25 * 1024 * 1024
+ZIP_MAX_FILES = 20
 
 # Soft caps — keeps LCP images small without looking soft on phone screens
 MAX_EDGE = {
@@ -396,38 +403,45 @@ def audio_extension(upload) -> str:
         return ext
     if name_ext in ALLOWED_AUDIO_EXT:
         return name_ext
-    raise ValueError('فقط MP3 / M4A / AAC / OGG / WAV / WEBM مجاز است.')
+    raise ValueError('فقط MP3 / M4A / AAC / OGG / WAV / WEBM یا ZIP مجاز است.')
 
 
-def save_audio_upload(upload, folder: str = 'voice', request=None, *, max_bytes: int | None = None) -> dict:
-    """Persist a voice file without image optimization."""
-    folder = (folder or 'voice').strip().lower()
-    if folder != 'voice':
-        raise ValueError('فایل صوتی فقط در پوشه voice ذخیره می‌شود.')
-    limit = int(
-        max_bytes
-        if max_bytes is not None
-        else getattr(settings, 'MEDIA_VOICE_UPLOAD_MAX_BYTES', AUDIO_MAX_BYTES)
-    )
-    size = getattr(upload, 'size', None)
-    if size and size > limit:
-        mb = max(1, round(limit / (1024 * 1024)))
-        raise ValueError(f'حجم فایل صوتی حداکثر {mb} مگابایت است.')
-    ext = audio_extension(upload)
-    raw = upload.read()
-    if not raw:
-        raise ValueError('فایل صوتی خالی است.')
-    if len(raw) > limit:
-        mb = max(1, round(limit / (1024 * 1024)))
-        raise ValueError(f'حجم فایل صوتی حداکثر {mb} مگابایت است.')
-    filename = f'{_safe_stem(getattr(upload, "name", "voice"))}-{uuid.uuid4().hex[:10]}{ext}'
+def is_zip_upload(upload) -> bool:
+    name_ext = Path(getattr(upload, 'name', '') or '').suffix.lower()
+    content_type = (getattr(upload, 'content_type', '') or '').lower().split(';')[0].strip()
+    return name_ext == '.zip' or content_type in {
+        'application/zip',
+        'application/x-zip',
+        'application/x-zip-compressed',
+    }
+
+
+def _safe_zip_member_name(name: str) -> str:
+    raw = (name or '').replace('\\', '/')
+    if raw.startswith('/') or raw.startswith('../') or '/../' in raw or raw.endswith('/..'):
+        raise ValueError('مسیر فایل داخل ZIP مجاز نیست.')
+    leaf = Path(raw).name
+    if not leaf or leaf in {'.', '..'}:
+        raise ValueError('نام فایل داخل ZIP نامعتبر است.')
+    return leaf
+
+
+def _zip_audio_ext(name: str) -> str | None:
+    ext = Path(name).suffix.lower()
+    if ext == '.oga':
+        ext = '.ogg'
+    return ext if ext in ALLOWED_AUDIO_EXT else None
+
+
+def _persist_voice_bytes(data: bytes, *, stem: str, ext: str, folder: str, request=None) -> dict:
+    filename = f'{_safe_stem(stem)}-{uuid.uuid4().hex[:10]}{ext}'
     relative = f'{folder}/{filename}'
     if storage_kind() == 'filesystem':
         try:
             Path(str(settings.MEDIA_ROOT)).mkdir(parents=True, exist_ok=True)
         except Exception:
             pass
-    saved = default_storage.save(relative, ContentFile(raw, name=filename))
+    saved = default_storage.save(relative, ContentFile(data, name=filename))
     try:
         storage_url = default_storage.url(saved)
     except Exception:
@@ -447,9 +461,110 @@ def save_audio_upload(upload, folder: str = 'voice', request=None, *, max_bytes:
         'storage': storage_kind(),
         'folder': folder,
         'name': Path(saved).name,
-        'bytes': len(raw),
+        'bytes': len(data),
         'card_path': '',
     }
+
+
+def save_voice_zip(upload, folder: str = 'voice', request=None, *, max_bytes: int | None = None) -> dict:
+    """Unpack allowed audio from a zip and persist each file."""
+    import zipfile
+
+    folder = (folder or 'voice').strip().lower()
+    if folder != 'voice':
+        raise ValueError('فایل ZIP فقط در پوشه voice ذخیره می‌شود.')
+    limit = int(
+        max_bytes
+        if max_bytes is not None
+        else getattr(settings, 'MEDIA_VOICE_UPLOAD_MAX_BYTES', AUDIO_MAX_BYTES)
+    )
+    size = getattr(upload, 'size', None)
+    if size and size > limit:
+        mb = max(1, round(limit / (1024 * 1024)))
+        raise ValueError(f'حجم فایل ZIP حداکثر {mb} مگابایت است.')
+    raw = upload.read()
+    if not raw:
+        raise ValueError('فایل ZIP خالی است.')
+    if len(raw) > limit:
+        mb = max(1, round(limit / (1024 * 1024)))
+        raise ValueError(f'حجم فایل ZIP حداکثر {mb} مگابایت است.')
+    bio = io.BytesIO(raw)
+    if not zipfile.is_zipfile(bio):
+        raise ValueError('فایل ZIP معتبر نیست.')
+    bio.seek(0)
+    saved_rows: list[dict] = []
+    try:
+        zf = zipfile.ZipFile(bio)
+    except zipfile.BadZipFile as exc:
+        raise ValueError('فایل ZIP معتبر نیست.') from exc
+    with zf:
+        infos = [
+            info
+            for info in zf.infolist()
+            if not info.is_dir()
+            and '__macosx' not in info.filename.lower()
+            and not Path(info.filename).name.startswith('.')
+        ]
+        if len(infos) > ZIP_MAX_FILES:
+            raise ValueError(f'داخل ZIP حداکثر {ZIP_MAX_FILES} فایل مجاز است.')
+        for info in infos:
+            ext = _zip_audio_ext(info.filename)
+            if not ext:
+                continue
+            if info.file_size > limit:
+                mb = max(1, round(limit / (1024 * 1024)))
+                raise ValueError(f'حجم هر فایل داخل ZIP حداکثر {mb} مگابایت است.')
+            leaf = _safe_zip_member_name(info.filename)
+            data = zf.read(info)
+            if not data:
+                continue
+            saved_rows.append(
+                _persist_voice_bytes(
+                    data, stem=Path(leaf).stem, ext=ext, folder=folder, request=request
+                )
+            )
+    if not saved_rows:
+        raise ValueError('داخل ZIP هیچ فایل صوتی مجازی پیدا نشد.')
+    first = saved_rows[0]
+    paths = [row['path'] for row in saved_rows]
+    first['paths'] = paths
+    first['path'] = '\n'.join(paths)
+    first['url'] = first.get('url') or paths[0]
+    first['name'] = first.get('name') or ''
+    first['bytes'] = sum(row.get('bytes') or 0 for row in saved_rows)
+    return first
+
+
+def save_audio_upload(upload, folder: str = 'voice', request=None, *, max_bytes: int | None = None) -> dict:
+    """Persist a voice file without image optimization."""
+    folder = (folder or 'voice').strip().lower()
+    if folder != 'voice':
+        raise ValueError('فایل صوتی فقط در پوشه voice ذخیره می‌شود.')
+    if is_zip_upload(upload):
+        return save_voice_zip(upload, folder=folder, request=request, max_bytes=max_bytes)
+    limit = int(
+        max_bytes
+        if max_bytes is not None
+        else getattr(settings, 'MEDIA_VOICE_UPLOAD_MAX_BYTES', AUDIO_MAX_BYTES)
+    )
+    size = getattr(upload, 'size', None)
+    if size and size > limit:
+        mb = max(1, round(limit / (1024 * 1024)))
+        raise ValueError(f'حجم فایل صوتی حداکثر {mb} مگابایت است.')
+    ext = audio_extension(upload)
+    raw = upload.read()
+    if not raw:
+        raise ValueError('فایل صوتی خالی است.')
+    if len(raw) > limit:
+        mb = max(1, round(limit / (1024 * 1024)))
+        raise ValueError(f'حجم فایل صوتی حداکثر {mb} مگابایت است.')
+    return _persist_voice_bytes(
+        raw,
+        stem=getattr(upload, 'name', 'voice'),
+        ext=ext,
+        folder=folder,
+        request=request,
+    )
 
 
 def optimize_image(upload, folder: str = 'covers') -> tuple[ContentFile, str, str, int]:

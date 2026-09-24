@@ -67,8 +67,8 @@ class BlogPost(models.Model):
     cover_image = models.URLField(blank=True, max_length=1000)
     voice_url = models.CharField(
         blank=True,
-        max_length=1000,
-        help_text='Optional uploaded voice note (/media/voice/…)',
+        max_length=4000,
+        help_text='Optional uploaded voice note(s) (/media/voice/…, newline-joined)',
     )
     published_at = models.DateTimeField(null=True, blank=True)
     is_published = models.BooleanField(default=True)

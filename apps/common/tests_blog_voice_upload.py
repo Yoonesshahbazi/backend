@@ -1,12 +1,23 @@
+import io
+import zipfile
+
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase, TestCase, override_settings
 from rest_framework.test import APIClient
 
 from apps.catalog.models import Game
-from apps.common.media_service import audio_extension, save_upload
+from apps.common.media_service import audio_extension, is_zip_upload, save_upload
 from apps.common.models import BlogPost
 from apps.common.services_blog_writer import normalize_writer_body, publish_original_post
+
+
+def _zip_bytes(members: dict[str, bytes]) -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, 'w') as zf:
+        for name, data in members.items():
+            zf.writestr(name, data)
+    return buf.getvalue()
 
 User = get_user_model()
 
@@ -54,6 +65,47 @@ class VoiceUploadPersistTests(TestCase):
         )
         with self.assertRaises(ValueError):
             save_upload(upload, folder='blog')
+
+    def test_save_upload_extracts_audio_from_zip(self):
+        raw = _zip_bytes(
+            {
+                'one.mp3': b'ID3' + b'\x00' * 32,
+                'nested/two.m4a': b'ftyp' + b'\x00' * 16,
+                'readme.txt': b'ignore me',
+            }
+        )
+        upload = SimpleUploadedFile('voices.zip', raw, content_type='application/zip')
+        result = save_upload(upload, folder='voice')
+        self.assertTrue(result['ok'])
+        paths = result['paths']
+        self.assertEqual(len(paths), 2)
+        self.assertTrue(all(p.startswith('/media/voice/') for p in paths))
+        self.assertTrue(paths[0].endswith('.mp3'))
+        self.assertTrue(paths[1].endswith('.m4a'))
+        self.assertEqual(result['path'], '\n'.join(paths))
+
+    def test_save_upload_rejects_empty_zip(self):
+        raw = _zip_bytes({})
+        upload = SimpleUploadedFile('empty.zip', raw, content_type='application/zip')
+        with self.assertRaises(ValueError) as ctx:
+            save_upload(upload, folder='voice')
+        self.assertIn('ZIP', str(ctx.exception))
+
+    def test_save_upload_rejects_zip_slip(self):
+        raw = _zip_bytes({'../evil.mp3': b'ID3' + b'\x00' * 16})
+        upload = SimpleUploadedFile('slip.zip', raw, content_type='application/zip')
+        with self.assertRaises(ValueError):
+            save_upload(upload, folder='voice')
+
+
+class ZipDetectTests(SimpleTestCase):
+    def test_is_zip_upload_by_name_and_type(self):
+        zipped = SimpleUploadedFile('pack.zip', b'PK', content_type='application/octet-stream')
+        typed = SimpleUploadedFile('pack.bin', b'PK', content_type='application/zip')
+        mp3 = SimpleUploadedFile('note.mp3', b'ID3', content_type='audio/mpeg')
+        self.assertTrue(is_zip_upload(zipped))
+        self.assertTrue(is_zip_upload(typed))
+        self.assertFalse(is_zip_upload(mp3))
 
 
 class VoiceBlogPublishTests(TestCase):
