@@ -13,6 +13,8 @@ GTA6_SLEEP_WEIGHT_SLUG = 'خبر-gta-6-جی-تی-ای-6-خواب-وزن'
 GTA6_WEAPONS_NPC_SLUG = 'خبر-gta-6-اسلحه-npc'
 GTA6_UNLOCK_TIMES_SLUG = 'خبر-gta6-ساعت-باز-شدن-gta-6-دور-دنیا-یکی-نیست'
 GTA6_HEAT_SLUG = 'خبر-gta-6-heat-پلیس'
+GTA6_MIAMI_SIGN_SLUG = 'خبر-gta-6-تابلو-vice-city-میامی'
+GTA6_ALBUM_SLUG = 'خبر-gta-6-آلبوم-the-album'
 FC27_EARLY_ACCESS_SLUG = 'خبر-fc-27-ارلی-اکسس-امتیاز'
 FC27_LITE_SLUG = 'خبر-fc-27-lite-رایگان'
 DUNE_SOLO_SLUG = 'خبر-dune-awakening-تک-نفره'
@@ -240,7 +242,7 @@ SEO_PILLAR_POSTS: list[dict] = [
 
 <h2>تا انتشار چه خبرهایی رو دنبال کنیم؟</h2>
 <p>نگاه تمدیدشده رسمی ۲۷ اوت روی نت‌فلیکس پخش شد. <a href="/blog/khabar-gta-6-gameplay-netflix">نقد و بررسی جی‌تی‌ای ۶</a> و <a href="/blog/khabar-gta-6-faaliat-janebi">فعالیت‌های جانبی همان فوتیج</a> را بخوان. ساعت پخش: <a href="/blog/khabar-gta-6-netflix-pasfarda">خبر نت‌فلیکس</a> و <a href="/blog/khabar-gta-6-netflix-saat-iran">ساعت ایران برای یوتیوب</a>. هاب خرید: <a href="/landing/gta6">لندینگ جی‌تی‌ای ۶</a>.</p>
-<p>لیک سایبرلیک این رویداد را کنسل نکرد و تاریخ ۱۹ نوامبر سر جایش است. گزارش کامل لیک: <a href="/blog/khabar-gta-6-cyberleek-lik-rockstar">سایبرلیک و تعقیب راکستار</a>. خبر همه‌گیر دیگر: <a href="/blog/khabar-gta-6-merkhasi-artesh-amerika">مرخصی جی‌تی‌ای ۶ برای سربازان ارتش آمریکا</a>. خواب و وزن لوسیا و جیسون: <a href="/blog/خبر-gta-6-جی-تی-ای-6-خواب-وزن">اپ سلامت داخل بازی</a>. اسلحه و واکنش مردم: <a href="/blog/خبر-gta-6-اسلحه-npc">شاتگان از هوا درنمیاد</a>. ساعت لانچ: <a href="/blog/خبر-gta6-ساعت-باز-شدن-gta-6-دور-دنیا-یکی-نیست">ریجن اکانت، نه نیمه‌شب جهانی</a>. Heat بعد از فرار: <a href="/blog/خبر-gta-6-heat-پلیس">پلیس ولت نمی‌کنه</a>. این مطلب با خبر رسمی به‌روز می‌شه؛ نه با هر شایعه. نزدیک عرضه دوباره <a href="/game/ps-gta6">جدول قیمت</a> رو چک کن.</p>
+<p>لیک سایبرلیک این رویداد را کنسل نکرد و تاریخ ۱۹ نوامبر سر جایش است. گزارش کامل لیک: <a href="/blog/khabar-gta-6-cyberleek-lik-rockstar">سایبرلیک و تعقیب راکستار</a>. خبر همه‌گیر دیگر: <a href="/blog/khabar-gta-6-merkhasi-artesh-amerika">مرخصی جی‌تی‌ای ۶ برای سربازان ارتش آمریکا</a>. خواب و وزن لوسیا و جیسون: <a href="/blog/خبر-gta-6-جی-تی-ای-6-خواب-وزن">اپ سلامت داخل بازی</a>. اسلحه و واکنش مردم: <a href="/blog/خبر-gta-6-اسلحه-npc">شاتگان از هوا درنمیاد</a>. ساعت لانچ: <a href="/blog/خبر-gta6-ساعت-باز-شدن-gta-6-دور-دنیا-یکی-نیست">ریجن اکانت، نه نیمه‌شب جهانی</a>. Heat بعد از فرار: <a href="/blog/خبر-gta-6-heat-پلیس">پلیس ولت نمی‌کنه</a>. تابلوی میامی: <a href="/blog/خبر-gta-6-تابلو-vice-city-میامی">سقف سالن Heat</a>. لیست آهنگ: <a href="/blog/خبر-gta-6-آلبوم-the-album">شب Vice City</a>. این مطلب با خبر رسمی به‌روز می‌شه؛ نه با هر شایعه. نزدیک عرضه دوباره <a href="/game/ps-gta6">جدول قیمت</a> رو چک کن.</p>
 
 <h2>خلاصهٔ ماجرا</h2>
 <p>GTA 6 در <strong>۱۹ نوامبر ۲۰۲۶</strong> برای PS5 و Xbox Series X|S می‌آد. برای خرید عجله نکن؛ اول ادیشن و ظرفیت مناسب خودت رو انتخاب کن، بعد <a href="/game/ps-gta6">قیمت فروشگاه‌ها رو کنار هم ببین</a>.</p>
@@ -2510,6 +2512,234 @@ SEO_PILLAR_POSTS: list[dict] = [
 <details class="blog-faq-item"><summary>قیمت اکانت قانونی GTA 6 چقدره؟</summary><div class="blog-faq-a"><p>عدد تومان ثابت اینجا نمی‌نویسیم. ادیشن و ظرفیت رو مشخص کن، بعد همان روز از جدول مقایسه قیمت ببین.</p></div></details>
 </section>
 
+""".strip(),
+    },
+    {
+        'slug': GTA6_ALBUM_SLUG,
+        'title': '78 songs for a Vice City night drive before GTA 6',
+        'title_fa': 'هفتاد و هشت آهنگ شب Vice City برای GTA 6',
+        'excerpt_fa': (
+            'Hot Together و Love Is a Long Road را تریلر پخش کرده. '
+            'بقیهٔ این ۷۸ تا لیست شنیدنی شب نئون است، نه فهرست رسمی رادیو.'
+        ),
+        'cover_image': '/blog-media/gta6-the-album-cover.webp',
+        'game_ids': ['ps-gta6'],
+        'body_fa': f"""
+<section class="blog-story" aria-label="لیست آهنگ شب Vice City">
+<p class="blog-story-kicker">لیست · GTA 6 · موسیقی · سپتامبر ۲۰۲۶</p>
+<p class="blog-lead">اگه تا ۱۹ نوامبر بخوای با حال <strong>Vice City</strong> برانی، از همین‌جا شروع کن. دو تای اول را خود تریلر <strong>GTA 6</strong> پخش کرده: <strong>Hot Together</strong> از The Pointer Sisters، و <strong>Love Is a Long Road</strong> از Tom Petty. کاور مال <strong>Grand Theft Auto VI: The Album</strong> است؛ اسم‌های پایین فهرست آن آلبوم نیستند.</p>
+
+<p class="blog-story-punch"><strong>چی قطعیه: همون دو آهنگ تریلر. چی این صفحه است: هفتاد و هشت اسم، به همین ترتیب، برای شب نئون. راکستار این لیست را به‌عنوان رادیو بازی نداده.</strong></p>
+
+{_story_frame(
+    src='/blog-media/gta6-the-album-cover.webp',
+    alt='کاور Grand Theft Auto VI: The Album؛ لوسیا و جیسون، فلامینگو و صفحهٔ صورتی',
+    caption='کاور آلبوم رسمی. لیست پایین مال همان آلبوم نیست.',
+)}
+
+<h2>همهٔ اسم‌ها</h2>
+<p>از بالا برو پایین. می‌شه از دو تای تریلر شروع کرد و رفت تا ته، جایی که Aves 49 و Phenomeno و Zinho نشسته‌اند.</p>
+<ul>
+<li><strong>Hot Together</strong> — The Pointer Sisters</li>
+<li><strong>Love Is A Long Road</strong> — Tom Petty</li>
+<li><strong>Dead to Me</strong> — Maximum Love</li>
+<li><strong>Temptation</strong> — OMA</li>
+<li><strong>Little Dark Age</strong> — MGMT</li>
+<li><strong>Calling on a Feeling</strong> — Maximum Love</li>
+<li><strong>Midnight City</strong> — M83</li>
+<li><strong>Everybody Wants To Rule The World</strong> — Tears for Fears</li>
+<li><strong>One Right Now</strong> — Post Malone</li>
+<li><strong>A Star Will Rise</strong> — Maximum Love</li>
+<li><strong>Pookie</strong> — Aya Nakamura</li>
+<li><strong>I Love Rock 'N Roll</strong> — Joan Jett &amp; the Blackhearts</li>
+<li><strong>Feel Good Inc.</strong> — Gorillaz</li>
+<li><strong>Pink Ocean</strong> — The Voidz</li>
+<li><strong>Forever</strong> — Maximum Love</li>
+<li><strong>Everlong</strong> — Foo Fighters</li>
+<li><strong>Liquid Reign</strong> — Dark Stares</li>
+<li><strong>Future Starts Slow</strong> — The Kills</li>
+<li><strong>Red Lights</strong> — Maximum Love</li>
+<li><strong>One More Time</strong> — Daft Punk</li>
+<li><strong>Starfields</strong> — Maximum Love</li>
+<li><strong>Ultrafiche of You</strong> — Com Truise</li>
+<li><strong>Strange Times</strong> — The Black Keys</li>
+<li><strong>Kerosene</strong> — Crystal Castles</li>
+<li><strong>Odd Look</strong> — Kavinsky</li>
+<li><strong>Sacrifice</strong> — The Weeknd</li>
+<li><strong>Dream Getaway</strong> — Maximum Love</li>
+<li><strong>Rock That Body</strong> — Black Eyed Peas</li>
+<li><strong>Music Sounds Better With You (Radio Edit)</strong> — Stardust</li>
+<li><strong>Da Funk</strong> — Daft Punk</li>
+<li><strong>Cherry</strong> — Chromatics</li>
+<li><strong>All My Heroes (ft. Sarah Rebecca)</strong> — Naeleck</li>
+<li><strong>Living On My Own (No More Brothers Radio Mix)</strong> — Freddie Mercury</li>
+<li><strong>Heavy Lies the Crown</strong> — Maximum Love</li>
+<li><strong>Borderline</strong> — Tame Impala</li>
+<li><strong>Save Your Tears</strong> — The Weeknd</li>
+<li><strong>Memory</strong> — Com Truise</li>
+<li><strong>I got the money</strong> — Aves 49</li>
+<li><strong>You're On (feat. Kyan)</strong> — Madeon</li>
+<li><strong>Vision</strong> — Maximum Love</li>
+<li><strong>Black Hole Sun</strong> — Soundgarden</li>
+<li><strong>Leave It In My Dreams</strong> — The Voidz</li>
+<li><strong>So Far Away</strong> — Lazerhawk</li>
+<li><strong>I Wonder</strong> — Kanye West</li>
+<li><strong>Emotion</strong> — Daft Punk</li>
+<li><strong>Brokendate</strong> — Com Truise</li>
+<li><strong>Black Magic</strong> — Maximum Love</li>
+<li><strong>Blinding Lights</strong> — The Weeknd</li>
+<li><strong>Tainted Love</strong> — Soft Cell</li>
+<li><strong>They Don't Love You Like I Do</strong> — Maximum Love</li>
+<li><strong>Propagation</strong> — Com Truise</li>
+<li><strong>The Perfect Girl</strong> — Mareux</li>
+<li><strong>Nightcall</strong> — Kavinsky</li>
+<li><strong>Take on Me</strong> — a-ha</li>
+<li><strong>The Chain (2004 Remaster)</strong> — Fleetwood Mac</li>
+<li><strong>Night Is on My Mind</strong> — Oliver</li>
+<li><strong>Back it up</strong> — Fernando Sucré</li>
+<li><strong>End of Line (From TRON: Legacy)</strong> — Daft Punk</li>
+<li><strong>At The Door</strong> — The Strokes</li>
+<li><strong>Meet Me Halfway</strong> — Black Eyed Peas</li>
+<li><strong>The Perfect Girl (The Motion Retrowave Remix)</strong> — Mareux</li>
+<li><strong>Signatune (Thomas Bangalter Edit)</strong> — DJ Mehdi</li>
+<li><strong>Free Bird</strong> — Lynyrd Skynyrd</li>
+<li><strong>I'll Be Around</strong> — Empire Of The Sun</li>
+<li><strong>Jump in the Pool</strong> — Friendly Fires</li>
+<li><strong>Moonlight</strong> — Death From Above 1979</li>
+<li><strong>Robot Rock</strong> — Daft Punk</li>
+<li><strong>Boy avec TB Prod (Exclu)</strong> — Phenomeno</li>
+<li><strong>Praise God</strong> — Kanye West</li>
+<li><strong>Pacific Coast Highway</strong> — Kavinsky</li>
+<li><strong>It's My Life (1997 Remaster)</strong> — Talk Talk</li>
+<li><strong>Énergie</strong> — Phenomeno</li>
+<li><strong>Ma femme guinéenne</strong> — Fernando Sucré</li>
+<li><strong>BoNiTa!</strong> — OMA</li>
+<li><strong>C'EST GOOD</strong> — WIPI</li>
+<li><strong>Road</strong> — Aves 49</li>
+<li><strong>NANA</strong> — Zinho</li>
+<li><strong>HUSTLER FREESTYLE 1</strong> — Aves 49</li>
+</ul>
+
+<blockquote class="blog-story-pull">
+<p>تاریخ بازی همان <strong>۱۹ نوامبر ۲۰۲۶</strong> روی PS5 و Xbox Series X|S است. این لیست ادیشن و ظرفیت را عوض نمی‌کند.</p>
+</blockquote>
+
+<h2>برای خرید چی؟</h2>
+<p>آهنگ مسیر اکانت را عوض نمی‌کند. ادیشن درست، ظرفیت درست، بعد جدول همان روز.</p>
+<ul>
+<li><a href="/landing/gta6">لندینگ جی‌تی‌ای ۶ — تاریخ، ادیشن، لوسیا</a></li>
+<li><a href="/blog/{GTA6_MIAMI_SIGN_SLUG}">تابلوی Vice City روی سقف میامی</a></li>
+<li><a href="/blog/{GTA6_HEAT_SLUG}">Heat بعد از فرار؛ پلیس ولت نمی‌کنه</a></li>
+<li><a href="/blog/gheymat-account-gta-6">مقاله کمپین — از تاریخ تا قیمت</a></li>
+<li><a href="/game/ps-gta6">جدول مقایسه قیمت اکانت قانونی GTA 6</a></li>
+</ul>
+{_cta('ps-gta6', 'مقایسه قیمت اکانت GTA 6')}
+</section>
+
+{_faq_html([
+    (
+        'این فهرست رسمی رادیو GTA 6 است؟',
+        'خیر؛ راکستار ایستگاه‌ها را هنوز اسم‌به‌اسم نداده. دو آهنگ اول را تریلر پخش کرده. بقیه لیست شنیدنی همین صفحه است.',
+    ),
+    (
+        'Hot Together تو تریلر بوده؟',
+        'آره؛ تریلر دوم GTA 6 با The Pointer Sisters همین آهنگ را پخش کرده.',
+    ),
+    (
+        'Love Is a Long Road هم رسمی است؟',
+        'آره؛ تریلر اول با Tom Petty همین ترک را داشته.',
+    ),
+    (
+        'بقیهٔ آهنگ‌ها هم داخل بازی تأیید شده؟',
+        'خیر؛ از Dead to Me تا HUSTLER FREESTYLE 1 را برای حال همان شب جمع کردیم، نه از اعلام راکستار.',
+    ),
+    (
+        'قیمت اکانت قانونی GTA 6 چقدر است؟',
+        'ادیشن و ظرفیت را مشخص کن، بعد همان روز از جدول مقایسه قیمت ببین.',
+    ),
+])}
+""".strip(),
+    },
+    {
+        'slug': GTA6_MIAMI_SIGN_SLUG,
+        'title': 'Miami put a Welcome to Vice City sign on the Heat arena',
+        'title_fa': 'تابلوی Vice City رفت روی سقف سالن Heat میامی',
+        'excerpt_fa': (
+            'میامی-دید با راکستار قرارداد ۹۷۵ هزار دلاری بسته و ۲۲ سپتامبر '
+            'تابلوی Welcome to Vice City را با هلیکوپتر روی Kaseya Center گذاشته.'
+        ),
+        'cover_image': '/blog-media/gta6-miami-vice-city-sign.webp',
+        'game_ids': ['ps-gta6'],
+        'body_fa': f"""
+<section class="blog-story" aria-label="تابلوی Welcome to Vice City در میامی">
+<p class="blog-story-kicker">خبر · GTA 6 · میامی · سپتامبر ۲۰۲۶</p>
+<p class="blog-lead">میامی واقعاً یک تابلوی صورتی <strong>Welcome to Vice City</strong> بالا برده. نه روی بیلبورد معمولی؛ روی سقف <strong>Kaseya Center</strong>، همان سالنی که <strong>Miami Heat</strong> آن‌جا بازی می‌کند. شهرستان <strong>Miami-Dade</strong> صاحب سالن است و با <strong>Rockstar</strong> برای <strong>GTA 6</strong> قرارداد تبلیغ بسته. جزئیات را <a href="https://www.miamiherald.com/news/local/community/miami-dade/article317341535.html" rel="noopener noreferrer" target="_blank">میامی هرالد</a> ۲۲ سپتامبر ۲۰۲۶ نوشته.</p>
+
+<p class="blog-story-punch"><strong>چی قطعیه: قرارداد ۹۷۵ هزار دلار، امضای ۱۰ سپتامبر، نصب با هلیکوپتر در ۲۲ سپتامبر، و اعتراض کمیسر و کلانتر. چی هنوز ساخته نشده: دروازهٔ فرودگاه و دریچهٔ خیابان با لوگوی Vice City.</strong></p>
+
+<h2>قرارداد چقدر است؟</h2>
+<p>شهردار <strong>Daniella Levine Cava</strong> قرارداد سقف را ۱۰ سپتامبر امضا کرده. دفترش متن را همان ۲۲ سپتامبر عصر بیرون داده؛ هرالد از ۱۱ سپتامبر دنبال سند بوده. رقم قرارداد <strong>۹۷۵ هزار دلار</strong> است. رئیس دفتر شهردار، <strong>Christopher Hudtwalcker</strong>، تو جلسهٔ بودجه گفته این بزرگ‌ترین پدیدهٔ فرهنگی امسال است و شهرستان نمی‌خواسته این پول را از دست بدهد.</p>
+<p>شهردار می‌خواهد پول برود برای پارک عقب سالن، زمینی که شهرستان به آن <strong>Parcel B</strong> می‌گوید. کمیسر <strong>Juan Carlos Bermudez</strong> می‌خواهد سهم ادارهٔ کلانتر شود.</p>
+
+<h2>تابلو کی بالا رفت؟</h2>
+<p>سه‌شنبه ۲۲ سپتامبر، بعدازظهر، هلیکوپتر حروف را یکی‌یکی روی سقف گذاشت. هرالد نوشته از هوا، روی اسکله، خوب دیده می‌شه. شهر میامی و <strong>Miami Beach</strong> هم با راکستار قرارداد تبلیغ دارند، ولی هیچ‌کدام به اندازهٔ این سقف شلوغ نیست.</p>
+
+{_story_frame(
+    src='/blog-media/gta6-miami-vice-city-sign.webp',
+    alt='هلیکوپتر حروف Welcome to Vice City را روی سقف Kaseya Center می‌گذارد',
+    caption='۲۲ سپتامبر: هلیکوپتر حرف‌ها را روی سقف سالن Heat پایین می‌آورد.',
+)}
+
+<h2>چرا عده‌ای حالشان گرفته؟</h2>
+<p>اعتراض سر خود تابلو نیست؛ سر این است که شهرستان از بازی‌ای پول درمی‌آورد که توش می‌شود به پلیس شلیک کرد و عابر را زیر ماشین برد. Bermudez این را حدود ساعت یک و نیم بامداد جمعه، ۱۸ سپتامبر، تو جلسهٔ طولانی بودجه گفته. کلانتر <strong>Rosie Cordero-Stutz</strong> و انجمن رؤسای پلیس شهرستان هم همین خط را رفته‌اند: میامی-دید باید با ارزش مردم خودش دیده شود، نه با تصویر جرم یک بازی.</p>
+<p>کمیسر <strong>Keon Hardemon</strong>، که سالن در حوزه‌اش است، گفته خشونت انتخاب بازیکن است و این تبلیغ یک پدیدهٔ بازاریابی می‌شه. چند کمیسر هم شاکی‌اند که قرارداد را بدون رأی هیئت امضا کرده‌اند.</p>
+
+<h2>فرودگاه و دریچه هنوز تابلو نیست</h2>
+<p>دفتر شهردار یک ارائه چرخانده با ایده‌های دیگر: یک گیت فرودگاه شهرستان بشود Welcome to Vice City، و دریچه‌های خیابان با لوگوی جعلی شهرداری Vice City. هرالد این‌ها را پیشنهاد نوشته، نه کار انجام‌شده.</p>
+<p><a href="https://www.forbes.com/sites/brianmazique/2026/09/24/rockstar-just-spent-nearly-1-million-to-turn-miami-into-vice-city/" rel="noopener noreferrer" target="_blank">فوربس</a> ۲۴ سپتامبر نوشته پیشنهاد فرودگاه به‌خاطر خشونت بازی رد شده. هرالد در گزارشی که سند قرارداد را دارد، این رد را نیاورده. تا سند جدا نیاید، فرودگاه را عوض‌شده حساب نکن.</p>
+
+<blockquote class="blog-story-pull">
+<p>تاریخ عرضه همان <strong>۱۹ نوامبر ۲۰۲۶</strong> روی PS5 و Xbox Series X|S است. PC همزمان نمی‌آید. این تابلو ادیشن و ظرفیت را عوض نمی‌کنه.</p>
+</blockquote>
+
+<h2>برای خرید چی؟</h2>
+<p>میامی شده بیلبورد زندهٔ Vice City. مسیر خرید ایران همان است: ادیشن درست، ظرفیت درست، بعد جدول همان روز.</p>
+<ul>
+<li><a href="/landing/gta6">لندینگ جی‌تی‌ای ۶ — تاریخ، ادیشن، لوسیا</a></li>
+<li><a href="/blog/{GTA6_HEAT_SLUG}">Heat بعد از فرار؛ پلیس ولت نمی‌کنه</a></li>
+<li><a href="/blog/khabar-gta-6-gameplay-netflix">نگاه تمدیدشده و گیم‌پلی رسمی</a></li>
+<li><a href="/blog/gheymat-account-gta-6">مقاله کمپین — از تاریخ تا قیمت</a></li>
+<li><a href="/game/ps-gta6">جدول مقایسه قیمت اکانت قانونی GTA 6</a></li>
+</ul>
+{_cta('ps-gta6', 'مقایسه قیمت اکانت GTA 6')}
+</section>
+
+{_faq_html([
+    (
+        'تابلوی Welcome to Vice City واقعاً نصب شده؟',
+        'آره؛ میامی هرالد نوشته ۲۲ سپتامبر ۲۰۲۶ هلیکوپتر حروف را روی سقف Kaseya Center گذاشته. سالن مال شهرستان Miami-Dade و خانهٔ Miami Heat است.',
+    ),
+    (
+        'راکستار برای این سقف چقدر داده؟',
+        'قرارداد ۹۷۵ هزار دلار است. شهردار Daniella Levine Cava آن را ۱۰ سپتامبر امضا کرده و متنش ۲۲ سپتامبر منتشر شده.',
+    ),
+    (
+        'کل میامی شده Vice City؟',
+        'خیر؛ این یک تابلوی موقت روی سقف یک سالن است. شهر میامی و Miami Beach قرارداد کوچک‌تر دارند، نه اینکه شهر عوض شده باشد.',
+    ),
+    (
+        'فرودگاه میامی هم تابلو خورده؟',
+        'خیر؛ گیت فرودگاه و دریچهٔ خیابان فقط تو ارائهٔ دفتر شهردار بوده. فوربس نوشته پیشنهاد فرودگاه رد شده؛ هرالد این رد را در گزارش قرارداد نیاورده.',
+    ),
+    (
+        'پلیس شهرستان موافق بوده؟',
+        'خیر؛ کمیسر Bermudez، کلانتر Cordero-Stutz و انجمن رؤسای پلیس شهرستان گفته‌اند نباید از بازی‌ای که خشونت به پلیس را نشان می‌دهد پول دربیاید.',
+    ),
+    (
+        'قیمت اکانت قانونی GTA 6 چقدر است؟',
+        'ادیشن و ظرفیت را مشخص کن، بعد همان روز از جدول مقایسه قیمت ببین.',
+    ),
+])}
 """.strip(),
     },
     {
