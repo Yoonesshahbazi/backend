@@ -12,6 +12,7 @@ from apps.common.seo_blog_posts import (
     GTA6_HEAT_SLUG,
     GTA6_ALBUM_SLUG,
     GTA6_MIAMI_SIGN_SLUG,
+    GTA6_POSTER_SLUG,
     GTA6_UNLOCK_TIMES_SLUG,
     GTA6_WEAPONS_NPC_SLUG,
     ORIGINAL_SOURCE_PREFIX,
@@ -935,6 +936,56 @@ class SeoBlogPostsTests(TestCase):
         res = self.client.get(reverse('blog-detail', kwargs={'slug': GTA6_ALBUM_SLUG}))
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json()['slug'], GTA6_ALBUM_SLUG)
+
+    def test_gta6_retail_poster_is_indexable(self):
+        ensure_seo_blog_posts()
+        post = BlogPost.objects.get(slug=GTA6_POSTER_SLUG)
+        self.assertEqual(
+            post.source_url,
+            f'{ORIGINAL_SOURCE_PREFIX}{GTA6_POSTER_SLUG}',
+        )
+        self.assertTrue(post.is_indexable)
+        self.assertTrue(post.is_published)
+        self.assertEqual(post.related_game_id, 'ps-gta6')
+        self.assertEqual(
+            post.title_fa,
+            'پوستر GTA 6 رفت روی دیوار فروشگاه بریتانیا',
+        )
+        self.assertGreaterEqual(len(post.title_fa), 40)
+        self.assertLessEqual(len(post.title_fa), 60)
+        self.assertLessEqual(len(post.excerpt_fa), 160)
+        self.assertIn('blog-story-punch', post.body_fa)
+        self.assertIn('RockstarINTEL', post.body_fa)
+        self.assertIn('Smyths', post.body_fa)
+        self.assertIn('A1', post.body_fa)
+        self.assertIn('PEGI 18', post.body_fa)
+        self.assertIn('۶۷٫۹۹ پوند', post.body_fa)
+        self.assertIn('۱۲ نوامبر', post.body_fa)
+        self.assertIn('۲۳ سپتامبر', post.body_fa)
+        self.assertIn('/blog-media/gta6-retail-case.webp', post.cover_image)
+        self.assertIn('/blog-media/gta6-retail-case.webp', post.body_fa)
+        self.assertIn('/blog-media/gta6-retail-ultimate.webp', post.body_fa)
+        self.assertIn('Vintage Vice City Pack', post.body_fa)
+        self.assertIn('GTA BOOM', post.body_fa)
+        self.assertNotIn('gta6-collage', post.body_fa)
+        self.assertIn('آره؛', post.body_fa)
+        self.assertIn('خیر؛', post.body_fa)
+        self.assertIn('/landing/gta6', post.body_fa)
+        self.assertIn('/game/ps-gta6', post.body_fa)
+        self.assertIn(f'/blog/{GTA6_MIAMI_SIGN_SLUG}', post.body_fa)
+        self.assertIn('می‌شه', post.body_fa)
+        self.assertIn('اگه', post.body_fa)
+        self.assertIn('blog-faq', post.body_fa)
+        self.assertNotIn('میلیون تومان', post.body_fa)
+        self.assertNotIn('عدد تومان', post.body_fa)
+        self.assertNotIn('طبق گزارش', post.body_fa)
+        self.assertNotIn('خاطرنشان', post.body_fa)
+        self.assertNotIn('گیمینگ‌بایبل', post.body_fa)
+        campaign = BlogPost.objects.get(slug='gheymat-account-gta-6')
+        self.assertIn(f'/blog/{GTA6_POSTER_SLUG}', campaign.body_fa)
+        res = self.client.get(reverse('blog-detail', kwargs={'slug': GTA6_POSTER_SLUG}))
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()['slug'], GTA6_POSTER_SLUG)
 
     def test_gta6_miami_vice_city_sign_is_indexable(self):
         ensure_seo_blog_posts()
