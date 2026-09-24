@@ -2516,20 +2516,23 @@ SEO_PILLAR_POSTS: list[dict] = [
     },
     {
         'slug': GTA6_ALBUM_SLUG,
-        'title': '78 songs for a Vice City night drive before GTA 6',
-        'title_fa': 'هفتاد و هشت آهنگ شب Vice City برای GTA 6',
+        'title': 'GTA 6 song list and where to play the tracks',
+        'title_fa': 'لیست آهنگ GTA 6؛ پخش آهنگ GTA 6 این‌جاست',
         'excerpt_fa': (
-            'Hot Together و Love Is a Long Road را تریلر پخش کرده. '
-            'بقیهٔ این ۷۸ تا لیست شنیدنی شب نئون است، نه فهرست رسمی رادیو.'
+            'لیست آهنگ GTA 6 و پخش آهنگ GTA 6 همین صفحه است. '
+            'فایل دانلود آهنگ‌های GTA 6 این‌جا نیست؛ اسم‌ها و دکمهٔ پخش هست.'
         ),
         'cover_image': '/blog-media/gta6-the-album-cover.webp',
         'game_ids': ['ps-gta6'],
         'body_fa': f"""
-<section class="blog-story" aria-label="لیست آهنگ شب Vice City">
+<section class="blog-story" aria-label="لیست آهنگ GTA 6">
 <p class="blog-story-kicker">لیست · GTA 6 · موسیقی · سپتامبر ۲۰۲۶</p>
-<p class="blog-lead">اگه تا ۱۹ نوامبر بخوای با حال <strong>Vice City</strong> برانی، از همین‌جا شروع کن. دو تای اول را خود تریلر <strong>GTA 6</strong> پخش کرده: <strong>Hot Together</strong> از The Pointer Sisters، و <strong>Love Is a Long Road</strong> از Tom Petty. کاور مال <strong>Grand Theft Auto VI: The Album</strong> است؛ اسم‌های پایین فهرست آن آلبوم نیستند.</p>
+<p class="blog-lead"><strong>لیست آهنگ GTA 6</strong> همین صفحه است و <strong>پخش آهنگ GTA 6</strong> با دکمهٔ پایین می‌رود روی تلگرام کورمگا. فایل دانلود این‌جا نیست.</p>
+<p>دو تای اول را خود تریلر پخش کرده: <strong>Hot Together</strong> از The Pointer Sisters، و <strong>Love Is a Long Road</strong> از Tom Petty. کاور مال <strong>Grand Theft Auto VI: The Album</strong> است؛ اسم‌های پایین فهرست آن آلبوم نیستند.</p>
 
 <p class="blog-story-punch"><strong>چی قطعیه: همون دو آهنگ تریلر. چی این صفحه است: هفتاد و هشت اسم، به همین ترتیب، برای شب نئون. راکستار این لیست را به‌عنوان رادیو بازی نداده.</strong></p>
+
+<p class="blog-cta"><a class="blog-cta-link blog-play-link" href="https://t.me/coremega_game/69" target="_blank" rel="noopener noreferrer"><img class="blog-play-note" src="/blog-media/music-note.svg" alt="" width="20" height="20" />پخش آهنگ</a></p>
 
 {_story_frame(
     src='/blog-media/gta6-the-album-cover.webp',
@@ -2538,7 +2541,7 @@ SEO_PILLAR_POSTS: list[dict] = [
 )}
 
 <h2>همهٔ اسم‌ها</h2>
-<p>از بالا برو پایین. می‌شه از دو تای تریلر شروع کرد و رفت تا ته، جایی که Aves 49 و Phenomeno و Zinho نشسته‌اند.</p>
+<p>اگه از بالا بروی پایین، می‌شه از دو تای تریلر شروع کرد و رفت تا ته، جایی که Aves 49 و Phenomeno و Zinho نشسته‌اند.</p>
 <ul>
 <li><strong>Hot Together</strong> — The Pointer Sisters</li>
 <li><strong>Love Is A Long Road</strong> — Tom Petty</li>
@@ -2637,6 +2640,10 @@ SEO_PILLAR_POSTS: list[dict] = [
 </section>
 
 {_faq_html([
+    (
+        'دانلود آهنگ‌های GTA 6 اینجاست؟',
+        'خیر؛ فایل دانلود این صفحه نیست. لیست آهنگ GTA 6 و پخش آهنگ GTA 6 همین‌جاست.',
+    ),
     (
         'این فهرست رسمی رادیو GTA 6 است؟',
         'خیر؛ راکستار ایستگاه‌ها را هنوز اسم‌به‌اسم نداده. دو آهنگ اول را تریلر پخش کرده. بقیه لیست شنیدنی همین صفحه است.',

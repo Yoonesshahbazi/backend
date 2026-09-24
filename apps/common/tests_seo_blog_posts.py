@@ -889,10 +889,15 @@ class SeoBlogPostsTests(TestCase):
         self.assertEqual(post.related_game_id, 'ps-gta6')
         self.assertEqual(
             post.title_fa,
-            'هفتاد و هشت آهنگ شب Vice City برای GTA 6',
+            'لیست آهنگ GTA 6؛ پخش آهنگ GTA 6 این‌جاست',
         )
         self.assertGreaterEqual(len(post.title_fa), 40)
         self.assertLessEqual(len(post.title_fa), 60)
+        self.assertNotIn('دانلود', post.title_fa)
+        self.assertIn('لیست آهنگ GTA 6', post.excerpt_fa)
+        self.assertIn('پخش آهنگ GTA 6', post.excerpt_fa)
+        self.assertIn('دانلود آهنگ‌های GTA 6', post.body_fa)
+        self.assertLessEqual(len(post.excerpt_fa), 160)
         self.assertIn('blog-story-punch', post.body_fa)
         self.assertEqual(post.body_fa.count('<li><strong>'), 78)
         self.assertIn('Hot Together', post.body_fa)
@@ -906,6 +911,9 @@ class SeoBlogPostsTests(TestCase):
         self.assertIn('Énergie', post.body_fa)
         self.assertIn('Ma femme guinéenne', post.body_fa)
         self.assertIn('C\'EST GOOD', post.body_fa)
+        self.assertIn('https://t.me/coremega_game/69', post.body_fa)
+        self.assertIn('پخش آهنگ', post.body_fa)
+        self.assertIn('blog-play-note', post.body_fa)
         self.assertIn('/blog-media/gta6-the-album-cover.webp', post.cover_image)
         self.assertIn('/blog-media/gta6-the-album-cover.webp', post.body_fa)
         self.assertIn('آره؛', post.body_fa)
