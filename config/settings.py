@@ -149,7 +149,18 @@ MEDIA_ROOT = Path(
 MEDIA_URL = os.environ.get('MEDIA_URL', '/media/')
 MEDIA_UPLOAD_MAX_BYTES = int(os.environ.get('MEDIA_UPLOAD_MAX_BYTES', str(5 * 1024 * 1024)))
 MEDIA_VOICE_UPLOAD_MAX_BYTES = int(
-    os.environ.get('MEDIA_VOICE_UPLOAD_MAX_BYTES', str(25 * 1024 * 1024))
+    os.environ.get('MEDIA_VOICE_UPLOAD_MAX_BYTES', str(200 * 1024 * 1024))
+)
+# Must be at least the voice cap, or Django raises RequestDataTooBig before we save.
+DATA_UPLOAD_MAX_MEMORY_SIZE = int(
+    os.environ.get(
+        'DATA_UPLOAD_MAX_MEMORY_SIZE',
+        str(MEDIA_VOICE_UPLOAD_MAX_BYTES + 2 * 1024 * 1024),
+    )
+)
+# Keep large voice files on disk instead of RAM until we persist them.
+FILE_UPLOAD_MAX_MEMORY_SIZE = int(
+    os.environ.get('FILE_UPLOAD_MAX_MEMORY_SIZE', str(10 * 1024 * 1024))
 )
 # Optional CDN / public API origin for absolute media URLs
 MEDIA_CDN_URL = os.environ.get('MEDIA_CDN_URL', '').rstrip('/')

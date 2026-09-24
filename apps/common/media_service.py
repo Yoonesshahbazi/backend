@@ -52,7 +52,7 @@ ALLOWED_ZIP_CONTENT = frozenset({
     'application/x-zip-compressed',
     'application/octet-stream',
 })
-AUDIO_MAX_BYTES = 25 * 1024 * 1024
+AUDIO_MAX_BYTES = 200 * 1024 * 1024
 ZIP_MAX_FILES = 20
 
 # Soft caps — keeps LCP images small without looking soft on phone screens

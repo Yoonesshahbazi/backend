@@ -7,7 +7,7 @@ from django.test import SimpleTestCase, TestCase, override_settings
 from rest_framework.test import APIClient
 
 from apps.catalog.models import Game
-from apps.common.media_service import audio_extension, is_zip_upload, save_upload
+from apps.common.media_service import AUDIO_MAX_BYTES, audio_extension, is_zip_upload, save_upload
 from apps.common.models import BlogPost
 from apps.common.services_blog_writer import normalize_writer_body, publish_original_post
 
@@ -96,6 +96,42 @@ class VoiceUploadPersistTests(TestCase):
         upload = SimpleUploadedFile('slip.zip', raw, content_type='application/zip')
         with self.assertRaises(ValueError):
             save_upload(upload, folder='voice')
+
+
+class VoiceSizeLimitTests(SimpleTestCase):
+    def test_voice_cap_is_200mb(self):
+        from django.conf import settings
+
+        self.assertEqual(AUDIO_MAX_BYTES, 200 * 1024 * 1024)
+        self.assertEqual(settings.MEDIA_VOICE_UPLOAD_MAX_BYTES, 200 * 1024 * 1024)
+        self.assertGreaterEqual(
+            settings.DATA_UPLOAD_MAX_MEMORY_SIZE,
+            settings.MEDIA_VOICE_UPLOAD_MAX_BYTES,
+        )
+
+
+@override_settings(MEDIA_ROOT='/tmp/coremega-test-media')
+class VoiceSizePersistTests(TestCase):
+    def test_save_upload_allows_over_old_25mb_size(self):
+        upload = SimpleUploadedFile(
+            'long.mp3',
+            b'ID3' + b'\x00' * 32,
+            content_type='audio/mpeg',
+        )
+        upload.size = 26 * 1024 * 1024
+        result = save_upload(upload, folder='voice')
+        self.assertTrue(result['ok'])
+
+    def test_save_upload_rejects_over_200mb(self):
+        upload = SimpleUploadedFile(
+            'huge.mp3',
+            b'ID3' + b'\x00' * 32,
+            content_type='audio/mpeg',
+        )
+        upload.size = 201 * 1024 * 1024
+        with self.assertRaises(ValueError) as ctx:
+            save_upload(upload, folder='voice')
+        self.assertIn('200', str(ctx.exception))
 
 
 class ZipDetectTests(SimpleTestCase):
