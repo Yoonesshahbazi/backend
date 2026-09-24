@@ -28,7 +28,12 @@ from .views import (
     TelegramChannelAdminViewSet,
     BlogPostAdminViewSet,
 )
-from .upload_views import MediaUploadView
+from .upload_views import (
+    MediaUploadChunkView,
+    MediaUploadCompleteView,
+    MediaUploadInitView,
+    MediaUploadView,
+)
 from .partner_admin_views import (
     PartnerCatalogImportAdminViewSet,
     StorePartnerAccessDisableView,
@@ -92,6 +97,17 @@ urlpatterns = [
         name='admin-analytics-exclude-ip',
     ),
     path('media/upload/', MediaUploadView.as_view(), name='admin-media-upload'),
+    path('media/upload/init/', MediaUploadInitView.as_view(), name='admin-media-upload-init'),
+    path(
+        'media/upload/chunk/',
+        MediaUploadChunkView.as_view(),
+        name='admin-media-upload-chunk',
+    ),
+    path(
+        'media/upload/complete/',
+        MediaUploadCompleteView.as_view(),
+        name='admin-media-upload-complete',
+    ),
     path(
         'stores/<slug:id>/partner-access/',
         StorePartnerAccessView.as_view(),
