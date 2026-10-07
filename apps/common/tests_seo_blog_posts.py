@@ -3,6 +3,7 @@ from django.urls import reverse
 
 from apps.common.models import BlogPost
 from apps.common.seo_blog_posts import (
+    AION2_LAUNCH_SLUG,
     BF6_RAPID_ROYALE_SLUG,
     DAWNWALKER_MILLION_SLUG,
     DUNE_SOLO_SLUG,
@@ -1367,3 +1368,39 @@ class SeoBlogPostsTests(TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json()['slug'], DUNE_SOLO_SLUG)
         self.assertEqual(BlogPost.objects.filter(slug=DUNE_SOLO_SLUG).count(), 1)
+
+    def test_aion2_launch_original_is_indexable_without_ps_price(self):
+        ensure_seo_blog_posts()
+        post = BlogPost.objects.get(slug=AION2_LAUNCH_SLUG)
+        self.assertEqual(post.source_url, f'{ORIGINAL_SOURCE_PREFIX}{AION2_LAUNCH_SLUG}')
+        self.assertTrue(post.is_indexable)
+        self.assertTrue(post.is_published)
+        self.assertEqual(post.related_game_id, '')
+        self.assertEqual(post.title_fa, 'Aion 2 رایگان اومد؛ روز اول بالای ۴۰۰ هزار نفر')
+        self.assertGreaterEqual(len(post.title_fa), 40)
+        self.assertLessEqual(len(post.title_fa), 60)
+        self.assertEqual(post.cover_image, '/blog-media/aion2-boss.webp')
+        self.assertEqual(post.body_fa.count('blog-story-punch'), 2)
+        self.assertIn('چی قطعیه', post.body_fa)
+        self.assertIn('چی شایعه است', post.body_fa)
+        self.assertIn('gamespress.com', post.body_fa)
+        self.assertIn('thegamer.com', post.body_fa)
+        self.assertIn('store.steampowered.com', post.body_fa)
+        self.assertIn('/blog-media/aion2-flight.webp', post.body_fa)
+        self.assertIn('/blog-media/aion2-combat.webp', post.body_fa)
+        self.assertIn('/blog-media/aion2-dive.webp', post.body_fa)
+        self.assertIn('آره؛', post.body_fa)
+        self.assertIn('خیر؛', post.body_fa)
+        self.assertIn('۳۹۷٬۹۰۵', post.body_fa)
+        self.assertNotIn('/game/', post.body_fa)
+        for banned in (
+            'میلیون تومان',
+            'عدد تومان',
+            'لینک فایل لیک',
+            'خاطرنشان',
+            'نه از کلیپ لیک',
+        ):
+            self.assertNotIn(banned, post.body_fa)
+        res = self.client.get(reverse('blog-detail', kwargs={'slug': AION2_LAUNCH_SLUG}))
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()['slug'], AION2_LAUNCH_SLUG)

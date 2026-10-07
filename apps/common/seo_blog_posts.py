@@ -28,6 +28,7 @@ DAWNWALKER_MILLION_SLUG = (
     'خبر-the-blood-of-dawnwalker-dawnwalker-یک-میلیون-فروخت-استودیو-نویسنده-میخواد'
 )
 BF6_RAPID_ROYALE_SLUG = 'خبر-مود-تازه-battlefield-6-شبیه-بتلرویال-سریع-وارزون-است'
+AION2_LAUNCH_SLUG = 'خبر-aion-2-رایگان-استیم'
 
 # Merged into gheymat-account-gta-6; keep URL redirects on the front, unpublish here.
 SEO_UNPUBLISH_SLUGS: tuple[str, ...] = (
@@ -3450,6 +3451,63 @@ SEO_PILLAR_POSTS: list[dict] = [
         'ادیشن و ظرفیت رو مشخص کن، بعد همان روز از جدول مقایسه قیمت ببین.',
     ),
 ])}
+""".strip(),
+    },
+    {
+        'slug': AION2_LAUNCH_SLUG,
+        'title': 'Aion 2 launched free on Steam and passed 400,000 players',
+        'title_fa': 'Aion 2 رایگان اومد؛ روز اول بالای ۴۰۰ هزار نفر',
+        'excerpt_fa': (
+            'Aion 2 از ۵ اکتبر روی استیم رایگان شد و NC گفته روز اول بالای ۴۰۰ هزار نفر همزمان بودن. '
+            'فقط PC است؛ بعضی آیکون‌ها و کارت‌ها با هوش مصنوعی ساخته شدن.'
+        ),
+        'cover_image': '/blog-media/aion2-boss.webp',
+        'game_ids': [],
+        'body_fa': """
+<section class="blog-story" aria-label="لانچ رایگان Aion 2">
+<p class="blog-story-kicker">خبر · Aion 2 · استیم · مهر ۱۴۰۵</p>
+<p class="blog-lead"><strong>Aion 2</strong> از ۵ اکتبر روی استیم رایگان شد و روز اول شلوغ شد. <a href="https://www.gamespress.com/AION-2-ASCENDS-TO-NEW-HEIGHTS-400000-PLUS-CONCURRENT-PLAYERS-AND-1-ACR" rel="noopener noreferrer" target="_blank">NC</a> گفته همون روز بالای ۴۰۰ هزار نفر همزمان آنلاین بودن.</p>
+
+<p class="blog-story-punch"><strong>دانلود رایگانه، خرید داخل بازی داره، و کنسول نیست. جدول اکانت پلی‌استیشن برای Aion 2 نداریم.</strong></p>
+
+<figure class="blog-story-frame"><img src="/blog-media/aion2-boss.webp" alt="نبرد با باس بال‌دار سرخ در آتش، از اسکرین‌شات رسمی Aion 2" width="960" height="540" loading="lazy" /><figcaption>نبرد با باس بال‌دار. اسکرین‌شات رسمی صفحهٔ استیم.</figcaption></figure>
+
+<h2>روز اول چقدر شلوغ بود؟</h2>
+<p>ارلی‌اکسس از ۳۰ سپتامبر (۸ مهر) باز بود. NC گفته پیک همزمان همان دوره از ۱۷۰ هزار نفر رد شد. لانچ رایگان ۵ اکتبر (۱۳ مهر) جمعیت را برد بالا.</p>
+<p><a href="https://www.thegamer.com/aion-2-huge-steam-launch/" rel="noopener noreferrer" target="_blank">TheGamer</a> پیک چارت استیم را ۳۹۷٬۹۰۵ نوشته. این نزدیک حرف NC است، نه یک رکورد دوم. <a href="https://www.invenglobal.com/articles/26899/aion-2-enters-top-5-most-played-games-on-steam-following-official-launch" rel="noopener noreferrer" target="_blank">Inven</a> روز ۷ اکتبر نوشته Aion 2 سومین بازی از نظر بازیکن همزمان و پنجمین از نظر بازیکن روزانهٔ استیم بوده.</p>
+
+<figure class="blog-story-frame"><img src="/blog-media/aion2-flight.webp" alt="پرواز با موجود بال‌دار صورتی بالای اقیانوس و شهر ساحلی Aion 2" width="960" height="540" loading="lazy" /><figcaption>پرواز بالای دریا. اسکرین‌شات رسمی استیم؛ آسمان این‌جا مسیر جنگ است، نه فقط نقشه.</figcaption></figure>
+
+<h2>بازی چیه؟</h2>
+<p><a href="https://store.steampowered.com/app/3393110/AION_2/" rel="noopener noreferrer" target="_blank">صفحهٔ استیم</a> Aion 2 را یک MMORPG روی Unreal Engine 5 معرفی کرده. دنیا را ۳۶ برابر Aion اول نوشته. پرواز وسیلهٔ رد شدن از شهر نیست؛ خودِ جنگ است. زیر آب هم می‌شه رفت.</p>
+<p>بیش از ۲۰۰ دانجن آمده: تک‌نفره، گروه ۵ نفره و گروه ۱۰ نفره. فصل، جدول رتبه و رویداد دنیای باز هم جزو همین توضیح رسمی است. روی ویندوز است و خرید داخل بازی دارد.</p>
+
+<figure class="blog-story-frame"><img src="/blog-media/aion2-combat.webp" alt="مبارزهٔ جادویی در غروب با موجودهای زرهی، گیم‌پلی Aion 2" width="960" height="540" loading="lazy" /><figcaption>یه درگیری زمینی وسط غروب. اسکرین‌شات رسمی استیم.</figcaption></figure>
+
+<figure class="blog-story-frame"><img src="/blog-media/aion2-dive.webp" alt="شنا در غار زیر آب با گیاهان نورانی در Aion 2" width="960" height="540" loading="lazy" /><figcaption>غواصی داخل غار. اسکرین‌شات رسمی استیم.</figcaption></figure>
+
+<h2>هوش مصنوعی کجای کاره؟</h2>
+<p>استیم از زبان سازنده نوشته بعضی از فایل‌های داخل بازی با کمک ابزار هوش مصنوعی ساخته شدن. طراحی کارت‌های Arcana و بعضی آیکون‌ها از همین جنس‌اند.</p>
+<p>تا اینجا همین. صفحه نگفته گیم‌پلی، نقشه یا داستان را هوش مصنوعی ساخته.</p>
+
+<p class="blog-story-punch"><strong>چی قطعیه: لانچ رایگان ۵ اکتبر روی PC، حرف NC دربارهٔ بالای ۴۰۰ هزار نفر، و افشای استیم دربارهٔ آیکون و کارت Arcana. چی شایعه است: اینکه کل بازی با هوش مصنوعی ساخته شده، یا PlayStation همین هفته می‌آد.</strong></p>
+
+<h2>ریویو استیم</h2>
+<p>تا ۷ اکتبر استیم ۷٬۶۳۵ ریویو دارد و ۶۲ درصدشان مثبت است. برچسب صفحه Mixed است. فردا این عدد عوض می‌شه.</p>
+
+<h2>برای گیمر ایرانی یعنی چی؟</h2>
+<p>اگه PC داری از استیم رایگان نصب می‌شه. پول داخل بازی به دلار است. نسخهٔ PlayStation اعلام نشده، پس قیمت اکانت کنسول برای این بازی روی کورمگا نیست.</p>
+<p><a href="https://store.steampowered.com/app/3393110/AION_2/" rel="noopener noreferrer" target="_blank">صفحهٔ استیم Aion 2</a></p>
+</section>
+
+<section class="blog-faq" aria-label="سوالات پرتکرار">
+<h2>سوالات پرتکرار</h2>
+<details class="blog-faq-item"><summary>Aion 2 رایگانه؟</summary><div class="blog-faq-a"><p>آره؛ دانلود از استیم رایگان است. خرید داخل بازی دارد.</p></div></details>
+<details class="blog-faq-item"><summary>روی PlayStation هست؟</summary><div class="blog-faq-a"><p>خیر؛ صفحهٔ استیم فقط ویندوز را نوشته.</p></div></details>
+<details class="blog-faq-item"><summary>روز اول واقعاً ۴۰۰ هزار نفر بود؟</summary><div class="blog-faq-a"><p>آره؛ NC روز ۶ اکتبر گفته بالای ۴۰۰ هزار همزمان. TheGamer پیک چارت را ۳۹۷٬۹۰۵ نوشته.</p></div></details>
+<details class="blog-faq-item"><summary>کل بازی با هوش مصنوعی ساخته شده؟</summary><div class="blog-faq-a"><p>خیر؛ استیم نوشته بعضی فایل‌ها، کارت‌های Arcana و بعضی آیکون‌ها با ابزار هوش مصنوعی ساخته شدن.</p></div></details>
+<details class="blog-faq-item"><summary>کی لانچ شد؟</summary><div class="blog-faq-a"><p>۵ اکتبر ۲۰۲۶، ۱۳ مهر. ارلی‌اکسس از ۳۰ سپتامبر (۸ مهر) باز بود.</p></div></details>
+</section>
 """.strip(),
     },
 
