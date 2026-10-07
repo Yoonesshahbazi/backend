@@ -16,8 +16,13 @@ GTA6_HEAT_SLUG = 'خبر-gta-6-heat-پلیس'
 GTA6_MIAMI_SIGN_SLUG = 'خبر-gta-6-تابلو-vice-city-میامی'
 GTA6_ALBUM_SLUG = 'خبر-gta-6-آلبوم-the-album'
 GTA6_POSTER_SLUG = 'خبر-gta-6-پوستر-فروشگاه'
+GTA6_PRELOAD_PRICE_SLUG = 'خبر-gta-6-پیش-لود-قیمت-کد-داخل-جعبه'
+GTA6_PC_STREAM_SLUG = 'خبر-gta-6-pc-استریم-انحصاری-نیست'
+GTA6_LOVE_MAGAZINE_SLUG = 'خبر-gta-6-مصاحبه-love-جیسون-لوسیا'
 FC27_EARLY_ACCESS_SLUG = 'خبر-fc-27-ارلی-اکسس-امتیاز'
 FC27_LITE_SLUG = 'خبر-fc-27-lite-رایگان'
+FC27_REVIEWS_SLUG = 'خبر-fc-27-امتیاز-متاکریتیک-نقد'
+FC27_UPDATE_SLUG = 'خبر-fc-27-آپدیت-v1-0-4-فصل-دوم'
 DUNE_SOLO_SLUG = 'خبر-dune-awakening-تک-نفره'
 DAWNWALKER_MILLION_SLUG = (
     'خبر-the-blood-of-dawnwalker-dawnwalker-یک-میلیون-فروخت-استودیو-نویسنده-میخواد'
@@ -3016,6 +3021,435 @@ SEO_PILLAR_POSTS: list[dict] = [
 <details class="blog-faq-item"><summary>از ۱۵ سپتامبر این مود می‌آد؟</summary><div class="blog-faq-a"><p>خیر؛ ۱۵ سپتامبر مرحله آخر فصل چهار و چت نزدیکـه. Rapid Royale مال فصل پنجه.</p></div></details>
 </section>
 
+""".strip(),
+    },
+    {
+        'slug': GTA6_PRELOAD_PRICE_SLUG,
+        'title': 'GTA 6 pre-load, price and the code-in-box edition',
+        'title_fa': 'GTA 6: پیش‌لود ۱۲ نوامبر، قیمت ۷۹٫۹۹ دلار، کد داخل جعبه',
+        'excerpt_fa': (
+            'Game Informer نوشته GTA 6 روز ۱۹ نوامبر می‌آد و پیش‌لود از ۱۲ نوامبر باز می‌شه. '
+            'Standard ۷۹٫۹۹ دلار، Ultimate ۹۹٫۹۹ دلار، و جعبهٔ فیزیکی فقط کد دانلود داره.'
+        ),
+        'cover_image': '/blog-media/gta6-official-cover.webp',
+        'game_ids': ['ps-gta6'],
+        'body_fa': f"""
+<section class="blog-story" aria-label="تاریخ، پیش‌لود و قیمت GTA 6">
+<p class="blog-story-kicker">خبر · GTA 6 · پیش‌لود و قیمت · اکتبر ۲۰۲۶</p>
+<p class="blog-lead">یک ماه و نیم به <strong>GTA 6</strong> مونده و سه عدد باید یادت بمونه: <strong>۱۹ نوامبر</strong> روز عرضه، <strong>۱۲ نوامبر</strong> شروع پیش‌لود و <strong>۷۹٫۹۹ دلار</strong> قیمت Standard. <a href="https://gameinformer.com/2026/06/24/grand-theft-auto-vi-price-and-ultimate-edition-revealed-physical-version-will-not" rel="noopener noreferrer" target="_blank">Game Informer</a> این‌ها رو ۲۴ ژوئن نوشته و راکستار بعدتر هم تاریخ را عوض نکرده.</p>
+
+<p class="blog-story-punch"><strong>چی قطعیه: عرضه ۱۹ نوامبر ۲۰۲۶ روی PS5 و Xbox Series X|S، پیش‌لود از ۱۲ نوامبر، Standard ۷۹٫۹۹ و Ultimate ۹۹٫۹۹ دلار، و نسخهٔ فیزیکی بدون دیسک. چی هنوز نیومده: تاریخ PC.</strong></p>
+
+<h2>دو ادیشن، دو قیمت</h2>
+<p>پیش‌خرید ۲۵ ژوئن باز شد و فقط دو ادیشن داره. <strong>Standard</strong> می‌شه ۷۹٫۹۹ دلار. <strong>Ultimate</strong> می‌شه ۹۹٫۹۹ دلار و راکستار گفته مجموعه‌ای از ماشین، اسلحه و لباس ویژه داره که تو بخش‌های مختلف داستان Jason و Lucia پخش شده.</p>
+<p>پیش‌خرید هر دو ادیشن بستهٔ <strong>Vintage Vice City</strong> رو هم می‌ده؛ لباس‌های دههٔ هشتادی برای Jason و Lucia.</p>
+
+{_story_frame(
+    src='/blog-media/gta6-official-cover.webp',
+    alt='کاور رسمی هنری GTA 6 با Jason و Lucia و لوگوی Grand Theft Auto VI',
+    caption='کاور رسمی GTA 6 از راکستار. عرضه ۱۹ نوامبر ۲۰۲۶ روی PS5 و Xbox Series X|S است.',
+)}
+
+{_story_frame(
+    src='/blog-media/gta6-vintage-pack.webp',
+    alt='لباس‌های Vintage Vice City Pack برای Jason و Lucia',
+    caption='بستهٔ Vintage Vice City؛ پاداش پیش‌خرید هر دو ادیشن.',
+)}
+
+{_story_frame(
+    src='/blog-media/gta6-ultimate-style.webp',
+    alt='آیتم‌های استایل Vice City در Ultimate Edition',
+    caption='نمونه‌ای از محتوای Ultimate Edition؛ لباس و استایل Vice City.',
+)}
+
+<h2>پیش‌لود از ۱۲ نوامبر</h2>
+<p>کسی که نسخهٔ دیجیتال رو پیش‌خرید کرده، از ۱۲ نوامبر می‌تونه بازی رو دانلود کنه. یعنی یک هفته قبل از عرضه. روز ۱۹ فقط باید دکمهٔ پخش رو بزنی.</p>
+<h2>جعبهٔ فیزیکی دیسک نداره</h2>
+<p>این بخش برای خیلی‌ها غافلگیری بود. نسخهٔ فیزیکی GTA 6 داخل جعبه فقط یه کد دانلود داره، نه دیسک. همان کد هم از ۱۲ نوامبر پیش‌لود رو باز می‌کنه.</p>
+
+<h2>PC نیست</h2>
+<p>فعلاً فقط PS5 و Xbox Series X|S. برای PC راکستار هیچ تاریخی نداده. جزئیاتش تو <a href="/blog/{GTA6_PC_STREAM_SLUG}">خبر PC و استریم Xbox</a> هست.</p>
+
+<blockquote class="blog-story-pull">
+<p>برای PS5 و Xbox Series X|S عرضه ۱۹ نوامبر ۲۰۲۶ است و پیش‌لود دیجیتال از ۱۲ نوامبر شروع می‌شه. PC همزمان نمی‌آد.</p>
+</blockquote>
+
+<h2>برای خرید چی؟</h2>
+<p>قیمت دلاری بالا مال فروشگاه رسمیه. قیمت اکانت قانونی ایران رو همان روز از جدول مقایسه ببین؛ ادیشن و ظرفیت رو مشخص کن.</p>
+<ul>
+<li><a href="/landing/gta6">لندینگ جی‌تی‌ای ۶ — تاریخ، ادیشن، لوسیا</a></li>
+<li><a href="/blog/{GTA6_POSTER_SLUG}">پوستر GTA 6 رفت روی دیوار فروشگاه</a></li>
+<li><a href="/blog/{GTA6_UNLOCK_TIMES_SLUG}">ساعت باز شدن GTA 6 دور دنیا</a></li>
+<li><a href="/blog/gheymat-account-gta-6">مقاله کمپین — از تاریخ تا قیمت</a></li>
+<li><a href="/game/ps-gta6">جدول مقایسه قیمت اکانت قانونی GTA 6</a></li>
+</ul>
+{_cta('ps-gta6', 'مقایسه قیمت اکانت GTA 6')}
+</section>
+
+{_faq_html([
+    (
+        'GTA 6 همان ۱۹ نوامبر می‌آد؟',
+        'آره؛ راکستار تو بیانیهٔ ۲۶ اوت هم همان ۱۹ نوامبر ۲۰۲۶ رو تأیید کرد.',
+    ),
+    (
+        'پیش‌لود از ۱۲ نوامبر شروع می‌شه؟',
+        'آره؛ پیش‌خرید دیجیتال و کد داخل جعبهٔ فیزیکی هر دو از ۱۲ نوامبر پیش‌لود دارن.',
+    ),
+    (
+        'نسخهٔ فیزیکی دیسک داره؟',
+        'خیر؛ Game Informer نوشته داخل جعبه فقط کد دانلوده.',
+    ),
+    (
+        'قیمت Standard ۷۹٫۹۹ دلاره؟',
+        'آره؛ Standard ۷۹٫۹۹ و Ultimate ۹۹٫۹۹ دلاره. این قیمت فروشگاه رسمیه، نه اکانت قانونی ایران.',
+    ),
+    (
+        'قیمت اکانت قانونی GTA 6 چقدره؟',
+        'ادیشن و ظرفیت رو مشخص کن، بعد همان روز از جدول مقایسه قیمت ببین.',
+    ),
+])}
+""".strip(),
+    },
+    {
+        'slug': GTA6_PC_STREAM_SLUG,
+        'title': 'GTA 6 is not coming to PC and Xbox streaming is not exclusive',
+        'title_fa': 'GTA 6 روی PC نمیاد؛ استریم Xbox هم انحصاری نیست',
+        'excerpt_fa': (
+            'Matthew Ball از Xbox گفته GTA 6 استریم انحصاری نمی‌گیره و روی PC هم استریم نمی‌شه. '
+            'راکستار هنوز برای PC تاریخی نداده.'
+        ),
+        'cover_image': '/blog-media/gta6-jason-lucia-chase.webp',
+        'game_ids': ['ps-gta6'],
+        'body_fa': f"""
+<section class="blog-story" aria-label="GTA 6 روی PC و استریم Xbox">
+<p class="blog-story-kicker">خبر · GTA 6 · PC و استریم · اکتبر ۲۰۲۶</p>
+<p class="blog-lead">اگه شنیدی <strong>GTA 6</strong> با استریم Xbox روی PC هم می‌آد، این‌طور نیست. <strong>Matthew Ball</strong> از Xbox ۷ اکتبر گفت بازی نه استریم انحصاری می‌گیره و نه روی PC استریم می‌شه. <a href="https://screenrant.com/gta-6-pc-release-official-update-no-streaming/" rel="noopener noreferrer" target="_blank">ScreenRant</a> این رو از گزارش IXBT Games آورده.</p>
+
+<p class="blog-story-punch"><strong>چی قطعیه: عرضه روی Xbox ۱۹ نوامبر، استریم انحصاری نیست، استریم روی PC هم نیست. چی نیومده: هر تاریخ یا اعلامی از راکستار برای نسخهٔ PC.</strong></p>
+
+<h2>چی شده بود؟</h2>
+<p>گزارشی نوشت مایکروسافت حق انحصاری استریم GTA 6 رو گرفته، حتی برای پخش روی PC. اگه درست بود، PCی‌ها می‌تونستن از راه Xbox Cloud Gaming بازی کنن. Ball گفت این گزارش‌ها اشتباه بوده و The Verge هم متنش رو اصلاح کرد.</p>
+
+<h2>حرف Matthew Ball</h2>
+<p>ترجمهٔ پیامش این‌طوره: از این‌همه علاقه به GTA VI و Xbox خوشحالیم، ولی چند گزارش اشتباه هم درست شد. منتظریم GTA VI ۱۹ نوامبر روی Xbox بیاد؛ فقط بازی استریم انحصاری نمی‌شه و روی PC هم استریم نمی‌شه.</p>
+
+{_story_frame(
+    src='/blog-media/gta6-jason-lucia-chase.webp',
+    alt='Jason و Lucia وسط تعقیب پلیس در GTA 6',
+    caption='اسکرین‌شات رسمی راکستار. بازی ۱۹ نوامبر روی PS5 و Xbox Series X|S می‌آد، نه PC.',
+)}
+
+{_story_frame(
+    src='/blog-media/gta6-vice-city-night.webp',
+    alt='نمای شبانه Vice City در GTA 6',
+    caption='Vice City؛ یکی از مناطق Leonida در اسکرین‌شات‌های رسمی راکستار.',
+)}
+
+<h2>PC کی می‌آد؟</h2>
+<p>راکستار تا ۷ اکتبر درباره PC هیچ‌چیز نگفته. ScreenRant یادآوری کرده GTA V نوزده ماه بعد از کنسول رسید PC و Red Dead Redemption 2 سیزده ماه بعد. حدس خودش هم اینه که تا حداقل یک سال خبری نمی‌شه.</p>
+<p>از آن طرف Take-Two تو جلسهٔ سهام‌داران گفته استراتژی شرکت اینه که روی هر پلتفرمی که مخاطب معنادار داره بیاد و PC برای شرکت مهم‌تر هم شده. این وعده نیست؛ فقط نشون می‌ده در رو نبسته‌ن.</p>
+
+<blockquote class="blog-story-pull">
+<p>PC تاریخ نداره. اگه می‌خوای روز اول بازی کنی، مسیرش PS5 یا Xbox Series X|S است.</p>
+</blockquote>
+
+<h2>برای خرید چی؟</h2>
+<p>پس برای ۱۹ نوامبر کنسول می‌خوای. ادیشن و ظرفیت اکانت قانونی رو از جدول همان روز ببین.</p>
+<ul>
+<li><a href="/blog/{GTA6_PRELOAD_PRICE_SLUG}">پیش‌لود ۱۲ نوامبر، قیمت و کد داخل جعبه</a></li>
+<li><a href="/landing/gta6">لندینگ جی‌تی‌ای ۶ — تاریخ، ادیشن، لوسیا</a></li>
+<li><a href="/blog/gheymat-account-gta-6">مقاله کمپین — از تاریخ تا قیمت</a></li>
+<li><a href="/game/ps-gta6">جدول مقایسه قیمت اکانت قانونی GTA 6</a></li>
+</ul>
+{_cta('ps-gta6', 'مقایسه قیمت اکانت GTA 6')}
+</section>
+
+{_faq_html([
+    (
+        'GTA 6 روز اول روی PC می‌آد؟',
+        'خیر؛ بازی ۱۹ نوامبر فقط روی PS5 و Xbox Series X|S عرضه می‌شه و برای PC تاریخی اعلام نشده.',
+    ),
+    (
+        'Xbox استریم انحصاری GTA 6 رو گرفته؟',
+        'خیر؛ Matthew Ball ۷ اکتبر گفت بازی استریم انحصاری نمی‌شه.',
+    ),
+    (
+        'با Xbox Cloud می‌شه روی PC بازی کرد؟',
+        'خیر؛ Ball گفته GTA 6 روی PC استریم نمی‌شه.',
+    ),
+    (
+        'راکستار برای PC تاریخی داده؟',
+        'خیر؛ تا ۷ اکتبر ۲۰۲۶ راکستار درباره نسخهٔ PC چیزی اعلام نکرده.',
+    ),
+    (
+        'قیمت اکانت قانونی GTA 6 چقدره؟',
+        'ادیشن و ظرفیت رو مشخص کن، بعد همان روز از جدول مقایسه قیمت ببین.',
+    ),
+])}
+""".strip(),
+    },
+    {
+        'slug': GTA6_LOVE_MAGAZINE_SLUG,
+        'title': 'Rockstar tells LOVE Magazine about Jason and Lucia',
+        'title_fa': 'راکستار از Jason و Lucia گفت؛ رؤیای آمریکایی‌شون کوچیکه',
+        'excerpt_fa': (
+            'مصاحبهٔ LOVE Magazine با نویسنده‌ها و مدیرهای راکستار: Lucia موتور رابطه است، '
+            'Jason ترمز، و Raul مربی‌شونه. رؤیای این دو نفر یه خونه و وام صفر است.'
+        ),
+        'cover_image': '/blog-media/gta6-jason-lucia-sunset.webp',
+        'game_ids': ['ps-gta6'],
+        'body_fa': f"""
+<section class="blog-story" aria-label="مصاحبه LOVE Magazine دربارهٔ Jason و Lucia">
+<p class="blog-story-kicker">خبر · GTA 6 · شخصیت‌ها · اکتبر ۲۰۲۶</p>
+<p class="blog-lead">راکستار برای شماره ۲۷ مجلهٔ مد و فرهنگ <strong>LOVE</strong> درباره <strong>GTA 6</strong> حرف زده، نه رسانهٔ گیمینگ. <a href="https://www.gtavice.net/news/love-magazine-new-gta-6-details-on-jason-lucia-raul-npcs-satire-and-the-making-of-leonida" rel="noopener noreferrer" target="_blank">GTAVice</a> نوشته Rob Nelson، Aaron Garbut، Rupert Humphries و چند نویسنده و مدیر هنری راکستار تو این مصاحبه حرف زدن؛ شماره ۵ اکتبر منتشر شد.</p>
+
+<p class="blog-story-punch"><strong>جمع‌بندی در یک خط: Lucia موتور رابطه است، Jason ترمزش، و رؤیای آمریکایی‌شون یه خونه و وام صفره، نه امپراتوری.</strong></p>
+
+<h2>رؤیای آمریکایی چقدر کوچیک شده</h2>
+<p>Rupert Humphries، مدیر ارشد روایت راکستار، گفته شاید رؤیای آمریکایی امروز متواضع‌تره: یه خونه برای خانواده و وام‌های پرداخت‌شده، به‌جای موفقیت وحشی. اضافه کرده برای آدم معمولی همین هم شاید به همان اندازه دور از دسترس باشه.</p>
+<p>پس Jason و Lucia دنبال پول بی‌انتها نیستن. دنبال یه زندگی آروم‌ترن که دستشون بهش نمی‌رسه.</p>
+
+{_story_frame(
+    src='/blog-media/gta6-jason-lucia-sunset.webp',
+    alt='Jason و Lucia در غروب؛ اسکرین‌شات رسمی GTA 6',
+    caption='اسکرین‌شات رسمی راکستار از Jason و Lucia.',
+)}
+
+{_story_frame(
+    src='/blog-media/gta6-jason-lucia-quiet.webp',
+    alt='لحظهٔ آروم Jason و Lucia کنار هم در GTA 6',
+    caption='یک قاب آروم‌تر از همان دو نفر؛ منبع رسمی راکستار.',
+)}
+
+<h2>Lucia و Jason چه‌جوری کنار هم کار می‌کنن</h2>
+<p>LOVE گفته Lucia موتوره و Jason ترمز. Humphries تقریباً موافق بوده و گفته نویسنده‌ها از اول می‌خواستن این دو نفر همدیگه رو هل بدن و عقب بکشن. Lucia باید کسی باشه که زندگی بهتر می‌خواد و مانع جلوش رو نمی‌گیره.</p>
+<p>Elizabeth Gauvey-Kern هم گفته بازیگر Lucia روی شخصیت اثر گذاشته. Alexa D'Agostino گفته شهر زادگاه Lucia، Liberty City است و برای نوشتنش از زنانی که می‌شناخته، مخصوصاً مادرش، الهام گرفته. هدف این بوده که Lucia کنار Arthur Morgan و Niko Bellic بایسته.</p>
+<p>برای Jason، Humphries گفته شرایط مالی‌اش مهمه تا بفهمی چرا سراغ جرم جدی می‌ره. ولی راکستار نمی‌خواد جواب اخلاقی قطعی بده؛ معلوم نیست مجبور بوده یا فقط «جور دیگه‌ای ساخته شده».</p>
+
+<h2>Raul کیه</h2>
+<p>Jason و Lucia جوون و کم‌تجربه‌ان. اما بازیکن GTA سرقت‌های بزرگ می‌خواد. راکستار Raul Bautista رو ساخته تا مربی باشه؛ کسی که این دو رو وارد نقشه‌های بزرگ می‌کنه و حس «Miami-cool» رو مثل خود Vice City به بازی می‌ده.</p>
+
+<h2>هیچ‌کس کومپارس نیست</h2>
+<p>این بخش برای دنیای باز مهمه. راکستار یه تیم نویسندهٔ مخصوص گفتگوی عابرها تو لس‌آنجلس ساخته. James Horton گفته: «تو این بازی پس‌زمینه وجود نداره؛ فقط پیش‌زمینه‌ای هست که الان بهش توجه نمی‌کنی.»</p>
+<p>هدف اینه که اگه وسط خیابان شلوغ بایستی و به یه گفتگو گوش بدی، هنوز باورپذیر باشه. تو همین مصاحبه اسم چند منطقهٔ بازی هم اومده: Vice City، Leonida Keys، Grass Rivers، Port Gellhorn، Ambrosia و Mount Kalaga.</p>
+
+<h2>سیاست و طنز</h2>
+<p>سیاست تو GTA 6 هست، ولی سراغ سیاستمدار واقعی نمی‌ره. Humphries گفته ممکنه تابلوی انتخابات، تماس تبلیغاتی یا برنامهٔ رادیویی ببینی و بشنوی، نه لزوماً ماموریت. طنز هم قرار نیست دنبال ترند روز بره، چون بازی سال‌ها ساخته شده.</p>
+
+<blockquote class="blog-story-pull">
+<p>تاریخ عرضه همان <strong>۱۹ نوامبر ۲۰۲۶</strong> روی PS5 و Xbox Series X|S است. PC همزمان نمی‌آد. این مصاحبه ادیشن و ظرفیت اکانت ایران رو عوض نمی‌کنه.</p>
+</blockquote>
+
+<h2>برای خرید چی؟</h2>
+<p>این مصاحبه خرید رو عوض نمی‌کنه؛ فقط داستان و دنیای باز رو روشن‌تر می‌کنه. ادیشن و ظرفیت رو از جدول همان روز ببین.</p>
+<ul>
+<li><a href="/landing/gta6">لندینگ جی‌تی‌ای ۶ — تاریخ، ادیشن، لوسیا</a></li>
+<li><a href="/blog/{GTA6_WEAPONS_NPC_SLUG}">اسلحه از جیب نامرئی درنمیاد؛ NPCها می‌بینن</a></li>
+<li><a href="/blog/{GTA6_HEAT_SLUG}">Heat بعد از فرار؛ پلیس ولت نمی‌کنه</a></li>
+<li><a href="/blog/gheymat-account-gta-6">مقاله کمپین — از تاریخ تا قیمت</a></li>
+<li><a href="/game/ps-gta6">جدول مقایسه قیمت اکانت قانونی GTA 6</a></li>
+</ul>
+{_cta('ps-gta6', 'مقایسه قیمت اکانت GTA 6')}
+</section>
+
+{_faq_html([
+    (
+        'Lucia تو GTA 6 اهل Liberty City است؟',
+        "آره؛ Alexa D'Agostino تو مصاحبهٔ LOVE گفته زادگاه Lucia، Liberty City است.",
+    ),
+    (
+        'Jason و Lucia دنبال پول زیادن؟',
+        'خیر؛ Humphries گفته رؤیای آمریکایی امروز متواضع‌تره: یه خونه برای خانواده و وام‌های پرداخت‌شده.',
+    ),
+    (
+        'Raul دشمن اون دو نفره؟',
+        'خیر؛ راکستار Raul Bautista رو مربی ساخته تا Jason و Lucia رو وارد سرقت‌های بزرگ کنه.',
+    ),
+    (
+        'GTA 6 سیاستمدار واقعی رو دست می‌اندازه؟',
+        'خیر؛ Humphries گفته راکستار دنبال بازسازی سیاستمدارهای مشخص نیست، ولی تو دنیا تابلو، رادیو و تماس تبلیغاتی سیاسی هست.',
+    ),
+    (
+        'قیمت اکانت قانونی GTA 6 چقدره؟',
+        'ادیشن و ظرفیت رو مشخص کن، بعد همان روز از جدول مقایسه قیمت ببین.',
+    ),
+])}
+""".strip(),
+    },
+    {
+        'slug': FC27_REVIEWS_SLUG,
+        'title': 'FC 27 scores 75 on Metacritic as users push back',
+        'title_fa': 'FC 27 نمرهٔ ۷۵ گرفت؛ منتقدها راضی، کاربرها نه',
+        'excerpt_fa': (
+            'متاکریتیک ۷۵ از ۵۸ نقد داده، اما نمرهٔ کاربرها ۲٫۳ است و ۸۰٪ منفی. '
+            'ایراد اصلی: The Grounds کم‌عمق، باگ و مونتایزیشن.'
+        ),
+        'cover_image': '/blog-media/fc27-standard-keyart.webp',
+        'game_ids': ['ps-ea-fc-27'],
+        'body_fa': f"""
+<section class="blog-story" aria-label="امتیاز و نقد FC 27">
+<p class="blog-story-kicker">خبر · FC 27 · نقد و امتیاز · اکتبر ۲۰۲۶</p>
+<p class="blog-lead">فیفا ۲۷ دو روی متفاوت داره. منتقدها <strong>FC 27</strong> رو خوب می‌دونن و <a href="https://www.metacritic.com/game/ea-sports-fc-27/" rel="noopener noreferrer" target="_blank">متاکریتیک</a> امتیازش رو <strong>۷۵</strong> از ۵۸ نقد گذاشته. کاربرها ولی <strong>۲٫۳ از ۱۰</strong> دادن و ۸۰٪ از ۱۷۹ رای منفیه.</p>
+
+<p class="blog-story-punch"><strong>چی قطعیه: Metascore ۷۵ و نمرهٔ کاربر ۲٫۳ تو متاکریتیک تا ۷ اکتبر. چی تخمینه: عدد فروش و بازیکن Steam، چون از سایت Raijin می‌آد، نه از EA.</strong></p>
+
+<h2>منتقدها چی می‌گن؟</h2>
+<p>از ۵۸ نقد، ۳۷ مثبت، ۲۰ مخلوط و فقط یکی منفیه. Destructoid ۹۰ داده و نوشته بازی به خواستهٔ جامعه گوش کرده؛ مهارت جلو اومده. Daily Star و Saudi Gamer هر دو ۸۰ دادن.</p>
+<p>نقدهای مثبت گیم‌پلی کندتر و دفاع دستی، بازگشت Liga MX و بهتر شدن Ultimate Team رو می‌ستایند. FUT Gallery هم یکی از نکته‌های خوبشه.</p>
+
+{_story_frame(
+    src='/blog-media/fc27-standard-keyart.webp',
+    alt='کی‌آرت رسمی Standard Edition فیفا ۲۷',
+    caption='کی‌آرت رسمی EA Sports FC 27؛ منبع EA.',
+)}
+
+{_story_frame(
+    src='/blog-media/fc27-fut-gallery.webp',
+    alt='FUT Gallery در FC 27',
+    caption='FUT Gallery؛ یکی از بخش‌هایی که چند منتقد ستودن.',
+)}
+
+<h2>ایراد اصلی کجاست؟</h2>
+<p><strong>The Grounds</strong> قرار بود جذاب‌ترین چیز امسال باشه، ولی چند منتقد گفتن کم‌عمقه و نیمه‌کاره. Vandal هم از باگ‌های قدیمی، بی‌توجهی به تجربهٔ تک‌نفره و متای رقابتی بیش از حد آرکید نوشته.</p>
+<p>Radio Times تندتره: نوشته EA به‌جای تغییر واقعی گیم‌پلی، دنبال درآمد بیشتره. یکی از نقدها هم بازی رو بیشتر «FC 26.5» دونسته تا نسخهٔ جدید.</p>
+
+{_story_frame(
+    src='/blog-media/fc27-grounds-bucketball.webp',
+    alt='مود The Grounds و Bucketball در FC 27',
+    caption='The Grounds؛ اسکرین‌شات رسمی EA. منتقدها درباره‌اش اختلاف نظر دارن.',
+)}
+
+<h2>کاربرها چرا عصبی‌ان؟</h2>
+<p>نمرهٔ کاربر ۲٫۳ از ۱۰ با ۱۴۳ رای منفی از ۱۷۹ رای. یه کاربر نوشته انگار فقط عدد ۷ اسم بازی عوض شده؛ یکی دیگه بازی رو بهترین فیفا چند سال اخیر دونسته. اختلاف نظر واقعی هست.</p>
+<p>Steam هم چندان بهتر نیست: Raijin ۵۲٪ نظر مثبت از ۷٬۶۶۷ نظر نوشته، اوج هم‌زمان ۹۶ هزار نفر و الان حدود ۲۲ هزار نفر. فروش Steam رو هم حدود ۱٫۵ میلیون نسخه تخمین زده؛ تخمینه، نه آمار رسمی EA.</p>
+
+<blockquote class="blog-story-pull">
+<p>FC 27 از ۲۵ سپتامبر ۲۰۲۶ روی PS5، PS4، Xbox Series X|S، Xbox One، PC و Switch عرضه شده؛ ارلی‌اکسس Ultimate ۱۸ سپتامبر بود.</p>
+</blockquote>
+
+<h2>برای خرید چی؟</h2>
+<p>اگه بیشتر Ultimate Team و Clubs بازی می‌کنی، نقدها مثبت‌ترن. اگه Career و تک‌نفره می‌خوای، ایراد بیشتر می‌شه. ادیشن و ظرفیت اکانت قانونی رو از جدول همان روز ببین.</p>
+<ul>
+<li><a href="/guides/fc-27">راهنمای فیفا ۲۷</a></li>
+<li><a href="/blog/{FC27_UPDATE_SLUG}">آپدیت v1.0.4 و فصل دوم</a></li>
+<li><a href="/blog/{FC27_EARLY_ACCESS_SLUG}">ارلی‌اکسس ۱۸ سپتامبر</a></li>
+<li><a href="/blog/gheymat-account-fc-27">راهنمای خرید FC 27</a></li>
+<li><a href="/game/ps-ea-fc-27">جدول مقایسه قیمت اکانت قانونی FC 27</a></li>
+</ul>
+{_cta('ps-ea-fc-27', 'مقایسه قیمت اکانت FC 27')}
+</section>
+
+{_faq_html([
+    (
+        'امتیاز متاکریتیک FC 27 بالای ۷۰ است؟',
+        'آره؛ متاکریتیک تا ۷ اکتبر ۷۵ از ۵۸ نقد داده.',
+    ),
+    (
+        'کاربرها هم از FC 27 راضی‌ان؟',
+        'خیر؛ نمرهٔ کاربر متاکریتیک ۲٫۳ از ۱۰ است و ۸۰٪ از ۱۷۹ رای منفیه.',
+    ),
+    (
+        'The Grounds نقد خوبی گرفته؟',
+        'خیر؛ چند منتقد نوشتن کم‌عمقه و نیمه‌کاره. بعضی‌ها هم گفتن برای وقت‌گذرونی خوبه.',
+    ),
+    (
+        'فروش Steam رسمی اعلام شده؟',
+        'خیر؛ ۱٫۵ میلیون نسخه تخمین سایت Raijin است، نه آمار EA.',
+    ),
+    (
+        'قیمت اکانت قانونی FC 27 چقدره؟',
+        'ادیشن و ظرفیت رو مشخص کن، بعد همان روز از جدول مقایسه قیمت ببین.',
+    ),
+])}
+""".strip(),
+    },
+    {
+        'slug': FC27_UPDATE_SLUG,
+        'title': 'FC 27 update v1.0.4 and what Season 2 brings',
+        'title_fa': 'آپدیت v1.0.4 فیفا ۲۷ اومد؛ فصل دوم ۲۲ اکتبر شروع می‌شه',
+        'excerpt_fa': (
+            'EA ۷ اکتبر v1.0.4 رو داد؛ بدون تغییر بالانس، فقط باگ Ultimate Team و Career و The Grounds. '
+            'فصل اول ۲۲ اکتبر تموم می‌شه و فصل دوم تا ۳ دسامبر می‌آد.'
+        ),
+        'cover_image': '/blog-media/fc27-title-update.webp',
+        'game_ids': ['ps-ea-fc-27'],
+        'body_fa': f"""
+<section class="blog-story" aria-label="آپدیت v1.0.4 فیفا ۲۷">
+<p class="blog-story-kicker">خبر · FC 27 · آپدیت · اکتبر ۲۰۲۶</p>
+<p class="blog-lead">EA روز ۷ اکتبر آپدیت <strong>v1.0.4</strong> رو برای <strong>FC 27</strong> داد. <a href="https://www.ea.com/cs/games/ea-sports-fc/fc-27/news/fc27-title-update-v1-0-4" rel="noopener noreferrer" target="_blank">یادداشت EA</a> صریح نوشته هیچ تغییر بالانس و تنظیم گیم‌پلی تو این آپدیت نیست؛ فقط باگ‌گیری.</p>
+
+<p class="blog-story-punch"><strong>چی قطعیه: v1.0.4 روز ۷ اکتبر اومده، بدون تغییر بالانس، و فصل اول ۲۲ اکتبر تموم می‌شه. چی هنوز باز مونده: چند باگ The Grounds که EA ۲ اکتبر گفته داره بررسی می‌کنه.</strong></p>
+
+{_story_frame(
+    src='/blog-media/fc27-title-update.webp',
+    alt='بنر رسمی Title Update v1.0.4 فیفا ۲۷',
+    caption='بنر رسمی EA برای Title Update v1.0.4.',
+)}
+
+<h2>چی درست شد؟</h2>
+<p><strong>Ultimate Team:</strong> خطای Service Unavailable بعد از تموم شدن بازی FUT رفع شد و بعضی کارت‌های پایه دیگه جلوهٔ هولوگرامی اشتباه نشون نمی‌دن.</p>
+<p><strong>The Grounds:</strong> لودینگی که بعد از دیدن باشگاه فعال از پروفایل بازیکن گیر می‌کرد و نیاز به ری‌استارت داشت درست شد. جریان رابط بعد از بازی هم اصلاح شد.</p>
+<p><strong>Career Mode:</strong> تعداد بازیکن‌های High OVR و High Potential تو حالت مربی کمتر ساخته می‌شه. اگه تو مذاکره مبلغی خیلی بالاتر از خواست باشگاه بدی، دیگه فوراً قبول نمی‌شه. امضای بازیکن آزاد وقتی بازار بسته است درست شد و فصل Liga MX هم به‌جای می، اواسط ژانویه شروع می‌شه.</p>
+<p><strong>عمومی:</strong> تو FC Lite تیم‌های ناخواسته موقع رندوم Kick-Off دیگه نمی‌آن.</p>
+
+{_story_frame(
+    src='/blog-media/fc27-grounds-bucketball.webp',
+    alt='The Grounds و Bucketball در FC 27',
+    caption='The Grounds؛ بخشی از باگ‌گیری همین آپدیت و یادداشت ۲ اکتبر EA.',
+)}
+
+{_story_frame(
+    src='/blog-media/fc27-gameplay-notes.webp',
+    alt='تصویر Pitch Notes گیم‌پلی FC 27',
+    caption='تصویر Pitch Notes گیم‌پلی EA؛ این آپدیت بالانس را عوض نکرده.',
+)}
+
+<h2>The Grounds هنوز مشکل داره</h2>
+<p>EA ۲ اکتبر نوشت Kickabout محبوبیت زیاد داره ولی پیدا کردن بازیکن برای بقیهٔ فعالیت‌ها سخته. استقامت بی‌نهایت Clubs هم با v1.0.1 جاش رو به خستگی بلندمدت داد.</p>
+<p>تو همان یادداشت، تو لیست «در حال بررسی»: هزینهٔ اشتباه Archetype Point بعضی ارتقاها و رفتار عجیب دروازه‌بان‌ها تو ۱ به ۱. چند مورد دیگه هم تو تست‌اند، از جمله باز شدن نقشه وقتی تو صفی. تاریخ رفع هیچ‌کدوم نیومده.</p>
+
+<h2>فصل دوم کی می‌آد؟</h2>
+<p>EA گفته فصل اول، <strong>Ones to Watch</strong>، تا ۲۲ اکتبر ادامه داره. <strong>فصل دوم ۲۲ اکتبر شروع می‌شه و تا ۳ دسامبر می‌ره</strong>. بعدش فصل سوم تا ۱۴ ژانویه ۲۰۲۷ و فصل چهارم تا ۲۵ فوریه.</p>
+<p>MP1st نوشته آپدیت بعدی هم احتمالاً همین ماه می‌آد. EA تاریخ رسمی نداده.</p>
+
+<blockquote class="blog-story-pull">
+<p>فصل اول تا ۲۲ اکتبر ۲۰۲۶ است و فصل دوم از همان روز تا ۳ دسامبر ادامه داره.</p>
+</blockquote>
+
+<h2>برای خرید چی؟</h2>
+<p>آپدیت ادیشن رو عوض نمی‌کنه. اگه اکانت قانونی FC 27 می‌خوای، ادیشن و ظرفیت رو از جدول همان روز ببین.</p>
+<ul>
+<li><a href="/guides/fc-27">راهنمای فیفا ۲۷</a></li>
+<li><a href="/blog/{FC27_REVIEWS_SLUG}">امتیاز متاکریتیک و نقد کاربرها</a></li>
+<li><a href="/blog/{FC27_LITE_SLUG}">فیفا ۲۷ Lite رایگان روز لانچ</a></li>
+<li><a href="/blog/gheymat-account-fc-27">راهنمای خرید FC 27</a></li>
+<li><a href="/game/ps-ea-fc-27">جدول مقایسه قیمت اکانت قانونی FC 27</a></li>
+</ul>
+{_cta('ps-ea-fc-27', 'مقایسه قیمت اکانت FC 27')}
+</section>
+
+{_faq_html([
+    (
+        'آپدیت v1.0.4 بالانس بازی رو عوض کرده؟',
+        'خیر؛ EA صریح نوشته این آپدیت هیچ تغییر بالانس و تنظیم گیم‌پلی نداره.',
+    ),
+    (
+        'خطای Service Unavailable بعد از بازی FUT رفع شده؟',
+        'آره؛ EA این خطا رو تو v1.0.4 درست کرده.',
+    ),
+    (
+        'فصل دوم ۲۲ اکتبر شروع می‌شه؟',
+        'آره؛ فصل اول تا ۲۲ اکتبر ۲۰۲۶ است و فصل دوم از همان روز تا ۳ دسامبر ادامه داره.',
+    ),
+    (
+        'باگ‌های The Grounds تموم شدن؟',
+        'خیر؛ EA تو یادداشت ۲ اکتبر نوشته هزینهٔ Archetype Point و رفتار دروازه‌بان تو ۱ به ۱ در حال بررسی است و یادداشت v1.0.4 هم چیزی دربارهٔ‌شون ننوشته.',
+    ),
+    (
+        'قیمت اکانت قانونی FC 27 چقدره؟',
+        'ادیشن و ظرفیت رو مشخص کن، بعد همان روز از جدول مقایسه قیمت ببین.',
+    ),
+])}
 """.strip(),
     },
 

@@ -8,6 +8,11 @@ from apps.common.seo_blog_posts import (
     DUNE_SOLO_SLUG,
     FC27_EARLY_ACCESS_SLUG,
     FC27_LITE_SLUG,
+    FC27_REVIEWS_SLUG,
+    FC27_UPDATE_SLUG,
+    GTA6_LOVE_MAGAZINE_SLUG,
+    GTA6_PC_STREAM_SLUG,
+    GTA6_PRELOAD_PRICE_SLUG,
     GTA6_SLEEP_WEIGHT_SLUG,
     GTA6_HEAT_SLUG,
     GTA6_ALBUM_SLUG,
@@ -1190,6 +1195,125 @@ class SeoBlogPostsTests(TestCase):
         res = self.client.get(reverse('blog-detail', kwargs={'slug': FC27_LITE_SLUG}))
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json()['slug'], FC27_LITE_SLUG)
+
+    def _assert_october_news_post(self, slug, *, game_id, cover, must_have):
+        post = BlogPost.objects.get(slug=slug)
+        self.assertEqual(post.source_url, f'{ORIGINAL_SOURCE_PREFIX}{slug}')
+        self.assertTrue(post.is_indexable)
+        self.assertTrue(post.is_published)
+        self.assertEqual(post.related_game_id, game_id)
+        self.assertEqual(post.cover_image, cover)
+        self.assertGreaterEqual(len(post.title_fa), 40)
+        self.assertLessEqual(len(post.title_fa), 60)
+        self.assertIn('blog-story-punch', post.body_fa)
+        self.assertIn('blog-faq', post.body_fa)
+        self.assertIn(f'/game/{game_id}', post.body_fa)
+        self.assertTrue('آره؛' in post.body_fa or 'خیر؛' in post.body_fa)
+        self.assertTrue(
+            any(word in post.body_fa for word in ('می‌شه', 'می‌کنه', 'اگه', 'می‌آد'))
+        )
+        for needle in must_have:
+            self.assertIn(needle, post.body_fa)
+        for banned in (
+            'میلیون تومان',
+            'خاطرنشان',
+            'شایان ذکر',
+            'لینک فایل لیک',
+            'عدد تومان هم نمی‌سازیم',
+            'نه از کلیپ لیک',
+        ):
+            self.assertNotIn(banned, post.body_fa)
+        res = self.client.get(reverse('blog-detail', kwargs={'slug': slug}))
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()['slug'], slug)
+        return post
+
+    def test_october_gta6_news_posts_are_indexable_originals(self):
+        ensure_seo_blog_posts()
+        preload = self._assert_october_news_post(
+            GTA6_PRELOAD_PRICE_SLUG,
+            game_id='ps-gta6',
+            cover='/blog-media/gta6-official-cover.webp',
+            must_have=(
+                'gameinformer.com',
+                '۱۹ نوامبر',
+                '۱۲ نوامبر',
+                '۷۹٫۹۹',
+                '۹۹٫۹۹',
+                'دیسک',
+                '/blog-media/gta6-vintage-pack.webp',
+                f'/blog/{GTA6_PC_STREAM_SLUG}',
+                '/landing/gta6',
+            ),
+        )
+        self.assertEqual(
+            preload.title_fa,
+            'GTA 6: پیش‌لود ۱۲ نوامبر، قیمت ۷۹٫۹۹ دلار، کد داخل جعبه',
+        )
+        self._assert_october_news_post(
+            GTA6_PC_STREAM_SLUG,
+            game_id='ps-gta6',
+            cover='/blog-media/gta6-jason-lucia-chase.webp',
+            must_have=(
+                'screenrant.com',
+                'Matthew Ball',
+                'PC',
+                'استریم',
+                '/blog-media/gta6-vice-city-night.webp',
+                f'/blog/{GTA6_PRELOAD_PRICE_SLUG}',
+            ),
+        )
+        love = self._assert_october_news_post(
+            GTA6_LOVE_MAGAZINE_SLUG,
+            game_id='ps-gta6',
+            cover='/blog-media/gta6-jason-lucia-sunset.webp',
+            must_have=(
+                'gtavice.net',
+                'LOVE',
+                'Rupert Humphries',
+                'Raul',
+                'Liberty City',
+                '/blog-media/gta6-jason-lucia-quiet.webp',
+                f'/blog/{GTA6_WEAPONS_NPC_SLUG}',
+            ),
+        )
+        self.assertIn("D'Agostino", love.body_fa)
+
+    def test_october_fc27_news_posts_are_indexable_originals(self):
+        ensure_seo_blog_posts()
+        reviews = self._assert_october_news_post(
+            FC27_REVIEWS_SLUG,
+            game_id='ps-ea-fc-27',
+            cover='/blog-media/fc27-standard-keyart.webp',
+            must_have=(
+                'metacritic.com',
+                '۷۵',
+                '۲٫۳',
+                'The Grounds',
+                'Raijin',
+                '/blog-media/fc27-fut-gallery.webp',
+                '/blog-media/fc27-grounds-bucketball.webp',
+                f'/blog/{FC27_UPDATE_SLUG}',
+                '/guides/fc-27',
+            ),
+        )
+        self.assertIn('تخمین', reviews.body_fa)
+        update = self._assert_october_news_post(
+            FC27_UPDATE_SLUG,
+            game_id='ps-ea-fc-27',
+            cover='/blog-media/fc27-title-update.webp',
+            must_have=(
+                'ea.com',
+                'v1.0.4',
+                '۲۲ اکتبر',
+                '۳ دسامبر',
+                'Liga MX',
+                '/blog-media/fc27-grounds-bucketball.webp',
+                f'/blog/{FC27_REVIEWS_SLUG}',
+                f'/blog/{FC27_LITE_SLUG}',
+            ),
+        )
+        self.assertNotIn('امروز', update.body_fa)
 
     def test_crawled_dune_solo_mode_is_adopted_and_rewritten(self):
         old_slug = 'dune-awakening-mmo-3e0ee18a'
