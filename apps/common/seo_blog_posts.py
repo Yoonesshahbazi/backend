@@ -19,6 +19,7 @@ GTA6_POSTER_SLUG = 'خبر-gta-6-پوستر-فروشگاه'
 GTA6_PRELOAD_PRICE_SLUG = 'خبر-gta-6-پیش-لود-قیمت-کد-داخل-جعبه'
 GTA6_PC_STREAM_SLUG = 'خبر-gta-6-pc-استریم-انحصاری-نیست'
 GTA6_LOVE_MAGAZINE_SLUG = 'خبر-gta-6-مصاحبه-love-جیسون-لوسیا'
+GTA6_LAUNCH_TRAILER_SLUG = 'خبر-gta-6-تریلر-لانچ'
 FC27_EARLY_ACCESS_SLUG = 'خبر-fc-27-ارلی-اکسس-امتیاز'
 FC27_LITE_SLUG = 'خبر-fc-27-lite-رایگان'
 FC27_REVIEWS_SLUG = 'خبر-fc-27-امتیاز-متاکریتیک-نقد'
@@ -249,7 +250,7 @@ SEO_PILLAR_POSTS: list[dict] = [
 
 <h2>تا انتشار چه خبرهایی رو دنبال کنیم؟</h2>
 <p>نگاه تمدیدشده رسمی ۲۷ اوت روی نت‌فلیکس پخش شد. <a href="/blog/khabar-gta-6-gameplay-netflix">نقد و بررسی جی‌تی‌ای ۶</a> و <a href="/blog/khabar-gta-6-faaliat-janebi">فعالیت‌های جانبی همان فوتیج</a> را بخوان. ساعت پخش: <a href="/blog/khabar-gta-6-netflix-pasfarda">خبر نت‌فلیکس</a> و <a href="/blog/khabar-gta-6-netflix-saat-iran">ساعت ایران برای یوتیوب</a>. هاب خرید: <a href="/landing/gta6">لندینگ جی‌تی‌ای ۶</a>.</p>
-<p>لیک سایبرلیک این رویداد را کنسل نکرد و تاریخ ۱۹ نوامبر سر جایش است. گزارش کامل لیک: <a href="/blog/khabar-gta-6-cyberleek-lik-rockstar">سایبرلیک و تعقیب راکستار</a>. خبر همه‌گیر دیگر: <a href="/blog/khabar-gta-6-merkhasi-artesh-amerika">مرخصی جی‌تی‌ای ۶ برای سربازان ارتش آمریکا</a>. خواب و وزن لوسیا و جیسون: <a href="/blog/خبر-gta-6-جی-تی-ای-6-خواب-وزن">اپ سلامت داخل بازی</a>. اسلحه و واکنش مردم: <a href="/blog/خبر-gta-6-اسلحه-npc">شاتگان از هوا درنمیاد</a>. ساعت لانچ: <a href="/blog/خبر-gta6-ساعت-باز-شدن-gta-6-دور-دنیا-یکی-نیست">ریجن اکانت، نه نیمه‌شب جهانی</a>. Heat بعد از فرار: <a href="/blog/خبر-gta-6-heat-پلیس">پلیس ولت نمی‌کنه</a>. تابلوی میامی: <a href="/blog/خبر-gta-6-تابلو-vice-city-میامی">سقف سالن Heat</a>. لیست آهنگ: <a href="/blog/خبر-gta-6-آلبوم-the-album">شب Vice City</a>. پوستر فروشگاه: <a href="/blog/خبر-gta-6-پوستر-فروشگاه">دیوار Smyths</a>. این مطلب با خبر رسمی به‌روز می‌شه؛ نه با هر شایعه. نزدیک عرضه دوباره <a href="/game/ps-gta6">جدول قیمت</a> رو چک کن.</p>
+<p>تریلر لانچ ۱۵ اکتبر: <a href="/blog/خبر-gta-6-تریلر-لانچ">مو بلند Jason و پابند Lucia</a>. لیک سایبرلیک این رویداد را کنسل نکرد و تاریخ ۱۹ نوامبر سر جایش است. گزارش کامل لیک: <a href="/blog/khabar-gta-6-cyberleek-lik-rockstar">سایبرلیک و تعقیب راکستار</a>. خبر همه‌گیر دیگر: <a href="/blog/khabar-gta-6-merkhasi-artesh-amerika">مرخصی جی‌تی‌ای ۶ برای سربازان ارتش آمریکا</a>. خواب و وزن لوسیا و جیسون: <a href="/blog/خبر-gta-6-جی-تی-ای-6-خواب-وزن">اپ سلامت داخل بازی</a>. اسلحه و واکنش مردم: <a href="/blog/خبر-gta-6-اسلحه-npc">شاتگان از هوا درنمیاد</a>. ساعت لانچ: <a href="/blog/خبر-gta6-ساعت-باز-شدن-gta-6-دور-دنیا-یکی-نیست">ریجن اکانت، نه نیمه‌شب جهانی</a>. Heat بعد از فرار: <a href="/blog/خبر-gta-6-heat-پلیس">پلیس ولت نمی‌کنه</a>. تابلوی میامی: <a href="/blog/خبر-gta-6-تابلو-vice-city-میامی">سقف سالن Heat</a>. لیست آهنگ: <a href="/blog/خبر-gta-6-آلبوم-the-album">شب Vice City</a>. پوستر فروشگاه: <a href="/blog/خبر-gta-6-پوستر-فروشگاه">دیوار Smyths</a>. این مطلب با خبر رسمی به‌روز می‌شه؛ نه با هر شایعه. نزدیک عرضه دوباره <a href="/game/ps-gta6">جدول قیمت</a> رو چک کن.</p>
 
 <h2>خلاصهٔ ماجرا</h2>
 <p>GTA 6 در <strong>۱۹ نوامبر ۲۰۲۶</strong> برای PS5 و Xbox Series X|S می‌آد. برای خرید عجله نکن؛ اول ادیشن و ظرفیت مناسب خودت رو انتخاب کن، بعد <a href="/game/ps-gta6">قیمت فروشگاه‌ها رو کنار هم ببین</a>.</p>
@@ -3507,6 +3508,48 @@ SEO_PILLAR_POSTS: list[dict] = [
 <details class="blog-faq-item"><summary>روز اول واقعاً ۴۰۰ هزار نفر بود؟</summary><div class="blog-faq-a"><p>آره؛ NC روز ۶ اکتبر گفته بالای ۴۰۰ هزار همزمان. TheGamer پیک چارت را ۳۹۷٬۹۰۵ نوشته.</p></div></details>
 <details class="blog-faq-item"><summary>کل بازی با هوش مصنوعی ساخته شده؟</summary><div class="blog-faq-a"><p>خیر؛ استیم نوشته بعضی فایل‌ها، کارت‌های Arcana و بعضی آیکون‌ها با ابزار هوش مصنوعی ساخته شدن.</p></div></details>
 <details class="blog-faq-item"><summary>کی لانچ شد؟</summary><div class="blog-faq-a"><p>۵ اکتبر ۲۰۲۶، ۱۳ مهر. ارلی‌اکسس از ۳۰ سپتامبر (۸ مهر) باز بود.</p></div></details>
+</section>
+""".strip(),
+    },
+    {
+        'slug': GTA6_LAUNCH_TRAILER_SLUG,
+        'title': 'GTA 6 launch trailer is out, with a new song',
+        'title_fa': 'تریلر لانچ GTA 6 اومد؛ مو بلند Jason و پابند Lucia',
+        'excerpt_fa': (
+            'راکستار ۱۵ اکتبر تریلر لانچ GTA 6 را داد. آهنگ Flower in a Hurricane '
+            'روی آلبوم رسمی می‌آید و بازی همان ۱۹ نوامبر است.'
+        ),
+        'cover_image': '/blog-media/gta6-launch-keyart.webp',
+        'game_ids': ['ps-gta6'],
+        'body_fa': """
+<section class="blog-story" aria-label="تریلر لانچ GTA 6">
+<p class="blog-story-kicker">خبر · GTA 6 · ۲۳ مهر ۱۴۰۵</p>
+<p class="blog-lead">راکستار ۱۵ اکتبر (۲۳ مهر) تریلر لانچ <strong>GTA 6</strong> را داد. <a href="https://www.gamesradar.com/games/grand-theft-auto/gta-6-launch-trailer/" rel="noopener noreferrer" target="_blank">GamesRadar</a> نوشته آهنگ تازه‌اش Flower in a Hurricane است و قرار است روی آلبوم رسمی باشد.</p>
+
+<p class="blog-story-punch"><strong>بازی همان ۱۹ نوامبر روی PS5 و Xbox Series X|S می‌آد. ادیشن و ظرفیت را مشخص کن، بعد قیمت همان روز را از جدول ببین.</strong></p>
+<p>اگه اکانت قانونی می‌خوای از <a href="/game/ps-gta6">جدول قیمت جی‌تی‌ای ۶</a> شروع کن. جزئیات انتشار اینجاست: <a href="/landing/gta6">راهنمای جی‌تی‌ای ۶</a>.</p>
+
+<figure class="blog-story-frame"><img src="/blog-media/gta6-launch-keyart.webp" alt="پوستر رسمی تریلر لانچ GTA 6؛ Lucia با پابند روی ماشین قرمز نشسته و Jason کنارش ایستاده" width="960" height="540" loading="lazy" /><figcaption>پوستر رسمی تریلر لانچ. Lucia پابند الکترونیکی دارد. پایین پوستر همان ۱۹ نوامبر ۲۰۲۶ نوشته شده.</figcaption></figure>
+
+<h2>توی تریلر چی دیده می‌شه؟</h2>
+<p>Jason بخش زیادی از تریلر مو بلند دارد. همان اول از خروج نه‌چندان شیک از ارتش حرف می‌زند. تی‌شرت ارتش تنش است.</p>
+
+<figure class="blog-story-frame"><img src="/blog-media/gta6-launch-army.webp" alt="Jason با مو بلند و تی‌شرت ارتش کنار ماشین قرمز، Lucia کنارش، فریم تریلر لانچ GTA 6" width="960" height="540" loading="lazy" /><figcaption>مو بلند Jason و تی‌شرت ارتش، کنار Lucia. فریم تریلر لانچ.</figcaption></figure>
+
+<p>Lucia پابند الکترونیکی دارد و یک‌جا می‌پرسد «حالمون خوب می‌شه؟» آهنگ Flower in a Hurricane کار Justice است، با Tame Impala، SZA و King Gizzard &amp; The Lizard Wizard. راکستار گفته این قطعه روی آلبوم رسمی می‌آید. <a href="/blog/خبر-gta-6-آلبوم-the-album">لیست آهنگ</a> قبلی همین آلبوم است؛ این قطعه تازه‌اش است.</p>
+<p>تریلر روی PS5 ضبط شده. عرضه هنوز PS5 و Xbox Series X|S است. برای PC تاریخی نیامده. مصاحبهٔ <a href="/blog/خبر-gta-6-مصاحبه-love-جیسون-لوسیا">LOVE</a> جدا بود؛ این خود تریلر لانچ است.</p>
+<p>ویدیو رسمی: <a href="https://www.rockstargames.com/newswire/article/517572321a549a/watch-the-grand-theft-auto-vi-launch-trailer" rel="noopener noreferrer" target="_blank">نیوزوایر راکستار</a> و <a href="https://www.youtube.com/watch?v=rz1B4B2yBZY" rel="noopener noreferrer" target="_blank">یوتیوب راکستار</a>.</p>
+
+<p class="blog-story-punch"><strong>چی قطعیه: تریلر لانچ ۱۵ اکتبر، آهنگ Flower in a Hurricane روی آلبوم رسمی، ضبط روی PS5، و تاریخ ۱۹ نوامبر. چی شایعه است: عوض شدن تاریخ یا کنسول، و اینکه این ویدیو همان مصاحبهٔ LOVE است.</strong></p>
+</section>
+
+<section class="blog-faq" aria-label="سوالات پرتکرار">
+<h2>سوالات پرتکرار</h2>
+<details class="blog-faq-item"><summary>تریلر لانچ GTA 6 اومده؟</summary><div class="blog-faq-a"><p>آره؛ راکستار ۱۵ اکتبر ۲۰۲۶، ۲۳ مهر، داده.</p></div></details>
+<details class="blog-faq-item"><summary>تاریخ انتشار عوض شد؟</summary><div class="blog-faq-a"><p>خیر؛ همان ۱۹ نوامبر ۲۰۲۶ روی PS5 و Xbox Series X|S است.</p></div></details>
+<details class="blog-faq-item"><summary>تریلر روی PS5 ضبط شده؟</summary><div class="blog-faq-a"><p>آره؛ GamesRadar نوشته ضبط روی PS5 بوده.</p></div></details>
+<details class="blog-faq-item"><summary>آهنگ تازهٔ تریلر چیه؟</summary><div class="blog-faq-a"><p>Flower in a Hurricane، کار Justice با Tame Impala، SZA و King Gizzard &amp; The Lizard Wizard. قرار است روی آلبوم رسمی باشد.</p></div></details>
+<details class="blog-faq-item"><summary>این همان مصاحبهٔ LOVE است؟</summary><div class="blog-faq-a"><p>خیر؛ مصاحبه جدا بود. این تریلر لانچ است.</p></div></details>
 </section>
 """.strip(),
     },

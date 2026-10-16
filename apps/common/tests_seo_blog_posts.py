@@ -11,6 +11,7 @@ from apps.common.seo_blog_posts import (
     FC27_LITE_SLUG,
     FC27_REVIEWS_SLUG,
     FC27_UPDATE_SLUG,
+    GTA6_LAUNCH_TRAILER_SLUG,
     GTA6_LOVE_MAGAZINE_SLUG,
     GTA6_PC_STREAM_SLUG,
     GTA6_PRELOAD_PRICE_SLUG,
@@ -1279,6 +1280,52 @@ class SeoBlogPostsTests(TestCase):
             ),
         )
         self.assertIn("D'Agostino", love.body_fa)
+
+    def test_gta6_launch_trailer_original_is_indexable(self):
+        ensure_seo_blog_posts()
+        post = self._assert_october_news_post(
+            GTA6_LAUNCH_TRAILER_SLUG,
+            game_id='ps-gta6',
+            cover='/blog-media/gta6-launch-keyart.webp',
+            must_have=(
+                'gamesradar.com',
+                'rockstargames.com',
+                'Flower in a Hurricane',
+                'Justice',
+                '۱۵ اکتبر',
+                '۲۳ مهر',
+                '۱۹ نوامبر',
+                'PS5',
+                'پابند',
+                'چی قطعیه',
+                'چی شایعه است',
+                '/blog-media/gta6-launch-army.webp',
+                '/landing/gta6',
+                f'/blog/{GTA6_LOVE_MAGAZINE_SLUG}',
+                f'/blog/{GTA6_ALBUM_SLUG}',
+                'آره؛',
+                'خیر؛',
+            ),
+        )
+        self.assertEqual(
+            post.title_fa,
+            'تریلر لانچ GTA 6 اومد؛ مو بلند Jason و پابند Lucia',
+        )
+        self.assertEqual(post.body_fa.count('blog-story-punch'), 2)
+        self.assertLessEqual(len(post.excerpt_fa), 160)
+        for reused in (
+            'gta6-jason-lucia-sunset',
+            'gta6-jason-lucia-chase',
+            'gta6-jason-lucia-quiet',
+            'gta6-official-cover',
+            'gta6-the-album-cover',
+            'gta6-vice-city-night',
+            'gta6-collage',
+        ):
+            self.assertNotIn(reused, post.cover_image)
+            self.assertNotIn(reused, post.body_fa)
+        campaign = BlogPost.objects.get(slug='gheymat-account-gta-6')
+        self.assertIn(f'/blog/{GTA6_LAUNCH_TRAILER_SLUG}', campaign.body_fa)
 
     def test_october_fc27_news_posts_are_indexable_originals(self):
         ensure_seo_blog_posts()
