@@ -78,13 +78,10 @@ class BlogHomeTeaserView(views.APIView):
     authentication_classes = []
 
     def get(self, request):
-        # Homepage teaser stays crawl news — SEO pillars live under /blog guides.
+        # Same order as /blog: newest published post first, including original news.
         from apps.common.services_blog import public_blog_list_qs
-        from apps.common.seo_blog_posts import ORIGINAL_SOURCE_PREFIX
 
-        qs = public_blog_list_qs().exclude(
-            source_url__startswith=ORIGINAL_SOURCE_PREFIX
-        )[:4]
+        qs = public_blog_list_qs()[:4]
         return apply_public_cache(Response(BlogPostListSerializer(qs, many=True).data))
 
 

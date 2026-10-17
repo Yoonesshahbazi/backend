@@ -628,23 +628,35 @@ class SeoBlogPostsTests(TestCase):
         )
         self.assertFalse(old.is_published)
 
-    def test_home_teaser_excludes_original_pillars(self):
+    def test_home_teaser_leads_with_latest_original_news(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
         ensure_seo_blog_posts()
+        BlogPost.objects.filter(
+            source_url__startswith=ORIGINAL_SOURCE_PREFIX
+        ).update(published_at=timezone.now() - timedelta(days=40))
+        recent = BlogPost.objects.get(slug=AION2_LAUNCH_SLUG)
+        recent.published_at = timezone.now()
+        recent.save(update_fields=['published_at'])
         BlogPost.objects.create(
-            slug='news-sample',
-            source_url='https://example.com/news-1',
-            title_fa='خبر نمونه',
-            excerpt_fa='متن',
+            slug='news-weeks-ago',
+            source_url='https://example.com/news-old',
+            title_fa='خبر چند هفته پیش',
+            excerpt_fa='قدیمی',
             body_fa='بدنه',
             is_published=True,
             related_game_id='ps-astro',
+            published_at=timezone.now() - timedelta(days=21),
         )
         res = self.client.get(reverse('blog-home'))
         self.assertEqual(res.status_code, 200)
         slugs = [row['slug'] for row in res.json()]
-        self.assertIn('news-sample', slugs)
-        for item in SEO_PILLAR_POSTS:
-            self.assertNotIn(item['slug'], slugs)
+        self.assertEqual(slugs[0], AION2_LAUNCH_SLUG)
+        self.assertLess(slugs.index(AION2_LAUNCH_SLUG), slugs.index('news-weeks-ago'))
+        self.assertNotIn('gheymat-account-gta-6', slugs)
+        self.assertLessEqual(len(slugs), 4)
 
     def test_missing_seo_slug_seeds_on_detail(self):
         slug = 'khabar-gta-6-gameplay-netflix'
