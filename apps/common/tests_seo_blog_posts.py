@@ -10,8 +10,11 @@ from apps.common.seo_blog_posts import (
     FC27_EARLY_ACCESS_SLUG,
     FC27_LITE_SLUG,
     FC27_REVIEWS_SLUG,
+    FC27_GROUNDS_RESET_SLUG,
     FC27_UPDATE_SLUG,
     GTA6_LAUNCH_TRAILER_SLUG,
+    GTA6_TV_AD_SLUG,
+    MW4_LAUNCH_SLUG,
     GTA6_LOVE_MAGAZINE_SLUG,
     GTA6_PC_STREAM_SLUG,
     GTA6_PRELOAD_PRICE_SLUG,
@@ -1338,6 +1341,120 @@ class SeoBlogPostsTests(TestCase):
             self.assertNotIn(reused, post.body_fa)
         campaign = BlogPost.objects.get(slug='gheymat-account-gta-6')
         self.assertIn(f'/blog/{GTA6_LAUNCH_TRAILER_SLUG}', campaign.body_fa)
+
+    def test_october_25_news_updates_home_thumbnails(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        ensure_seo_blog_posts()
+        gta = self._assert_october_news_post(
+            GTA6_TV_AD_SLUG,
+            game_id='ps-gta6',
+            cover='/blog-media/gta6-tv-billboard.webp',
+            must_have=(
+                'polygon.com',
+                '۲۰ اکتبر',
+                '۲۸ مهر',
+                '۱۹ نوامبر',
+                'Raul',
+                'Xbox',
+                'چی قطعیه',
+                'چی شایعه است',
+                '/blog-media/gta6-tv-iguana.webp',
+                '/landing/gta6',
+                f'/blog/{GTA6_LAUNCH_TRAILER_SLUG}',
+                'آره؛',
+                'خیر؛',
+            ),
+        )
+        fc = self._assert_october_news_post(
+            FC27_GROUNDS_RESET_SLUG,
+            game_id='ps-ea-fc-27',
+            cover='/blog-media/fc27-grounds-archetypes.webp',
+            must_have=(
+                'ea.com',
+                'Attacking Positioning',
+                'Club Coin',
+                '۳۰ مهر',
+                'چی قطعیه',
+                'چی شایعه است',
+                '/guides/fc-27',
+                f'/blog/{FC27_UPDATE_SLUG}',
+                'آره؛',
+                'خیر؛',
+            ),
+        )
+        mw4 = self._assert_october_news_post(
+            MW4_LAUNCH_SLUG,
+            game_id='ps-call-of-duty-modern-warfare-4-2026',
+            cover='/blog-media/mw4-launch-tout.webp',
+            must_have=(
+                'callofduty.com/blog/2026/10/call-of-duty-modern-warfare-4-live-worldwide-now',
+                'callofduty.com/blog/2026/10/call-of-duty-intel-modern-warfare-4-launch-xbox-game-pass',
+                '۲۳ اکتبر',
+                'Hajin',
+                'Game Pass',
+                'PS4',
+                'Black Ops 7',
+                'چی قطعیه',
+                'چی شایعه است',
+                '/blog-media/mw4-dmz.webp',
+                '/blog-media/mw4-campaign.webp',
+                'آره؛',
+                'خیر؛',
+            ),
+        )
+        for post in (gta, fc, mw4):
+            self.assertEqual(post.body_fa.count('blog-story-punch'), 2)
+            self.assertLessEqual(len(post.excerpt_fa), 160)
+        self.assertEqual(
+            gta.title_fa,
+            'تبلیغ تلویزیونی GTA 6 آمد؛ همان تریلر با فریم اضافه',
+        )
+        for banned in (
+            'gta6-launch-keyart',
+            'gta6-launch-army',
+            'gta6-jason-lucia-sunset',
+            'gta6-official-cover',
+            'gta-0007',
+        ):
+            self.assertNotIn(banned, gta.cover_image + gta.body_fa)
+        for banned in (
+            'fc27-standard-keyart',
+            'fc27-grounds-bucketball',
+            'fc27-title-update',
+            'fc27-fut-gallery',
+        ):
+            self.assertNotIn(banned, fc.cover_image + fc.body_fa)
+        campaign = BlogPost.objects.get(slug='gheymat-account-gta-6')
+        self.assertIn(f'/blog/{GTA6_TV_AD_SLUG}', campaign.body_fa)
+
+        now = timezone.now()
+        BlogPost.objects.exclude(
+            slug__in=(MW4_LAUNCH_SLUG, FC27_GROUNDS_RESET_SLUG, GTA6_TV_AD_SLUG)
+        ).update(published_at=now - timedelta(days=1))
+        BlogPost.objects.filter(slug=MW4_LAUNCH_SLUG).update(published_at=now)
+        BlogPost.objects.filter(slug=FC27_GROUNDS_RESET_SLUG).update(
+            published_at=now - timedelta(minutes=1)
+        )
+        BlogPost.objects.filter(slug=GTA6_TV_AD_SLUG).update(
+            published_at=now - timedelta(minutes=2)
+        )
+        res = self.client.get(reverse('blog-home'))
+        self.assertEqual(res.status_code, 200)
+        rows = res.json()
+        self.assertEqual(
+            [row['slug'] for row in rows[:3]],
+            [MW4_LAUNCH_SLUG, FC27_GROUNDS_RESET_SLUG, GTA6_TV_AD_SLUG],
+        )
+        covers = {row['slug']: row.get('coverImage') or row.get('cover_image') for row in rows[:3]}
+        self.assertEqual(covers[MW4_LAUNCH_SLUG], '/blog-media/mw4-launch-tout.webp')
+        self.assertEqual(
+            covers[FC27_GROUNDS_RESET_SLUG],
+            '/blog-media/fc27-grounds-archetypes.webp',
+        )
+        self.assertEqual(covers[GTA6_TV_AD_SLUG], '/blog-media/gta6-tv-billboard.webp')
 
     def test_october_fc27_news_posts_are_indexable_originals(self):
         ensure_seo_blog_posts()

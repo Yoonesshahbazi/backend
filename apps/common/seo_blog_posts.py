@@ -20,10 +20,13 @@ GTA6_PRELOAD_PRICE_SLUG = 'خبر-gta-6-پیش-لود-قیمت-کد-داخل-ج�
 GTA6_PC_STREAM_SLUG = 'خبر-gta-6-pc-استریم-انحصاری-نیست'
 GTA6_LOVE_MAGAZINE_SLUG = 'خبر-gta-6-مصاحبه-love-جیسون-لوسیا'
 GTA6_LAUNCH_TRAILER_SLUG = 'خبر-gta-6-تریلر-لانچ'
+GTA6_TV_AD_SLUG = 'خبر-gta-6-تبلیغ-تلویزیون'
 FC27_EARLY_ACCESS_SLUG = 'خبر-fc-27-ارلی-اکسس-امتیاز'
 FC27_LITE_SLUG = 'خبر-fc-27-lite-رایگان'
 FC27_REVIEWS_SLUG = 'خبر-fc-27-امتیاز-متاکریتیک-نقد'
 FC27_UPDATE_SLUG = 'خبر-fc-27-آپدیت-v1-0-4-فصل-دوم'
+FC27_GROUNDS_RESET_SLUG = 'خبر-fc-27-ریست-امتیاز-grounds'
+MW4_LAUNCH_SLUG = 'خبر-modern-warfare-4-لانچ'
 DUNE_SOLO_SLUG = 'خبر-dune-awakening-تک-نفره'
 DAWNWALKER_MILLION_SLUG = (
     'خبر-the-blood-of-dawnwalker-dawnwalker-یک-میلیون-فروخت-استودیو-نویسنده-میخواد'
@@ -250,7 +253,7 @@ SEO_PILLAR_POSTS: list[dict] = [
 
 <h2>تا انتشار چه خبرهایی رو دنبال کنیم؟</h2>
 <p>نگاه تمدیدشده رسمی ۲۷ اوت روی نت‌فلیکس پخش شد. <a href="/blog/khabar-gta-6-gameplay-netflix">نقد و بررسی جی‌تی‌ای ۶</a> و <a href="/blog/khabar-gta-6-faaliat-janebi">فعالیت‌های جانبی همان فوتیج</a> را بخوان. ساعت پخش: <a href="/blog/khabar-gta-6-netflix-pasfarda">خبر نت‌فلیکس</a> و <a href="/blog/khabar-gta-6-netflix-saat-iran">ساعت ایران برای یوتیوب</a>. هاب خرید: <a href="/landing/gta6">لندینگ جی‌تی‌ای ۶</a>.</p>
-<p>تریلر لانچ ۱۵ اکتبر: <a href="/blog/خبر-gta-6-تریلر-لانچ">مو بلند Jason و پابند Lucia</a>. لیک سایبرلیک این رویداد را کنسل نکرد و تاریخ ۱۹ نوامبر سر جایش است. گزارش کامل لیک: <a href="/blog/khabar-gta-6-cyberleek-lik-rockstar">سایبرلیک و تعقیب راکستار</a>. خبر همه‌گیر دیگر: <a href="/blog/khabar-gta-6-merkhasi-artesh-amerika">مرخصی جی‌تی‌ای ۶ برای سربازان ارتش آمریکا</a>. خواب و وزن لوسیا و جیسون: <a href="/blog/خبر-gta-6-جی-تی-ای-6-خواب-وزن">اپ سلامت داخل بازی</a>. اسلحه و واکنش مردم: <a href="/blog/خبر-gta-6-اسلحه-npc">شاتگان از هوا درنمیاد</a>. ساعت لانچ: <a href="/blog/خبر-gta6-ساعت-باز-شدن-gta-6-دور-دنیا-یکی-نیست">ریجن اکانت، نه نیمه‌شب جهانی</a>. Heat بعد از فرار: <a href="/blog/خبر-gta-6-heat-پلیس">پلیس ولت نمی‌کنه</a>. تابلوی میامی: <a href="/blog/خبر-gta-6-تابلو-vice-city-میامی">سقف سالن Heat</a>. لیست آهنگ: <a href="/blog/خبر-gta-6-آلبوم-the-album">شب Vice City</a>. پوستر فروشگاه: <a href="/blog/خبر-gta-6-پوستر-فروشگاه">دیوار Smyths</a>. این مطلب با خبر رسمی به‌روز می‌شه؛ نه با هر شایعه. نزدیک عرضه دوباره <a href="/game/ps-gta6">جدول قیمت</a> رو چک کن.</p>
+<p>تبلیغ تلویزیون از ۲۰ اکتبر: <a href="/blog/خبر-gta-6-تبلیغ-تلویزیون">دو کات از تریلر لانچ</a>. تریلر لانچ ۱۵ اکتبر: <a href="/blog/خبر-gta-6-تریلر-لانچ">مو بلند Jason و پابند Lucia</a>. لیک سایبرلیک این رویداد را کنسل نکرد و تاریخ ۱۹ نوامبر سر جایش است. گزارش کامل لیک: <a href="/blog/khabar-gta-6-cyberleek-lik-rockstar">سایبرلیک و تعقیب راکستار</a>. خبر همه‌گیر دیگر: <a href="/blog/khabar-gta-6-merkhasi-artesh-amerika">مرخصی جی‌تی‌ای ۶ برای سربازان ارتش آمریکا</a>. خواب و وزن لوسیا و جیسون: <a href="/blog/خبر-gta-6-جی-تی-ای-6-خواب-وزن">اپ سلامت داخل بازی</a>. اسلحه و واکنش مردم: <a href="/blog/خبر-gta-6-اسلحه-npc">شاتگان از هوا درنمیاد</a>. ساعت لانچ: <a href="/blog/خبر-gta6-ساعت-باز-شدن-gta-6-دور-دنیا-یکی-نیست">ریجن اکانت، نه نیمه‌شب جهانی</a>. Heat بعد از فرار: <a href="/blog/خبر-gta-6-heat-پلیس">پلیس ولت نمی‌کنه</a>. تابلوی میامی: <a href="/blog/خبر-gta-6-تابلو-vice-city-میامی">سقف سالن Heat</a>. لیست آهنگ: <a href="/blog/خبر-gta-6-آلبوم-the-album">شب Vice City</a>. پوستر فروشگاه: <a href="/blog/خبر-gta-6-پوستر-فروشگاه">دیوار Smyths</a>. این مطلب با خبر رسمی به‌روز می‌شه؛ نه با هر شایعه. نزدیک عرضه دوباره <a href="/game/ps-gta6">جدول قیمت</a> رو چک کن.</p>
 
 <h2>خلاصهٔ ماجرا</h2>
 <p>GTA 6 در <strong>۱۹ نوامبر ۲۰۲۶</strong> برای PS5 و Xbox Series X|S می‌آد. برای خرید عجله نکن؛ اول ادیشن و ظرفیت مناسب خودت رو انتخاب کن، بعد <a href="/game/ps-gta6">قیمت فروشگاه‌ها رو کنار هم ببین</a>.</p>
@@ -3550,6 +3553,122 @@ SEO_PILLAR_POSTS: list[dict] = [
 <details class="blog-faq-item"><summary>تریلر روی PS5 ضبط شده؟</summary><div class="blog-faq-a"><p>آره؛ GamesRadar نوشته ضبط روی PS5 بوده.</p></div></details>
 <details class="blog-faq-item"><summary>آهنگ تازهٔ تریلر چیه؟</summary><div class="blog-faq-a"><p>Flower in a Hurricane، کار Justice با Tame Impala، SZA و King Gizzard &amp; The Lizard Wizard. قرار است روی آلبوم رسمی باشد.</p></div></details>
 <details class="blog-faq-item"><summary>این همان مصاحبهٔ LOVE است؟</summary><div class="blog-faq-a"><p>خیر؛ مصاحبه جدا بود. این تریلر لانچ است.</p></div></details>
+</section>
+""".strip(),
+    },
+    {
+        'slug': GTA6_TV_AD_SLUG,
+        'title': 'GTA 6 launch trailer is now a TV commercial',
+        'title_fa': 'تبلیغ تلویزیونی GTA 6 آمد؛ همان تریلر با فریم اضافه',
+        'excerpt_fa': (
+            'از ۲۰ اکتبر تبلیغ تلویزیونی GTA 6 وسط NBA پخش شد. '
+            'دو کات از تریلر لانچ است و تاریخ ۱۹ نوامبر سر جاست.'
+        ),
+        'cover_image': '/blog-media/gta6-tv-billboard.webp',
+        'game_ids': ['ps-gta6'],
+        'body_fa': """
+<section class="blog-story" aria-label="تبلیغ تلویزیونی GTA 6">
+<p class="blog-story-kicker">خبر · GTA 6 · ۲۸ مهر ۱۴۰۵</p>
+<p class="blog-lead">از ۲۰ اکتبر (۲۸ مهر) تبلیغ تلویزیونی <strong>GTA 6</strong> وسط بازی‌های NBA پخش شد. <a href="https://www.polygon.com/grand-theft-auto-gta-6-launch-trailer-tv-commercial-changes/" rel="noopener noreferrer" target="_blank">Polygon</a> ۲۳ اکتبر نوشته این همان تریلر لانچ است، در دو کات.</p>
+
+<p class="blog-story-punch"><strong>بازی همان ۱۹ نوامبر روی PS5 و Xbox Series X|S می‌آد. ادیشن و ظرفیت را مشخص کن، بعد قیمت همان روز را از جدول ببین.</strong></p>
+<p>اگه اکانت قانونی می‌خوای از <a href="/game/ps-gta6">جدول قیمت جی‌تی‌ای ۶</a> شروع کن. خود تریلر اینجاست: <a href="/blog/خبر-gta-6-تریلر-لانچ">تریلر لانچ ۱۵ اکتبر</a>. راهنمای خرید: <a href="/landing/gta6">راهنمای جی‌تی‌ای ۶</a>.</p>
+
+<figure class="blog-story-frame"><img src="/blog-media/gta6-tv-billboard.webp" alt="بیلبورد بلند GTA 6 روی ساختمان، با تاریخ ۱۹ نوامبر ۲۰۲۶" width="960" height="540" loading="lazy" /><figcaption>تبلیغ از صفحهٔ یوتیوب آمده بیرون. روی این بیلبورد هم همان ۱۹ نوامبر ۲۰۲۶ نوشته شده.</figcaption></figure>
+
+<h2>دو کات چه فرقی دارند؟</h2>
+<p>کات حدود ۳۰ ثانیه صحنه‌های دوش را بریده. کات حدود ۹۰ ثانیه آن صحنه‌ها را نگه داشته و تصویر تبلیغ PS5 را از اول ویدیو برداشته. چند لحظه کمی بلندتر شده: نیم‌چرخش اضافه در رقص Raul، شروع دورترِ هواپیما، و خم شدن Lucia بعد از هل کوچک Jason.</p>
+<p>لوگوی Xbox در نسخهٔ تلویزیون نیست. راکستار دلیلش را نگفته.</p>
+
+<figure class="blog-story-frame"><img src="/blog-media/gta6-tv-iguana.webp" alt="ایگوانای سبز کنار خیابان در فریم تریلر لانچ GTA 6" width="960" height="540" loading="lazy" /><figcaption>فریم تریلر لانچ. تبلیغ تلویزیون از همین ویدیو بریده شده و گیم‌پلی تازه‌ای نشان نمی‌دهد.</figcaption></figure>
+
+<p class="blog-story-punch"><strong>چی قطعیه: پخش از ۲۰ اکتبر، دو کات، چند فریم بلندتر، و نبودن لوگوی Xbox. چی شایعه است: عوض شدن تاریخ ۱۹ نوامبر، یا اینکه راکستار حذف لوگو را قرارداد PlayStation اعلام کرده.</strong></p>
+</section>
+
+<section class="blog-faq" aria-label="سوالات پرتکرار">
+<h2>سوالات پرتکرار</h2>
+<details class="blog-faq-item"><summary>تبلیغ تلویزیونی همان تریلر لانچ است؟</summary><div class="blog-faq-a"><p>آره؛ دو کات از تریلر ۱۵ اکتبر است، نه یک ویدیوی تازه.</p></div></details>
+<details class="blog-faq-item"><summary>تاریخ ۱۹ نوامبر عوض شد؟</summary><div class="blog-faq-a"><p>خیر؛ همان ۱۹ نوامبر ۲۰۲۶ روی PS5 و Xbox Series X|S است.</p></div></details>
+<details class="blog-faq-item"><summary>گیم‌پلی تازه نشان داده؟</summary><div class="blog-faq-a"><p>خیر؛ فرق‌ها چند فریم بلندتر و برش بعضی نماهاست.</p></div></details>
+<details class="blog-faq-item"><summary>چرا لوگوی Xbox در تبلیغ نیست؟</summary><div class="blog-faq-a"><p>راکستار دلیل را نگفته. اینکه پای قرارداد PlayStation در میان است هنوز اعلام رسمی نشده.</p></div></details>
+</section>
+""".strip(),
+    },
+    {
+        'slug': FC27_GROUNDS_RESET_SLUG,
+        'title': 'FC 27 resets spent Grounds attribute points',
+        'title_fa': 'امتیاز The Grounds فیفا ۲۷ ریست شد؛ سطح سر جاست',
+        'excerpt_fa': (
+            'EA ۱۹ اکتبر گفت هزینهٔ بعضی امتیازهای The Grounds غلط بوده. '
+            'امتیاز خرج‌شده تا ظهر ۳۰ مهر ریست می‌شود و سطح می‌ماند.'
+        ),
+        'cover_image': '/blog-media/fc27-grounds-archetypes.webp',
+        'game_ids': ['ps-ea-fc-27'],
+        'body_fa': """
+<section class="blog-story" aria-label="ریست امتیاز The Grounds">
+<p class="blog-story-kicker">خبر · FC 27 · ۲۷ مهر ۱۴۰۵</p>
+<p class="blog-lead"><a href="https://www.ea.com/games/ea-sports-fc/fc-27/news/fc-27-the-grounds-developer-archetypes-update" rel="noopener noreferrer" target="_blank">EA</a> ۱۹ اکتبر (۲۷ مهر) گفته هزینهٔ بعضی امتیازهای The Grounds غلط بوده. ریست تا ۲۲ اکتبر، ساعت ۲ صبح پاسیفیک است؛ یعنی ۳۰ مهر، حدود ۱۲:۳۰ ظهر به وقت تهران.</p>
+
+<p class="blog-story-punch"><strong>سطح و کل امتیاز هر آرکیتایپ می‌ماند. اگه اکانت قانونی می‌خوای، ادیشن و ظرفیت را مشخص کن و قیمت همان روز را از جدول ببین.</strong></p>
+<p>شروع قیمت: <a href="/game/ps-ea-fc-27">جدول اکانت قانونی FC 27</a>. راهنما: <a href="/guides/fc-27">راهنمای فیفا ۲۷</a>. آپدیت قبلی، بدون تغییر بالانس، اینجاست: <a href="/blog/خبر-fc-27-آپدیت-v1-0-4-فصل-دوم">نسخهٔ v1.0.4</a>.</p>
+
+<figure class="blog-story-frame"><img src="/blog-media/fc27-grounds-archetypes.webp" alt="کاور رسمی به‌روزرسانی آرکیتایپ‌های The Grounds در FC 27" width="960" height="540" loading="lazy" /><figcaption>کاور رسمی همین یادداشت EA برای ریست آرکیتایپ‌های The Grounds.</figcaption></figure>
+
+<h2>چه چیزی عوض می‌شود؟</h2>
+<p>هزینهٔ بعضی ویژگی‌ها با هویت آرکیتایپ جور می‌شود. گزینهٔ Attacking Positioning دیگر شرط تخصص نیست، تا امتیاز را آزادتر پخش کنی. امتیازی که قبلاً خرج کرده‌ای پاک می‌شود و باید دوباره بچینی‌اش.</p>
+<p>اگه قبلاً یک Pro ساخته باشی، ۵٬۰۰۰ Club Coin و یک ضریب ۱٫۷۵ برای ۶ بازی می‌گیری. سطح خود Pro پاک نمی‌شود.</p>
+<p>این خبر قیمت اکانت را عوض نمی‌کند. قیمت فروشگاه را همان روز از جدول ببین.</p>
+
+<p class="blog-story-punch"><strong>چی قطعیه: اعلام ۱۹ اکتبر EA، ریست امتیاز خرج‌شده تا ظهر ۳۰ مهر، ماندن سطح، و جایزهٔ سکه برای کسی که Pro دارد. چی شایعه است: اینکه کل پیشرفت یا سطح Pro پاک شده.</strong></p>
+</section>
+
+<section class="blog-faq" aria-label="سوالات پرتکرار">
+<h2>سوالات پرتکرار</h2>
+<details class="blog-faq-item"><summary>امتیازهای خرج‌شده پاک می‌شود؟</summary><div class="blog-faq-a"><p>آره؛ باید دوباره پخش‌شان کنی. سطح و کل امتیاز هر آرکیتایپ می‌ماند.</p></div></details>
+<details class="blog-faq-item"><summary>باید Pro را از اول بسازم؟</summary><div class="blog-faq-a"><p>خیر؛ همان Pro می‌ماند و فقط چینش امتیاز عوض می‌شود.</p></div></details>
+<details class="blog-faq-item"><summary>سکه می‌دهند؟</summary><div class="blog-faq-a"><p>آره؛ اگر قبلاً Pro ساخته باشی، ۵٬۰۰۰ Club Coin و ضریب ۱٫۷۵ برای ۶ بازی.</p></div></details>
+<details class="blog-faq-item"><summary>قیمت اکانت FC 27 عوض شد؟</summary><div class="blog-faq-a"><p>خیر؛ این ریست داخل The Grounds است. قیمت را همان روز از جدول ببین.</p></div></details>
+</section>
+""".strip(),
+    },
+    {
+        'slug': MW4_LAUNCH_SLUG,
+        'title': 'Modern Warfare 4 is out with campaign and DMZ',
+        'title_fa': 'Modern Warfare 4 آمد؛ کمپین و DMZ از ۲۳ اکتبر',
+        'excerpt_fa': (
+            'Activision ۲۳ اکتبر Modern Warfare 4 را منتشر کرد. '
+            'روی PS5 و Xbox Series و PC و Switch 2 است و روز اول Game Pass نیست.'
+        ),
+        'cover_image': '/blog-media/mw4-launch-tout.webp',
+        'game_ids': ['ps-call-of-duty-modern-warfare-4-2026'],
+        'body_fa': """
+<section class="blog-story" aria-label="لانچ Modern Warfare 4">
+<p class="blog-story-kicker">خبر · Modern Warfare 4 · ۱ آبان ۱۴۰۵</p>
+<p class="blog-lead"><a href="https://www.callofduty.com/blog/2026/10/call-of-duty-modern-warfare-4-live-worldwide-now" rel="noopener noreferrer" target="_blank">Activision</a> ۲۳ اکتبر (۱ آبان) گفته <strong>Modern Warfare 4</strong> منتشر شده. کمپین، ۲۰ نقشهٔ مولتی‌پلیر و حالت DMZ در Hajin همان روز باز است.</p>
+
+<p class="blog-story-punch"><strong>روی PS4 و Xbox One نیست و تا تعطیلات ۲۰۲۷ روی Game Pass نمی‌آید. ادیشن را در عنوان آفر ببین، بعد قیمت همان روز را از جدول ببین.</strong></p>
+<p>اگه اکانت قانونی می‌خوای از <a href="/game/ps-call-of-duty-modern-warfare-4-2026">جدول قیمت Modern Warfare 4</a> شروع کن. ظرفیت را هم داخل همان آفر چک کن.</p>
+
+<figure class="blog-story-frame"><img src="/blog-media/mw4-launch-tout.webp" alt="کاور رسمی لانچ Modern Warfare 4 با سه سرباز و نوشتهٔ Available Now" width="960" height="540" loading="lazy" /><figcaption>کاور رسمی روز لانچ. Activision، ۲۳ اکتبر ۲۰۲۶.</figcaption></figure>
+
+<h2>کجا می‌شود بازی کرد؟</h2>
+<p>پلتفرم‌ها PS5، Xbox Series X|S، PC و Switch 2 است. PS4 و Xbox One در این لانچ نیستند. بازی جدا از Black Ops 7 فروخته می‌شود.</p>
+
+<figure class="blog-story-frame"><img src="/blog-media/mw4-dmz.webp" alt="دو سرباز زیر هلیکوپتر در حالت DMZ بازی Modern Warfare 4" width="960" height="540" loading="lazy" /><figcaption>حالت استخراج DMZ در Hajin. همان روز لانچ باز است.</figcaption></figure>
+
+<figure class="blog-story-frame"><img src="/blog-media/mw4-campaign.webp" alt="سرباز با کلاه ایمنی و سلاح کنار خودروی زرهی در Modern Warfare 4" width="960" height="540" loading="lazy" /><figcaption>فریم رسمی کمپین. تصویر روز انتشار Activision.</figcaption></figure>
+
+<p>در <a href="https://www.callofduty.com/blog/2026/10/call-of-duty-intel-modern-warfare-4-launch-xbox-game-pass" rel="noopener noreferrer" target="_blank">یادداشت ۱۵ اکتبر</a> آمده که این بازی تا تعطیلات ۲۰۲۷ داخل Game Pass نمی‌آید و باید جدا خریده شود.</p>
+
+<p class="blog-story-punch"><strong>چی قطعیه: انتشار ۲۳ اکتبر، چهار پلتفرم، DMZ در Hajin، و نبودن روی Game Pass تا تعطیلات ۲۰۲۷. چی شایعه است: اینکه اکانت Black Ops 7 این بازی را هم باز می‌کند، یا روز اول روی PS4 می‌آید.</strong></p>
+</section>
+
+<section class="blog-faq" aria-label="سوالات پرتکرار">
+<h2>سوالات پرتکرار</h2>
+<details class="blog-faq-item"><summary>Modern Warfare 4 آمده؟</summary><div class="blog-faq-a"><p>آره؛ Activision ۲۳ اکتبر ۲۰۲۶، ۱ آبان، گفته بازی منتشر شده.</p></div></details>
+<details class="blog-faq-item"><summary>روی PS4 هست؟</summary><div class="blog-faq-a"><p>خیر؛ لانچ روی PS5، Xbox Series X|S، PC و Switch 2 است.</p></div></details>
+<details class="blog-faq-item"><summary>روز اول روی Game Pass است؟</summary><div class="blog-faq-a"><p>خیر؛ Activision ۱۵ اکتبر گفته تا تعطیلات ۲۰۲۷ روی Game Pass نمی‌آید.</p></div></details>
+<details class="blog-faq-item"><summary>DMZ همان روز باز است؟</summary><div class="blog-faq-a"><p>آره؛ حالت استخراج در Hajin با کمپین و ۲۰ نقشهٔ مولتی‌پلیر همان روز باز است.</p></div></details>
 </section>
 """.strip(),
     },
