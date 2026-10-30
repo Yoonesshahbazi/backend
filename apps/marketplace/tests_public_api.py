@@ -12,7 +12,7 @@ from rest_framework.test import APIClient
 from apps.catalog.models import Game
 from apps.accounts.models import Profile
 from apps.common.models import BlogPost, SitePage
-from apps.marketplace.models import Capacity, Offer, Store, StoreGame
+from apps.marketplace.models import Capacity, Offer, Store, StoreGame, SyncMeta
 
 User = get_user_model()
 
@@ -330,3 +330,57 @@ class PublicAuthTests(TestCase):
         self.assertIn('فقط‌خواندنی', res.json().get('detail', ''))
         user.refresh_from_db()
         self.assertTrue(user.check_password('OldPass99!'))
+
+
+@override_settings(SECURE_SSL_REDIRECT=False, SECURE_HSTS_SECONDS=0)
+class SyncMetaApiTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        SyncMeta.objects.filter(key='offers').delete()
+
+    def test_derives_sync_meta_from_offers_when_row_missing(self):
+        Capacity.objects.get_or_create(
+            id=1,
+            defaults={
+                'label': 'Online',
+                'short': '1',
+                'description': 'c1',
+                'sort_order': 1,
+            },
+        )
+        game = Game.objects.create(
+            id='ps-sync-meta',
+            title='Sync Meta',
+            title_fa='سینک',
+            console='playstation',
+            platforms=['ps5'],
+            legal_account=True,
+        )
+        store = Store.objects.create(
+            id='sync-store',
+            name='Sync Store',
+            name_fa='سینک',
+            store_kind=Store.KIND_ONLINE,
+            is_active=True,
+            url='https://example.com/',
+        )
+        sg = StoreGame.objects.create(store=store, game=game, is_active=True)
+        stamp = timezone.now()
+        Offer.objects.create(
+            store_game=sg,
+            game=game,
+            store=store,
+            capacity_id=1,
+            price=1000,
+            in_stock=True,
+            synced_at=stamp,
+        )
+
+        res = self.client.get('/api/v1/meta/sync/')
+        self.assertEqual(res.status_code, 200, res.content)
+        body = res.json()
+        self.assertEqual(body.get('offerCount'), 1)
+        self.assertTrue(body.get('syncedAt'))
+        meta = SyncMeta.objects.get(key='offers')
+        self.assertEqual(meta.offer_count, 1)
+        self.assertIsNotNone(meta.synced_at)

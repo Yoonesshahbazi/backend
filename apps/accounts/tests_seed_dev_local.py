@@ -6,6 +6,8 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
 
+from apps.marketplace.models import SyncMeta
+
 User = get_user_model()
 
 
@@ -17,6 +19,8 @@ class SeedDevLocalTests(TestCase):
         self.assertTrue(user.check_password('LocalTest99!'))
         self.assertTrue(user.is_staff)
         self.assertTrue(user.is_superuser)
+        meta = SyncMeta.objects.get(key='offers')
+        self.assertIsNotNone(meta.synced_at)
 
     def test_refuses_when_not_debug(self):
         with override_settings(DEBUG=False):

@@ -137,10 +137,28 @@ class SyncMetaView(views.APIView):
 
     def get(self, request):
         from apps.common.http_cache import apply_public_cache
+        from apps.marketplace.models import Offer
 
         meta = SyncMeta.objects.filter(key='offers').first()
-        if not meta:
-            return apply_public_cache(
-                Response({'synced_at': None, 'offer_count': 0, 'stores': []})
+        # Empty SyncMeta used to leave the homepage timestamp blank forever.
+        if not meta or not meta.synced_at:
+            offer_count = Offer.objects.count()
+            latest = (
+                Offer.objects.order_by('-synced_at', '-updated_at')
+                .values_list('synced_at', 'updated_at')
+                .first()
+                if offer_count
+                else None
+            )
+            synced_at = None
+            if latest:
+                synced_at = latest[0] or latest[1]
+            meta, _ = SyncMeta.objects.update_or_create(
+                key='offers',
+                defaults={
+                    'synced_at': synced_at,
+                    'offer_count': offer_count,
+                    'note': (meta.note if meta else '') or 'derived-from-offers',
+                },
             )
         return apply_public_cache(Response(SyncMetaSerializer(meta).data))
