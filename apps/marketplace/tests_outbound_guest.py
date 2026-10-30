@@ -65,3 +65,68 @@ class GuestOutboundClickTests(TestCase):
         click = OutboundClick.objects.get(token=data['token'])
         self.assertEqual(click.user_id, user.id)
         self.assertEqual(click.username, 'click_user')
+
+    def _activate_affiliate(self):
+        self.store.referral_param = 'ref'
+        self.store.referral_code = 'coremega'
+        self.store.affiliate_enabled = True
+        self.store.contract_status = Store.CONTRACT_ACTIVE
+        self.store.save(
+            update_fields=[
+                'referral_param',
+                'referral_code',
+                'affiliate_enabled',
+                'contract_status',
+            ]
+        )
+
+    def test_outbound_skips_referral_when_affiliate_not_live(self):
+        self.store.referral_code = 'coremega'
+        self.store.affiliate_enabled = False
+        self.store.contract_status = Store.CONTRACT_DRAFT
+        self.store.save(
+            update_fields=['referral_code', 'affiliate_enabled', 'contract_status']
+        )
+        res = self.client.post(
+            '/api/v1/clicks/outbound/',
+            {
+                'storeId': 'guest-store',
+                'url': 'https://shop.example/item3',
+            },
+            format='json',
+        )
+        self.assertEqual(res.status_code, 201)
+        dest = res.json().get('destinationUrl') or ''
+        self.assertNotIn('ref=coremega', dest)
+        self.assertIn('cm_click=', dest)
+
+    def test_outbound_appends_store_referral_when_affiliate_live(self):
+        self._activate_affiliate()
+        res = self.client.post(
+            '/api/v1/clicks/outbound/',
+            {
+                'storeId': 'guest-store',
+                'url': 'https://shop.example/item3',
+            },
+            format='json',
+        )
+        self.assertEqual(res.status_code, 201)
+        dest = res.json().get('destinationUrl') or ''
+        self.assertIn('ref=coremega', dest)
+        self.assertIn('cm_click=', dest)
+
+    def test_outbound_keeps_existing_referral_query(self):
+        self._activate_affiliate()
+        res = self.client.post(
+            '/api/v1/clicks/outbound/',
+            {
+                'storeId': 'guest-store',
+                'url': 'https://shop.example/item4?ref=partner-already',
+            },
+            format='json',
+        )
+        self.assertEqual(res.status_code, 201)
+        dest = res.json().get('destinationUrl') or ''
+        self.assertIn('ref=partner-already', dest)
+        self.assertNotIn('ref=coremega', dest)
+        self.assertIn('cm_click=', dest)

@@ -196,8 +196,34 @@ def extract_summary_price(html: str) -> int | None:
     return None
 
 
+def extract_single_product_price(html: str) -> int | None:
+    """Theme product price (.single_price), not installment widgets."""
+    patterns = (
+        # Sale price inside <ins> beats the struck-through <del> list price.
+        r'class="[^"]*single_price[^"]*"[\s\S]{0,900}?'
+        r'<ins[^>]*>[\s\S]{0,250}?<bdi>([^<]+)',
+        r'mweb-price-wrapper[\s\S]{0,900}?'
+        r'<ins[^>]*>[\s\S]{0,250}?<bdi>([^<]+)',
+        r'class="[^"]*single_price[^"]*"[\s\S]{0,500}?'
+        r'woocommerce-Price-amount[^>]*>\s*<bdi>([^<]+)',
+        r'mweb-price-wrapper[\s\S]{0,700}?'
+        r'woocommerce-Price-amount[^>]*>\s*<bdi>([^<]+)',
+    )
+    for pattern in patterns:
+        m = re.search(pattern, html, flags=re.I)
+        if not m:
+            continue
+        n = _clean_price_digits(m.group(1))
+        if n and MIN_PRICE <= n <= MAX_PRICE:
+            return n
+    return None
+
+
 def extract_simple_price(html: str) -> int | None:
-    """Best-effort product page price (summary → JSON-LD → legacy)."""
+    """Best-effort product page price (SKU → summary → JSON-LD → legacy)."""
+    price = extract_single_product_price(html)
+    if price:
+        return price
     price = extract_summary_price(html)
     if price:
         return price

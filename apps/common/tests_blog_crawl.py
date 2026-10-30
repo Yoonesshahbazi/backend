@@ -1,6 +1,7 @@
 """Blog / trusted-site crawler pure helpers (no network)."""
 from __future__ import annotations
 
+import re
 from unittest.mock import patch
 
 from django.test import SimpleTestCase, TestCase
@@ -10,7 +11,7 @@ from apps.common.services_blog import (
     _first_image,
     _split_paragraphs,
     _strip_html,
-    _unique_slug,
+    _crawl_slug_root,
     clean_title_of_source,
     looks_like_fetch_error,
     parse_feed,
@@ -203,17 +204,27 @@ class BlogTextHelperTests(SimpleTestCase):
             )
             get.assert_not_called()
 
-    def test_unique_slug_keeps_persian_and_hash_suffix(self):
-        slug = _unique_slug(
+    def test_unique_slug_is_persian_news_without_hash(self):
+        slug = _crawl_slug_root(
             'GTA 6 واقعی می‌شه؛ خواب و وزن لوسیا و جیسون',
-            'https://www.gamesradar.com/gta-6-sleep/',
+            game_id='ps-gta6',
         )
+        self.assertTrue(slug.startswith('خبر-'))
         self.assertIn('gta-6', slug)
         self.assertIn('خواب', slug)
         self.assertIn('وزن', slug)
-        self.assertRegex(slug, r'-[0-9a-f]{8}$')
-        latin_only = _unique_slug('GTA 6 leak', 'https://example.com/a')
-        self.assertTrue(latin_only.startswith('gta-6-leak-'))
+        self.assertIsNone(re.search(r'-[0-9a-f]{6,}$', slug))
+        latin_only = _crawl_slug_root('GTA 6 leak', game_id='ps-gta6')
+        self.assertTrue(latin_only.startswith('خبر-'))
+        self.assertIn('gta', latin_only)
+        self.assertIsNone(re.search(r'-[0-9a-f]{8}$', latin_only))
+        p4 = _crawl_slug_root(
+            'Persona 4 Revival ماری را از اول می‌آورد',
+            game_id='ps-persona-4-revival',
+        )
+        self.assertTrue(p4.startswith('خبر-persona-4-revival'))
+        self.assertIn('ماری', p4)
+        self.assertNotIn('93eeaa38', p4)
 
 
 
@@ -244,5 +255,28 @@ class BlogCoverRepairTests(TestCase):
             summary = repair_blog_covers(limit=10, preserve_media=True)
         get.assert_not_called()
         post = BlogPost.objects.get(slug='dawn-empty')
-        self.assertEqual(post.cover_image, '/covers/ps-the-blood-of-dawnwalker.jpg')
+        self.assertEqual(
+            post.cover_image, '/covers/ps-the-blood-of-dawnwalker.jpg'
+        )
         self.assertEqual(summary['fixed'], 1)
+
+    def test_unique_slug_increments_on_collision(self):
+        from apps.common.models import BlogPost
+        from apps.common.services_blog import _crawl_slug_root, _unique_slug
+
+        root = _crawl_slug_root(
+            'ماری در Revival', game_id='ps-persona-4-revival'
+        )
+        BlogPost.objects.create(
+            slug=root,
+            source_url='https://example.com/marie-a',
+            title_fa='a',
+            body_fa='b',
+        )
+        second = _unique_slug(
+            'ماری در Revival',
+            'https://example.com/marie-b',
+            game_id='ps-persona-4-revival',
+        )
+        self.assertEqual(second, f'{root}-2')
+        self.assertTrue(second.startswith('خبر-'))

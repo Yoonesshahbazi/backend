@@ -165,8 +165,14 @@ class RewriteVoiceTests(SimpleTestCase):
         self.assertIn('نسل‌Z', _VOICE_SYSTEM)
         self.assertIn('نقل‌قول', _VOICE_SYSTEM)
         self.assertIn('فارسی', _VOICE_SYSTEM)
+        self.assertIn('چی قطعیه', _VOICE_SYSTEM)
+        self.assertIn('چی شایعه است', _VOICE_SYSTEM)
+        self.assertIn('وقت تهران', _VOICE_SYSTEM)
+        self.assertIn('قیمت تومان نساز', _VOICE_SYSTEM)
         self.assertIn('۶۰', _KIND_HINTS['title'])
         self.assertIn('نقل‌قول', _KIND_HINTS['body'])
+        self.assertIn('چی قطعیه', _KIND_HINTS['body'])
+        self.assertIn('تهران', _KIND_HINTS['body'])
 
     def test_body_rewrite_is_colloquial_without_llm(self):
         with patch('apps.common.blog_voice._llm_rewrite', return_value=None):

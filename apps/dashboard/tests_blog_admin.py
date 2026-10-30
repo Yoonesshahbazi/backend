@@ -77,3 +77,34 @@ class BlogPostAdminEditTests(TestCase):
         self.assertEqual(self.post.body_fa, '<p>بدنه جدید</p>')
         self.assertEqual(self.post.cover_image, '/media/blog/dawnwalker-cover.webp')
         self.assertTrue(self.post.admin_edited)
+
+    def test_patch_keeps_hashed_crawl_slug(self):
+        hashed = BlogPost.objects.create(
+            slug='persona-4-revival-93eeaa38',
+            source_url='https://www.gamesradar.com/games/persona/marie/',
+            title='Persona 4 Revival',
+            title_fa='Persona 4 Revival ماری را طبیعی‌تر از آنچه',
+            excerpt_fa='Persona 4 Reviva l',
+            body_fa='<p>Reviva l</p>',
+            related_game_id='ps-persona-4-revival',
+            is_published=True,
+        )
+        res = self.client.patch(
+            '/api/v1/manage/blog-posts/persona-4-revival-93eeaa38/',
+            {
+                'titleFa': 'Persona 4 Revival ماری را از اول می‌آورد',
+                'excerptFa': 'گیمزرادار از حرف Kazuhisa Wada در Gamescom نوشته.',
+                'bodyFa': '<p>اگه Persona 4 Golden را بازی کرده باشی.</p>',
+            },
+            format='json',
+        )
+        self.assertEqual(res.status_code, 200)
+        hashed.refresh_from_db()
+        self.assertEqual(hashed.slug, 'persona-4-revival-93eeaa38')
+        self.assertEqual(
+            hashed.title_fa, 'Persona 4 Revival ماری را از اول می‌آورد'
+        )
+        self.assertTrue(hashed.admin_edited)
+        self.assertFalse(
+            BlogPost.objects.filter(slug='خبر-persona-4-revival-ماری').exists()
+        )

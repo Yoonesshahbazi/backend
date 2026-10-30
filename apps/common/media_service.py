@@ -53,7 +53,8 @@ ALLOWED_ZIP_CONTENT = frozenset({
     'application/octet-stream',
 })
 AUDIO_MAX_BYTES = 200 * 1024 * 1024
-ZIP_MAX_FILES = 20
+ZIP_MAX_FILES = 100
+VOICE_URL_MAX_CHARS = 20000
 
 # Soft caps — keeps LCP images small without looking soft on phone screens
 MAX_EDGE = {

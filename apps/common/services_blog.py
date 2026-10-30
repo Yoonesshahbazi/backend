@@ -1,7 +1,6 @@
 """Crawl trusted gaming news feeds and publish Persian blog posts."""
 from __future__ import annotations
 
-import hashlib
 import logging
 import re
 import time
@@ -426,11 +425,42 @@ def format_zoomg_article(title_fa: str, body_fa: str) -> tuple[str, str, str]:
     return title[:400], excerpt, body_html
 
 
-def _unique_slug(title: str, source_url: str) -> str:
-    """Persian-first public slug + short hash so crawl news stay unique/noindex."""
-    base = slugify(title, allow_unicode=True)[:80] or 'post'
-    digest = hashlib.sha1(source_url.encode('utf-8')).hexdigest()[:8]
-    return f'{base}-{digest}'
+_NEWS_SLUG_PREFIX = 'خبر-'
+_LEADING_NEWS_RE = re.compile(r'^(?:خبر[-_]*)+')
+_PS_GAME_PREFIX_RE = re.compile(r'^ps-', re.I)
+
+
+def _crawl_game_token(game_id: str) -> str:
+    raw = (game_id or '').strip().lower()
+    raw = _PS_GAME_PREFIX_RE.sub('', raw)
+    return slugify(raw, allow_unicode=False)[:48]
+
+
+def _crawl_slug_root(title: str, *, game_id: str = '') -> str:
+    """Persian Coremega crawl slug: خبر-{game}-{topic}, no hex suffix."""
+    topic = slugify((title or '').strip(), allow_unicode=True)[:80] or 'post'
+    topic = _LEADING_NEWS_RE.sub('', topic).strip('-') or 'post'
+    game = _crawl_game_token(game_id)
+    if game and game in topic:
+        root = f'{_NEWS_SLUG_PREFIX}{topic}'
+    elif game:
+        root = f'{_NEWS_SLUG_PREFIX}{game}-{topic}'
+    else:
+        root = f'{_NEWS_SLUG_PREFIX}{topic}'
+    return root[:220]
+
+
+def _unique_slug(title: str, source_url: str = '', *, game_id: str = '') -> str:
+    """Stable Persian slug for a new crawled post; -2/-3 on collision."""
+    root = _crawl_slug_root(title, game_id=game_id)
+    from apps.common.models import BlogPost
+
+    candidate = root
+    n = 2
+    while BlogPost.objects.filter(slug=candidate).exists():
+        candidate = f'{root[:200]}-{n}'
+        n += 1
+    return candidate
 
 
 # RSS/og:image often points at a 300px thumb. Don't persist those as hero art.
@@ -773,7 +803,11 @@ def ingest_item(
     )
 
     post = BlogPost.objects.create(
-        slug=_unique_slug(title_fa or title_raw, link),
+        slug=_unique_slug(
+            title_fa or title_raw,
+            link,
+            game_id=(hit.game_id if hit else ''),
+        ),
         trusted_site=site,
         source_url=link,
         title=title_raw[:400],

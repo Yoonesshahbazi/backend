@@ -42,3 +42,44 @@ class AdminAuthApiTests(TestCase):
             format='json',
         )
         self.assertIn(res.status_code, (400, 401, 403))
+
+    def test_login_ignores_empty_token_header(self):
+        self.client.credentials(HTTP_AUTHORIZATION='Token')
+        res = self.client.post(
+            '/api/v1/manage/auth/login/',
+            {'username': 'admin_panel', 'password': 'pass-secure-1'},
+            format='json',
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(res.json().get('ok'))
+
+    def test_login_ignores_null_token_header(self):
+        self.client.credentials(HTTP_AUTHORIZATION='Token null')
+        res = self.client.post(
+            '/api/v1/manage/auth/login/',
+            {'username': 'admin_panel', 'password': 'pass-secure-1'},
+            format='json',
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(res.json().get('ok'))
+
+    def test_me_ignores_empty_token_header_and_uses_cookie(self):
+        login = self.client.post(
+            '/api/v1/manage/auth/login/',
+            {'username': 'admin_panel', 'password': 'pass-secure-1'},
+            format='json',
+        )
+        self.assertEqual(login.status_code, 200)
+        self.client.credentials(HTTP_AUTHORIZATION='Token')
+        me = self.client.get(
+            '/api/v1/manage/auth/me/',
+            HTTP_SEC_FETCH_SITE='same-origin',
+        )
+        self.assertEqual(me.status_code, 200)
+        self.assertTrue(me.json().get('isStaff') or me.json().get('is_staff'))
+
+    def test_empty_token_header_is_not_invalid_header_401(self):
+        self.client.credentials(HTTP_AUTHORIZATION='Token')
+        me = self.client.get('/api/v1/manage/auth/me/')
+        self.assertEqual(me.status_code, 401)
+        self.assertNotIn('هدر', me.json().get('detail') or '')

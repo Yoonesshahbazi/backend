@@ -19,6 +19,7 @@ from apps.marketplace.scraper.matching import (
 from apps.marketplace.scraper.runner import _offers_from_page, _title_from_html, clean_offers
 from apps.marketplace.scraper.stores import (
     _clean_price_digits,
+    extract_simple_price,
     is_out_of_stock_page,
 )
 
@@ -178,6 +179,36 @@ class MatchingHelperTests(SimpleTestCase):
                 'اکانت قانونی Call of Duty Modern Warfare 4 ظرفیت 1',
             )
         )
+        self.assertIsNone(
+            version_mismatch(
+                'Call of Duty: Modern Warfare 4 2026',
+                'اکانت قانونی بازی Call of Duty MW4 ظرفیت سوم اشتراکی PS5',
+            )
+        )
+        self.assertTrue(
+            version_mismatch(
+                'Call of Duty: Modern Warfare 4 2026',
+                'اکانت قانونی Call of Duty MW3 ظرفیت 1',
+            )
+        )
+        shorthand = score_product(
+            {
+                'title': {
+                    'rendered': (
+                        'اکانت قانونی بازی Call of Duty MW4 ظرفیت سوم اشتراکی PS5'
+                    )
+                }
+            },
+            SimpleNamespace(
+                id='ps-call-of-duty-modern-warfare-4-2026',
+                title='Call of Duty: Modern Warfare 4 2026',
+                console='playstation',
+                platforms=['ps5'],
+            ),
+        )
+        self.assertFalse(shorthand['reject_reason'])
+        self.assertGreaterEqual(shorthand['score'], 16)
+        self.assertGreaterEqual(shorthand['coverage'], 0.65)
 
     def test_black_ops_glued_number_accepted(self):
         self.assertIsNone(
@@ -470,6 +501,30 @@ class StoreHtmlHelperTests(SimpleTestCase):
     def test_out_of_stock_page(self):
         self.assertTrue(is_out_of_stock_page('<p class="stock out-of-stock">ناموجود</p>'))
         self.assertFalse(is_out_of_stock_page('<p class="stock in-stock">موجود</p>'))
+
+    def test_simple_price_skips_snappay_installment(self):
+        html = (
+            '<div class="entry-summary"><h1>اکانت قانونی</h1></div>'
+            '<div class="mweb-price-wrapper"><p class="price single_price">'
+            '<span class="woocommerce-Price-amount amount">'
+            '<bdi>3,890,000&nbsp;<span>تومان</span></bdi></span></p></div>'
+            '<button>افزودن به سبد</button>'
+            '<div class="snapppay-widget"><span class="woocommerce-Price-amount amount">'
+            '<bdi>972,500&nbsp;تومان</bdi></span></div>'
+        )
+        self.assertEqual(extract_simple_price(html), 3_890_000)
+
+    def test_simple_price_keeps_sku_above_twelve_million(self):
+        html = (
+            '<p class="price single_price">'
+            '<del><span class="woocommerce-Price-amount amount">'
+            '<bdi>16,900,000 تومان</bdi></span></del>'
+            '<ins><span class="woocommerce-Price-amount amount">'
+            '<bdi>15,900,000 تومان</bdi></span></ins></p>'
+            '<div class="snapppay-widget"><span class="woocommerce-Price-amount amount">'
+            '<bdi>3,975,000</bdi></span></div>'
+        )
+        self.assertEqual(extract_simple_price(html), 15_900_000)
 
 
 class OffersFromPageTests(SimpleTestCase):

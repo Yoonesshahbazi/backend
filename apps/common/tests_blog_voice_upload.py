@@ -7,7 +7,13 @@ from django.test import SimpleTestCase, TestCase, override_settings
 from rest_framework.test import APIClient
 
 from apps.catalog.models import Game
-from apps.common.media_service import AUDIO_MAX_BYTES, audio_extension, is_zip_upload, save_upload
+from apps.common.media_service import (
+    AUDIO_MAX_BYTES,
+    ZIP_MAX_FILES,
+    audio_extension,
+    is_zip_upload,
+    save_upload,
+)
 from apps.common.models import BlogPost
 from apps.common.services_blog_writer import normalize_writer_body, publish_original_post
 
@@ -97,6 +103,29 @@ class VoiceUploadPersistTests(TestCase):
         with self.assertRaises(ValueError):
             save_upload(upload, folder='voice')
 
+    def test_save_upload_allows_21_zip_audio_files(self):
+        members = {f'track-{i:03d}.mp3': b'ID3' + bytes([i]) + b'\x00' * 8 for i in range(21)}
+        upload = SimpleUploadedFile(
+            'pack21.zip',
+            _zip_bytes(members),
+            content_type='application/zip',
+        )
+        result = save_upload(upload, folder='voice')
+        self.assertTrue(result['ok'])
+        self.assertEqual(len(result['paths']), 21)
+        self.assertEqual(result['path'], '\n'.join(result['paths']))
+
+    def test_save_upload_rejects_over_100_zip_files(self):
+        members = {f'track-{i:03d}.mp3': b'ID3' + b'\x00' * 8 for i in range(ZIP_MAX_FILES + 1)}
+        upload = SimpleUploadedFile(
+            'too-many.zip',
+            _zip_bytes(members),
+            content_type='application/zip',
+        )
+        with self.assertRaises(ValueError) as ctx:
+            save_upload(upload, folder='voice')
+        self.assertIn('100', str(ctx.exception))
+
 
 class VoiceSizeLimitTests(SimpleTestCase):
     def test_voice_cap_is_200mb(self):
@@ -108,6 +137,11 @@ class VoiceSizeLimitTests(SimpleTestCase):
             settings.DATA_UPLOAD_MAX_MEMORY_SIZE,
             settings.MEDIA_VOICE_UPLOAD_MAX_BYTES,
         )
+
+
+class ZipFileLimitTests(SimpleTestCase):
+    def test_zip_allows_100_files(self):
+        self.assertEqual(ZIP_MAX_FILES, 100)
 
 
 @override_settings(MEDIA_ROOT='/tmp/coremega-test-media')
@@ -168,6 +202,22 @@ class VoiceBlogPublishTests(TestCase):
         self.assertIn('<p>این متن دستی است.</p>', post.body_fa)
         self.assertTrue(post.is_published)
         self.assertTrue(post.admin_edited)
+
+    def test_publish_keeps_100_joined_voice_paths(self):
+        joined = '\n'.join(
+            f'/media/voice/track-{i:03d}-abcdefghij-klmnopqrst.mp3' for i in range(100)
+        )
+        self.assertGreater(len(joined), 4000)
+        result = publish_original_post(
+            title_fa='وویس زیپ صد فایل',
+            body_fa='چند قطعه صدا',
+            game_id='ps-astro',
+            cover_image='/media/blog/astro.webp',
+            voice_url=joined,
+        )
+        self.assertTrue(result['ok'])
+        post = BlogPost.objects.get(slug=result['post']['slug'])
+        self.assertEqual(post.voice_url, joined)
 
     def test_publish_api_accepts_voice_url(self):
         user = User.objects.create_user(

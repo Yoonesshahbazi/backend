@@ -6,6 +6,19 @@ from rest_framework.exceptions import AuthenticationFailed
 
 from apps.common.auth_cookies import cookie_name_for_path, request_origin_allowed
 
+_JUNK_TOKEN_KEYS = frozenset({'null', 'undefined', 'none', 'false'})
+
+
+def _usable_bearer_token(header: str) -> str:
+    """Return a real Token key, or '' for empty/malformed leftover SPA headers."""
+    parts = header.split() if header.strip() else []
+    if not parts or parts[0].lower() != 'token' or len(parts) != 2:
+        return ''
+    key = parts[1].strip()
+    if not key or key.lower() in _JUNK_TOKEN_KEYS:
+        return ''
+    return key
+
 
 class CookieTokenAuthentication(TokenAuthentication):
     """
@@ -13,11 +26,13 @@ class CookieTokenAuthentication(TokenAuthentication):
     2) httpOnly cookie scoped by path (user / manage / partner)
 
     Cookie auth requires an allowed Origin/Referer to mitigate CSRF.
+    Empty leftover `Authorization: Token` from old SPAs is ignored so login
+    can still use username/password.
     """
 
     def authenticate(self, request):
         header = get_authorization_header(request).decode('utf-8', errors='ignore')
-        if header:
+        if _usable_bearer_token(header):
             return super().authenticate(request)
 
         raw = request.COOKIES.get(cookie_name_for_path(request.path))

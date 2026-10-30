@@ -210,6 +210,11 @@ GAME_ALIASES: dict[str, list[str]] = {
         'فیفا 27',
         'فیفا ۲۷',
     ],
+    'ps-call-of-duty-modern-warfare-4-2026': [
+        'Modern Warfare 4',
+        'MW4',
+        'Call of Duty MW4',
+    ],
     'ps-the-blood-of-dawnwalker': [
         'The Blood of Dawnwalker',
         'Blood of Dawnwalker',
@@ -511,6 +516,14 @@ def extract_version_fingerprint(title: str) -> dict[str, Any]:
             edition_nums.setdefault(key, set())
             tok = m.group(1)
             edition_nums[key].add(_ROMAN.get(tok, tok.lstrip('0') or '0'))
+
+    # Shop shorthand MW4 / MW 3. Bare «MW» is not a sequel number.
+    mw_short = re.search(r'(?<![a-z0-9])mw\s*([1-4])(?![a-z0-9])', n_ver)
+    if mw_short:
+        if 'modernwarfare' not in editions:
+            editions = sorted(set(editions) | {'modernwarfare'})
+        edition_nums.setdefault('modernwarfare', set()).add(mw_short.group(1))
+        numbers.add(mw_short.group(1))
 
     # Glued sequel digits missed by free-number scan (ops7 → also in numbers)
     for key, vals in edition_nums.items():

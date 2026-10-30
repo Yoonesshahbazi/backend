@@ -65,9 +65,8 @@ class BlogPost(models.Model):
     body = models.TextField(blank=True)
     body_fa = models.TextField(blank=True)
     cover_image = models.URLField(blank=True, max_length=1000)
-    voice_url = models.CharField(
+    voice_url = models.TextField(
         blank=True,
-        max_length=4000,
         help_text='Optional uploaded voice note(s) (/media/voice/…, newline-joined)',
     )
     published_at = models.DateTimeField(null=True, blank=True)

@@ -277,7 +277,7 @@ def publish_original_post(
         body='',
         body_fa=body,
         cover_image=(cover_image or '')[:1000],
-        voice_url=(voice_url or '')[:4000],
+        voice_url=(voice_url or '')[:20000],
         published_at=timezone.now(),
         is_published=bool(is_published),
         is_indexable=True,

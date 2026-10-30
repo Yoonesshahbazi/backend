@@ -278,6 +278,13 @@ class StoreAdminSerializer(serializers.ModelSerializer):
             'logo',
             'referral_param',
             'referral_code',
+            'affiliate_enabled',
+            'show_code_on_site',
+            'user_discount_percent',
+            'commission_percent',
+            'hold_days',
+            'contract_status',
+            'settlement_notes',
             'postback_secret',
             'is_active',
             'store_kind',
@@ -313,6 +320,13 @@ class StoreAdminSerializer(serializers.ModelSerializer):
             'logo': {'required': False, 'allow_blank': True},
             'referral_param': {'required': False, 'allow_blank': True},
             'referral_code': {'required': False, 'allow_blank': True},
+            'affiliate_enabled': {'required': False},
+            'show_code_on_site': {'required': False},
+            'user_discount_percent': {'required': False},
+            'commission_percent': {'required': False},
+            'hold_days': {'required': False},
+            'contract_status': {'required': False},
+            'settlement_notes': {'required': False, 'allow_blank': True},
             'postback_secret': {'required': False, 'allow_blank': True},
             'crawler_key': {'required': False, 'allow_blank': True},
             'api_base_url': {'required': False, 'allow_blank': True},
@@ -574,6 +588,7 @@ class OfferAdminSerializer(serializers.ModelSerializer):
 
 
 class LoginView(views.APIView):
+    authentication_classes = []
     permission_classes = [permissions.AllowAny]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'login'
@@ -1278,6 +1293,16 @@ class StoreAdminViewSet(viewsets.ModelViewSet):
         elif active in ('0', 'false', 'False'):
             qs = qs.filter(is_active=False)
         return qs
+
+    @action(detail=True, methods=['get'], url_path='affiliate-agreement')
+    def affiliate_agreement(self, request, id=None):
+        """Preview contract markdown filled from this store's dynamic affiliate fields."""
+        from apps.marketplace.affiliate_contract import render_store_agreement
+
+        store = self.get_object()
+        start = (request.query_params.get('start') or '').strip() or '—'
+        text = render_store_agreement(store, contract_start_date=start)
+        return Response({'markdown': text, 'storeId': store.id})
 
 
 class PartnershipAdminSerializer(serializers.ModelSerializer):

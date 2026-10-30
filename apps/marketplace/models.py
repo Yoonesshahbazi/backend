@@ -55,6 +55,50 @@ class Store(models.Model):
         default='coremega',
         help_text='مقدار کد رفرال که به لینک خروجی اضافه می‌شود.',
     )
+    CONTRACT_DRAFT = 'draft'
+    CONTRACT_ACTIVE = 'active'
+    CONTRACT_PAUSED = 'paused'
+    CONTRACT_STATUS_CHOICES = (
+        (CONTRACT_DRAFT, 'draft'),
+        (CONTRACT_ACTIVE, 'active'),
+        (CONTRACT_PAUSED, 'paused'),
+    )
+    affiliate_enabled = models.BooleanField(
+        default=False,
+        help_text='اگر روشن باشد و قرارداد active، لینک outbound کد رفرال می‌گیرد.',
+    )
+    show_code_on_site = models.BooleanField(
+        default=False,
+        help_text='نمایش کد تخفیف/رفرال به کاربر روی سایت کورمگا.',
+    )
+    user_discount_percent = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        default=0,
+        help_text='درصد تخفیف اعلام‌شده به کاربر (۰ اگر فقط کمیسیون مخفی است).',
+    )
+    commission_percent = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        default=0,
+        help_text='درصد کمیسیون کورمگا از فروش خالص تأییدشده.',
+    )
+    hold_days = models.PositiveSmallIntegerField(
+        default=14,
+        help_text='روزهای انتظار تأیید قبل از صورتحساب (مرجوعی/لغو).',
+    )
+    contract_status = models.CharField(
+        max_length=16,
+        choices=CONTRACT_STATUS_CHOICES,
+        default=CONTRACT_DRAFT,
+        db_index=True,
+        help_text='وضعیت قرارداد همکار: draft / active / paused.',
+    )
+    settlement_notes = models.TextField(
+        blank=True,
+        default='',
+        help_text='یادداشت تسویه: کارت/حساب، تماس، شرایط خاص.',
+    )
     postback_secret = models.CharField(
         max_length=128,
         blank=True,
@@ -62,6 +106,15 @@ class Store(models.Model):
         help_text='رمز پست‌بک تبدیل شریک؛ برای پذیرش تبدیل الزامی است.',
     )
     is_active = models.BooleanField(default=True)
+
+    def affiliate_is_live(self) -> bool:
+        """True when outbound should carry referral and (optionally) UI may show code."""
+        code = (self.referral_code or '').strip()
+        return bool(
+            self.affiliate_enabled
+            and self.contract_status == self.CONTRACT_ACTIVE
+            and code
+        )
 
     KIND_ONLINE = 'online'
     KIND_PHYSICAL = 'physical'

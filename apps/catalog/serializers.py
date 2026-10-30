@@ -21,6 +21,11 @@ class StoreSerializer(serializers.ModelSerializer):
     entry_url = serializers.SerializerMethodField()
     delivery_label = serializers.SerializerMethodField()
     liked = serializers.SerializerMethodField()
+    affiliate_live = serializers.SerializerMethodField()
+    show_code_on_site = serializers.SerializerMethodField()
+    referral_param = serializers.SerializerMethodField()
+    referral_code = serializers.SerializerMethodField()
+    user_discount_percent = serializers.SerializerMethodField()
 
     class Meta:
         model = Store
@@ -35,6 +40,9 @@ class StoreSerializer(serializers.ModelSerializer):
             'logo',
             'referral_param',
             'referral_code',
+            'affiliate_live',
+            'show_code_on_site',
+            'user_discount_percent',
             'store_kind',
             'delivery_days',
             'delivery_label',
@@ -54,6 +62,32 @@ class StoreSerializer(serializers.ModelSerializer):
         if liked_ids is None:
             return False
         return obj.id in liked_ids
+
+    def get_affiliate_live(self, obj):
+        return bool(getattr(obj, 'affiliate_is_live', lambda: False)())
+
+    def get_show_code_on_site(self, obj):
+        if not self.get_affiliate_live(obj):
+            return False
+        return bool(getattr(obj, 'show_code_on_site', False))
+
+    def get_referral_param(self, obj):
+        if not self.get_show_code_on_site(obj):
+            return ''
+        return (obj.referral_param or 'ref').strip() or 'ref'
+
+    def get_referral_code(self, obj):
+        if not self.get_show_code_on_site(obj):
+            return ''
+        return (obj.referral_code or '').strip()
+
+    def get_user_discount_percent(self, obj):
+        if not self.get_show_code_on_site(obj):
+            return 0
+        try:
+            return float(obj.user_discount_percent or 0)
+        except (TypeError, ValueError):
+            return 0
 
 
 class CapacitySerializer(serializers.ModelSerializer):

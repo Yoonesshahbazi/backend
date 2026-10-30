@@ -41,21 +41,35 @@ def _user_attribution(user):
     return user, username, phone
 
 
-def enrich_destination_url(url: str, token: uuid.UUID | str) -> str:
-    """Attach cm_click tracker id to the store destination URL."""
+def enrich_destination_url(
+    url: str,
+    token: uuid.UUID | str,
+    *,
+    referral_param: str = '',
+    referral_code: str = '',
+) -> str:
+    """Attach cm_click + store referral query so shop can attribute the sale."""
     raw = (url or '').strip()
     if not raw:
         return raw
+    param = (referral_param or '').strip() or 'ref'
+    code = (referral_code or '').strip()
     try:
         parts = urlsplit(raw)
         q = dict(parse_qsl(parts.query, keep_blank_values=True))
+        # Do not overwrite a code the offer URL already carries.
+        if code and param and not q.get(param):
+            q[param] = code
         q['cm_click'] = str(token)
         return urlunsplit(
             (parts.scheme, parts.netloc, parts.path, urlencode(q), parts.fragment)
         )[:1000]
     except Exception:
+        bits = [f'cm_click={token}']
+        if code:
+            bits.insert(0, f'{param}={code}')
         sep = '&' if '?' in raw else '?'
-        return f'{raw}{sep}cm_click={token}'[:1000]
+        return f'{raw}{sep}{"&".join(bits)}'[:1000]
 
 
 def public_go_url(token: uuid.UUID | str) -> str:
@@ -141,7 +155,13 @@ class OutboundClickCreateView(views.APIView):
 
         user, username, phone = _user_attribution(request.user)
         token = uuid.uuid4()
-        destination = enrich_destination_url(url, token)
+        live = bool(getattr(store, 'affiliate_is_live', lambda: False)())
+        destination = enrich_destination_url(
+            url,
+            token,
+            referral_param=(store.referral_param or '') if live else '',
+            referral_code=(store.referral_code or '') if live else '',
+        )
 
         click = OutboundClick.objects.create(
             store=store,
