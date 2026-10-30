@@ -7,14 +7,18 @@ from apps.common.seo_blog_posts import (
     BF6_RAPID_ROYALE_SLUG,
     DAWNWALKER_MILLION_SLUG,
     DUNE_SOLO_SLUG,
+    FC27_BALANCE_UPDATE_SLUG,
     FC27_EARLY_ACCESS_SLUG,
     FC27_LITE_SLUG,
     FC27_REVIEWS_SLUG,
     FC27_GROUNDS_RESET_SLUG,
     FC27_UPDATE_SLUG,
     GTA6_LAUNCH_TRAILER_SLUG,
+    GTA6_EDGE_PREVIEW_SLUG,
     GTA6_TV_AD_SLUG,
+    MW4_ITAEWON_SLUG,
     MW4_LAUNCH_SLUG,
+    MW4_POSSESSION_UPDATE_SLUG,
     GTA6_LOVE_MAGAZINE_SLUG,
     GTA6_PC_STREAM_SLUG,
     GTA6_PRELOAD_PRICE_SLUG,
@@ -1455,6 +1459,92 @@ class SeoBlogPostsTests(TestCase):
             '/blog-media/fc27-grounds-archetypes.webp',
         )
         self.assertEqual(covers[GTA6_TV_AD_SLUG], '/blog-media/gta6-tv-billboard.webp')
+
+    def test_october_30_news_are_complete_unique_and_newest_first(self):
+        ensure_seo_blog_posts()
+        specs = (
+            (
+                GTA6_EDGE_PREVIEW_SLUG,
+                'ps-gta6',
+                '/blog-media/gta6-edge-robbery.webp',
+                (
+                    'gtaboom.com',
+                    '۹۰ دقیقه',
+                    'Scooter Bros',
+                    'WAINK',
+                    '/blog-media/gta6-edge-bike.webp',
+                    'چی قطعیه',
+                    'چی شایعه است',
+                ),
+            ),
+            (
+                FC27_BALANCE_UPDATE_SLUG,
+                'ps-ea-fc-27',
+                '/blog-media/fc27-balance-runs.webp',
+                (
+                    'ea.com',
+                    'v1.2',
+                    'فول‌بک',
+                    'Kick-Off',
+                    'میانهٔ نوامبر',
+                    'چی قطعیه',
+                    'چی شایعه است',
+                ),
+            ),
+            (
+                MW4_POSSESSION_UPDATE_SLUG,
+                'ps-call-of-duty-modern-warfare-4-2026',
+                '/blog-media/mw4-possession-patch.webp',
+                (
+                    'twistedvoxel.com',
+                    'Possession',
+                    'Dynamic Ops',
+                    'Hajin',
+                    f'/blog/{MW4_LAUNCH_SLUG}',
+                    'چی قطعیه',
+                    'چی شایعه است',
+                ),
+            ),
+            (
+                MW4_ITAEWON_SLUG,
+                'ps-call-of-duty-modern-warfare-4-2026',
+                '/blog-media/mw4-itaewon-cinematic.webp',
+                (
+                    'digitaltoday.co.kr',
+                    '۱۲ نوامبر',
+                    'سه ثانیه',
+                    f'/blog/{MW4_POSSESSION_UPDATE_SLUG}',
+                    'چی قطعیه',
+                    'چی شایعه است',
+                ),
+            ),
+        )
+        posts = []
+        for slug, game_id, cover, must_have in specs:
+            post = self._assert_october_news_post(
+                slug,
+                game_id=game_id,
+                cover=cover,
+                must_have=must_have + ('آره؛', 'خیر؛'),
+            )
+            self.assertGreaterEqual(len(post.title_fa), 40)
+            self.assertLessEqual(len(post.title_fa), 60)
+            self.assertLessEqual(len(post.excerpt_fa), 160)
+            self.assertEqual(post.body_fa.count('blog-story-punch'), 2)
+            posts.append(post)
+
+        self.assertEqual(len({post.cover_image for post in posts}), 4)
+        res = self.client.get(reverse('blog-home'))
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(
+            [row['slug'] for row in res.json()[:4]],
+            [
+                MW4_ITAEWON_SLUG,
+                MW4_POSSESSION_UPDATE_SLUG,
+                FC27_BALANCE_UPDATE_SLUG,
+                GTA6_EDGE_PREVIEW_SLUG,
+            ],
+        )
 
     def test_october_fc27_news_posts_are_indexable_originals(self):
         ensure_seo_blog_posts()

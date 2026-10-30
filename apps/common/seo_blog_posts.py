@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 from django.utils import timezone
 
 from apps.common.models import BlogPost
@@ -21,12 +23,16 @@ GTA6_PC_STREAM_SLUG = 'خبر-gta-6-pc-استریم-انحصاری-نیست'
 GTA6_LOVE_MAGAZINE_SLUG = 'خبر-gta-6-مصاحبه-love-جیسون-لوسیا'
 GTA6_LAUNCH_TRAILER_SLUG = 'خبر-gta-6-تریلر-لانچ'
 GTA6_TV_AD_SLUG = 'خبر-gta-6-تبلیغ-تلویزیون'
+GTA6_EDGE_PREVIEW_SLUG = 'خبر-gta-6-جزئیات-edge-بنزین-پلیس'
 FC27_EARLY_ACCESS_SLUG = 'خبر-fc-27-ارلی-اکسس-امتیاز'
 FC27_LITE_SLUG = 'خبر-fc-27-lite-رایگان'
 FC27_REVIEWS_SLUG = 'خبر-fc-27-امتیاز-متاکریتیک-نقد'
 FC27_UPDATE_SLUG = 'خبر-fc-27-آپدیت-v1-0-4-فصل-دوم'
 FC27_GROUNDS_RESET_SLUG = 'خبر-fc-27-ریست-امتیاز-grounds'
+FC27_BALANCE_UPDATE_SLUG = 'خبر-fc-27-آپدیت-بالانس-v1-2'
 MW4_LAUNCH_SLUG = 'خبر-modern-warfare-4-لانچ'
+MW4_POSSESSION_UPDATE_SLUG = 'خبر-modern-warfare-4-آپدیت-possession'
+MW4_ITAEWON_SLUG = 'خبر-modern-warfare-4-حذف-تصاویر-itaewon'
 DUNE_SOLO_SLUG = 'خبر-dune-awakening-تک-نفره'
 DAWNWALKER_MILLION_SLUG = (
     'خبر-the-blood-of-dawnwalker-dawnwalker-یک-میلیون-فروخت-استودیو-نویسنده-میخواد'
@@ -3672,6 +3678,174 @@ SEO_PILLAR_POSTS: list[dict] = [
 </section>
 """.strip(),
     },
+    {
+        'slug': GTA6_EDGE_PREVIEW_SLUG,
+        'title': 'GTA 6 Edge preview reveals fuel, transit and smarter police',
+        'title_fa': 'جزئیات تازه GTA 6؛ بنزین، قطار و پلیس دقیق‌تر',
+        'excerpt_fa': (
+            'نمایش ۹۰ دقیقه‌ای GTA 6 برای Edge از بنزین خودرو، حمل‌ونقل عمومی، '
+            'ردیابی پلیس و رابطهٔ چهارمرحله‌ای Jason و Lucia پرده برداشت.'
+        ),
+        'cover_image': '/blog-media/gta6-edge-robbery.webp',
+        'game_ids': ['ps-gta6'],
+        'body_fa': """
+<section class="blog-story" aria-label="جزئیات نمایش GTA 6 برای مجله Edge">
+<p class="blog-story-kicker">خبر · GTA 6 · ۷ آبان ۱۴۰۵</p>
+<p class="blog-lead"><a href="https://www.gtaboom.com/gta-6-edge-preview-new-gameplay-details-5848" rel="noopener noreferrer" target="_blank">GTA BOOM</a> ۲۹ اکتبر از نمایش حدود ۹۰ دقیقه‌ای نسخهٔ درحال‌ساخت <strong>GTA 6</strong> برای Edge نوشته؛ Rob Nelson بازی کرده و دربارهٔ خودرو، پلیس، شهر و رابطهٔ Jason و Lucia توضیح داده.</p>
+
+<p class="blog-story-punch"><strong>عرضه هنوز ۱۹ نوامبر روی PS5 و Xbox Series X|S است. اگه اکانت قانونی می‌خوای، ادیشن و ظرفیت را مشخص کن و قیمت همان روز را از جدول ببین.</strong></p>
+<p>قیمت‌ها: <a href="/game/ps-gta6">جدول اکانت قانونی GTA 6</a>. مسیر خرید و تاریخ‌ها: <a href="/landing/gta6">راهنمای GTA 6</a>.</p>
+
+<figure class="blog-story-frame"><img src="/blog-media/gta6-edge-robbery.webp" alt="Jason کنار خودروی فرار و Lucia بیرون فروشگاه در تصویر تازه GTA 6" width="960" height="540" loading="lazy" /><figcaption>یکی از تصاویر تازهٔ ارائه‌شده همراه گزارش Edge؛ سرقت می‌تواند قبل از رسیدن پلیس هم به‌هم بریزد.</figcaption></figure>
+
+<h2>ماشین فقط وسیلهٔ رفت‌وآمد نیست</h2>
+<p>هر خودرو درجهٔ بنزین و سلامت موتور دارد. بنزین دیر تمام می‌شود و سوخت‌گیری سریع است، اما ماشینی که وسط فرار می‌دزدی شاید باک خالی یا ردیاب فعال داشته باشد. اپ Scooter Bros ماشین خودت را با راننده می‌فرستد و راننده با اسکوتر برمی‌گردد. اسلحه‌های بلند هم در صندوق ماشین نگه‌داری می‌شوند.</p>
+<p>اپ WAINK ماشین‌های موردنیاز مال‌خرها را نشان می‌دهد. سالم رساندن ماشین پول بیشتری می‌دهد و خودروهای گران‌تر ممکن است موقعیت خودشان را برای پلیس بفرستند.</p>
+
+<h2>پلیس چه چیزی ازت یادش می‌ماند؟</h2>
+<p>سیستم Heat فقط یک نوار تعقیب نیست. پلیس می‌تواند ظاهر، لباس، سلاح، خودرو، همراه و تصویر دوربین مداربسته را ثبت کند. عوض کردن لباس، کنار گذاشتن سلاح قابل‌شناسایی یا جدا شدن از همراه بخشی از این سرنخ‌ها را پاک می‌کند.</p>
+<p>در نمایش Edge، پلیس جلوی موتور نوار میخ انداخت و بعد واحد K9 به Jason رسید. هنگام فرار دونفره هم می‌شود کنترل را بین راننده و تیرانداز جابه‌جا کرد.</p>
+
+<figure class="blog-story-frame"><img src="/blog-media/gta6-edge-bike.webp" alt="Lucia با اسلحه پشت سر Jason روی موتور در GTA 6" width="960" height="540" loading="lazy" /><figcaption>Jason می‌راند و Lucia آمادهٔ شلیک است؛ وسط فرار می‌شود نقش قابل‌کنترل را عوض کرد.</figcaption></figure>
+
+<h2>قطار، رابطه و دنیای واکنش‌پذیر</h2>
+<p>اتوبوس و قطار واقعاً مسیر دارند و می‌شود سوارشان شد. چرخهٔ شب‌و‌روز از GTA V طولانی‌تر است و طوفان می‌تواند فقط در بخشی از نقشه شکل بگیرد. باران روی جاده و حرکت قایق و هواپیما اثر می‌گذارد.</p>
+<p>رابطهٔ Jason و Lucia چهار سطح نزدیکی دارد و با قدم‌زدن، ورزش، دوچرخه‌سواری یا رانندگی دونفره تغییر می‌کند. Nelson ازدواج را تأیید یا رد نکرده. پروفایل مجرمانه هم بین Professional و Irredeemable حرکت می‌کند و نحوهٔ رفتار با آدم‌ها روی داستان اثر می‌گذارد.</p>
+
+<p class="blog-story-punch"><strong>چی قطعیه: نمایش Edge، بنزین و سلامت موتور، صندوق برای اسلحه، حمل‌ونقل عمومی، سرنخ‌های پلیس و رابطهٔ چهارمرحله‌ای. چی شایعه است: امکان ازدواج Jason و Lucia؛ راکستار جواب نداده.</strong></p>
+</section>
+
+<section class="blog-faq" aria-label="سوالات پرتکرار">
+<h2>سوالات پرتکرار</h2>
+<details class="blog-faq-item"><summary>ماشین‌ها در GTA 6 بنزین تمام می‌کنند؟</summary><div class="blog-faq-a"><p>آره؛ درجهٔ بنزین دارند، ولی طبق نمایش Edge دیر خالی می‌شوند و سوخت‌گیری سریع است.</p></div></details>
+<details class="blog-faq-item"><summary>قطار و اتوبوس قابل‌استفاده‌اند؟</summary><div class="blog-faq-a"><p>آره؛ مسیر دارند و می‌شود با آن‌ها در Leonida جابه‌جا شد.</p></div></details>
+<details class="blog-faq-item"><summary>پلیس لباس و ماشین را به خاطر می‌سپارد؟</summary><div class="blog-faq-a"><p>آره؛ ظاهر، لباس، سلاح، خودرو، همراه و دوربین مداربسته می‌توانند بخشی از گزارش پلیس باشند.</p></div></details>
+<details class="blog-faq-item"><summary>Jason و Lucia می‌توانند ازدواج کنند؟</summary><div class="blog-faq-a"><p>خیر؛ چنین قابلیتی تأیید نشده و Rob Nelson هم جواب قطعی نداده.</p></div></details>
+</section>
+""".strip(),
+    },
+    {
+        'slug': FC27_BALANCE_UPDATE_SLUG,
+        'title': 'FC 27 v1.2 will tune fullbacks, offside runs and kickoffs',
+        'title_fa': 'آپدیت FC 27 آفساید و دفاع شروع بازی را اصلاح می‌کند',
+        'excerpt_fa': (
+            'EA گفته آپدیت v1.2 در میانهٔ نوامبر اولین بالانس گیم‌پلی FC 27 را '
+            'با اصلاح فول‌بک، فرار آفساید، هوش حمله و دفاع شروع بازی می‌آورد.'
+        ),
+        'cover_image': '/blog-media/fc27-balance-runs.webp',
+        'game_ids': ['ps-ea-fc-27'],
+        'body_fa': """
+<section class="blog-story" aria-label="بالانس گیم‌پلی FC 27 در آپدیت v1.2">
+<p class="blog-story-kicker">خبر · FC 27 · ۶ آبان ۱۴۰۵</p>
+<p class="blog-lead"><a href="https://www.ea.com/games/ea-sports-fc/fc-27/news/fc27-october-gameplay-developer-notes" rel="noopener noreferrer" target="_blank">EA</a> در یادداشت ۲۸ اکتبر گفته اولین بالانس گیم‌پلی <strong>FC 27</strong> با آپدیت v1.2 در میانهٔ نوامبر می‌آید؛ تمرکز روی فول‌بک‌ها، آفساید، هوش حمله و دفاع بعد از شروع بازی است.</p>
+
+<p class="blog-story-punch"><strong>این آپدیت ادیشن یا ظرفیت اکانت را عوض نمی‌کند. اگه قصد خرید داری، نوع اکانت را مشخص کن و قیمت همان روز فروشگاه‌ها را مقایسه کن.</strong></p>
+<p>قیمت امروز: <a href="/game/ps-ea-fc-27">جدول اکانت قانونی FC 27</a>. توضیح ادیشن‌ها: <a href="/guides/fc-27">راهنمای فیفا ۲۷</a>.</p>
+
+<figure class="blog-story-frame"><img src="/blog-media/fc27-balance-runs.webp" alt="Pedri در حال حمله و مدافع در حال بستن مسیر در تصویر رسمی FC 27" width="960" height="540" loading="lazy" /><figcaption>تغییرهای v1.2 بیشتر روی جای‌گیری بدون توپ و تصمیم بازیکن‌های کنترل‌شده با AI متمرکزند.</figcaption></figure>
+
+<h2>پنج تغییر اصلی v1.2</h2>
+<p>فول‌بک‌ها خط دفاع را منظم‌تر نگه می‌دارند و فقط وقتی تهدید واقعی وجود دارد دنبال مهاجم می‌روند. مهاجم‌های AI هم خط دفاع را بهتر می‌خوانند تا کمتر بی‌دلیل در آفساید بمانند.</p>
+<p>بازیکن‌های هجومی باید اطراف محوطه جریمه فرارهای حمایتی هدفمندتری داشته باشند. بعد از Kick-Off نیز خط دفاع بالاتر می‌ایستد تا دویدن مستقیم تا محوطه سخت‌تر شود.</p>
+<p>تعویض خودکار بازیکن برای توپ‌های رهاشده هم اصلاح می‌شود؛ مشخصاً بعد از تکل موفق هم‌تیمی، پاس سر و شوتی که به بیرون می‌رود، بازی باید بازیکن نزدیک‌تر به توپ را انتخاب کند.</p>
+
+<h2>چه چیزهایی هنوز درحال بررسی‌اند؟</h2>
+<p>فشار زیاد خط دفاعی بالا، برخورد بازیکن‌های ریز و درشت، بعضی مدل‌های شوت و جای‌گیری دروازه‌بان هنوز در فهرست بررسی EA هستند. این‌ها برای v1.2 قطعی اعلام نشده‌اند.</p>
+<p>آپدیت v1.1 که ۲۷ اکتبر منتشر شد بیشتر از ۱۵۰ رفع باگ و تغییر رابط داشت، اما بالانس اصلی گیم‌پلی را دست نزد. پس v1.2 را با پچ فعلی اشتباه نگیر.</p>
+
+<p class="blog-story-punch"><strong>چی قطعیه: عرضهٔ v1.2 در میانهٔ نوامبر و پنج اصلاح فول‌بک، آفساید، هوش حمله، Kick-Off و تعویض بازیکن. چی شایعه است: تغییر قطعی شوت، دروازه‌بان و خط دفاعی بالا در همین نسخه.</strong></p>
+</section>
+
+<section class="blog-faq" aria-label="سوالات پرتکرار">
+<h2>سوالات پرتکرار</h2>
+<details class="blog-faq-item"><summary>آپدیت v1.2 FC 27 منتشر شده؟</summary><div class="blog-faq-a"><p>خیر؛ EA فقط بازهٔ میانهٔ نوامبر را اعلام کرده و تاریخ دقیق نداده.</p></div></details>
+<details class="blog-faq-item"><summary>فرارهای آفساید کمتر می‌شود؟</summary><div class="blog-faq-a"><p>آره؛ EA گفته مهاجم‌های AI خط دفاع را بهتر می‌خوانند و فرار مؤثرتری می‌زنند.</p></div></details>
+<details class="blog-faq-item"><summary>گل‌های شروع بازی اصلاح می‌شوند؟</summary><div class="blog-faq-a"><p>آره؛ خط دفاع بعد از Kick-Off بالاتر می‌ماند تا رسیدن مستقیم به محوطه سخت‌تر شود.</p></div></details>
+<details class="blog-faq-item"><summary>آپدیت v1.1 بالانس گیم‌پلی داشت؟</summary><div class="blog-faq-a"><p>خیر؛ v1.1 بیشتر رفع باگ بود و اولین بالانس اصلی برای v1.2 برنامه‌ریزی شده.</p></div></details>
+</section>
+""".strip(),
+    },
+    {
+        'slug': MW4_POSSESSION_UPDATE_SLUG,
+        'title': 'Modern Warfare 4 October 29 update adds Possession',
+        'title_fa': 'آپدیت Modern Warfare 4 مود Possession را اضافه کرد',
+        'excerpt_fa': (
+            'آپدیت ۲۹ اکتبر MW4 مود هالووینی Possession، XP بیشتر در مولتی‌پلیر '
+            'و اصلاح درآمد مأموریت‌ها و باگ‌های DMZ را اضافه کرده است.'
+        ),
+        'cover_image': '/blog-media/mw4-possession-patch.webp',
+        'game_ids': ['ps-call-of-duty-modern-warfare-4-2026'],
+        'body_fa': """
+<section class="blog-story" aria-label="آپدیت ۲۹ اکتبر Modern Warfare 4">
+<p class="blog-story-kicker">خبر · Modern Warfare 4 · ۷ آبان ۱۴۰۵</p>
+<p class="blog-lead"><a href="https://twistedvoxel.com/call-of-duty-modern-warfare-4-update-adds-possession-mode-and-multiplayer-fixes/" rel="noopener noreferrer" target="_blank">Twisted Voxel</a> در فهرست تغییرات ۳۰ اکتبر نوشته آپدیت روز قبل <strong>Modern Warfare 4</strong> مود هالووینی Possession را به پلی‌لیست آورده و سراغ XP، پایداری و باگ‌های Multiplayer و DMZ رفته.</p>
+
+<p class="blog-story-punch"><strong>این پچ محتوای پایه یا ادیشن بازی را عوض نمی‌کند. اگه اکانت قانونی می‌خوای، ظرفیت و پلتفرم را در عنوان آفر ببین و قیمت همان روز را مقایسه کن.</strong></p>
+<p>قیمت‌ها: <a href="/game/ps-call-of-duty-modern-warfare-4-2026">جدول اکانت قانونی Modern Warfare 4</a>. معرفی نسخهٔ اصلی: <a href="/blog/خبر-modern-warfare-4-لانچ">خبر لانچ MW4</a>.</p>
+
+<figure class="blog-story-frame"><img src="/blog-media/mw4-possession-patch.webp" alt="دو سرباز Modern Warfare 4 کنار قطار در نقشه مولتی‌پلیر" width="960" height="540" loading="lazy" /><figcaption>آپدیت ۲۹ اکتبر بیشتر روی پلی‌لیست، پیشرفت و رفع باگ‌های Multiplayer و DMZ متمرکز است.</figcaption></figure>
+
+<h2>Possession و XP بیشتر</h2>
+<p>Possession یک Party Mode با حال‌وهوای هالووین است و از همین آپدیت داخل پلی‌لیست Multiplayer قرار گرفته. نرخ XP در چند حالت مولتی‌پلیر هم بالا رفته تا سرعت پیشرفت یکنواخت‌تر شود.</p>
+<p>در بخش فنی، چند کرش و مشکل پایداری رفع شده. افکت مزاحم روی Lithium، نشانگر اشتباه نارنجک Concussion، خروج Recon Drone از نقشه Silkworm و چند مسیر خارج از محدوده در Mumbai هم داخل فهرست اصلاحات‌اند.</p>
+
+<h2>DMZ چه تغییری کرده؟</h2>
+<p>پاداش نقدی Dynamic Ops، Side Ops و تکرار Story Mission بیشتر شده. Scavenger دیگر نباید همان لحظهٔ ورود بازیکن را پیدا کند و مشکل برداشتن گروگان بعد از Assimilation هم اصلاح شده است.</p>
+<p>برخورد هلیکوپتر دشمن با هلیکوپتر خروج، گیر کردن در بعضی نقاط Hajin، ظاهر نشدن بعضی Voice Logها و چند Exploit دیگر هم در فهرست رفع باگ آمده‌اند. جایزهٔ جلیقهٔ سه‌پلیت برای بازیکن‌هایی که قبلاً از سطح ۳۷ رد شده‌اند هنوز کامل توزیع نشده و Infinity Ward روی آن کار می‌کند.</p>
+
+<p class="blog-story-punch"><strong>چی قطعیه: طبق فهرست تغییرات منتشرشده، Possession، XP بیشتر، پول بیشتر مأموریت‌های DMZ و چند رفع باگ آمده. چی شایعه است: اینکه این همان Season 1 یا یک بستهٔ داستانی تازه است.</strong></p>
+</section>
+
+<section class="blog-faq" aria-label="سوالات پرتکرار">
+<h2>سوالات پرتکرار</h2>
+<details class="blog-faq-item"><summary>مود Possession به MW4 اضافه شده؟</summary><div class="blog-faq-a"><p>آره؛ در آپدیت ۲۹ اکتبر به پلی‌لیست Multiplayer اضافه شده.</p></div></details>
+<details class="blog-faq-item"><summary>این آپدیت Season 1 است؟</summary><div class="blog-faq-a"><p>خیر؛ فهرست ۲۹ اکتبر یک آپدیت پچ و پلی‌لیست است، نه معرفی کامل Season 1.</p></div></details>
+<details class="blog-faq-item"><summary>درآمد مأموریت‌های DMZ بیشتر شده؟</summary><div class="blog-faq-a"><p>آره؛ پاداش Dynamic Ops، Side Ops و تکرار Story Mission بالا رفته.</p></div></details>
+<details class="blog-faq-item"><summary>مشکل جلیقهٔ سطح ۳۷ کاملاً حل شده؟</summary><div class="blog-faq-a"><p>خیر؛ برای بعضی بازیکن‌هایی که قبلاً از سطح ۳۷ رد شده‌اند هنوز درحال پیگیری است.</p></div></details>
+</section>
+""".strip(),
+    },
+    {
+        'slug': MW4_ITAEWON_SLUG,
+        'title': 'Activision will remove Itaewon footage from Modern Warfare 4',
+        'title_fa': 'تصاویر فاجعه Itaewon از Modern Warfare 4 حذف می‌شود',
+        'excerpt_fa': (
+            'Activision بابت استفاده از سه ثانیه تصویر واقعی فاجعهٔ Itaewon در MW4 '
+            'عذرخواهی کرده و حذف کامل آن را برای آپدیت ۱۲ نوامبر وعده داده است.'
+        ),
+        'cover_image': '/blog-media/mw4-itaewon-cinematic.webp',
+        'game_ids': ['ps-call-of-duty-modern-warfare-4-2026'],
+        'body_fa': """
+<section class="blog-story" aria-label="حذف تصاویر فاجعه Itaewon از Modern Warfare 4">
+<p class="blog-story-kicker">خبر · Modern Warfare 4 · ۸ آبان ۱۴۰۵</p>
+<p class="blog-lead"><a href="https://www.digitaltoday.co.kr/en/view/122010/activision-to-remove-itaewon-tragedy-footage-from-call-of-duty-modern-warfare-4-apologises-to-bereaved-families" rel="noopener noreferrer" target="_blank">Digital Today</a> ۳۰ اکتبر گزارش داده Activision بابت استفاده از تصویر واقعی فاجعهٔ Itaewon در <strong>Modern Warfare 4</strong> عذرخواهی کرده و می‌خواهد آن را در آپدیت ۱۲ نوامبر حذف کند.</p>
+
+<p class="blog-story-punch"><strong>این تغییر مربوط به یک سینماتیک کمپین است و ادیشن یا ظرفیت اکانت را عوض نمی‌کند. اگه قصد خرید داری، قیمت همان روز فروشگاه‌ها را در جدول مقایسه کن.</strong></p>
+<p>صفحهٔ بازی: <a href="/game/ps-call-of-duty-modern-warfare-4-2026">قیمت اکانت قانونی Modern Warfare 4</a>. تغییرات گیم‌پلی اخیر: <a href="/blog/خبر-modern-warfare-4-آپدیت-possession">آپدیت Possession و DMZ</a>.</p>
+
+<figure class="blog-story-frame"><img src="/blog-media/mw4-itaewon-cinematic.webp" alt="فریم تاریک سینماتیک خبری Modern Warfare 4 بدون نمایش صحنه واقعی حادثه" width="960" height="540" loading="lazy" /><figcaption>فریم سینماتیک مورد بحث. تصویر انتخاب‌شده صحنهٔ واقعی امدادرسانی را نشان نمی‌دهد.</figcaption></figure>
+
+<h2>چه چیزی داخل بازی استفاده شده بود؟</h2>
+<p>در شروع کمپین، بازی برای نشان دادن تلفات یک جنگ خیالی از تصاویر خبری واقعی استفاده می‌کند. حدود سه ثانیه از ویدیوی امدادرسانی فاجعهٔ ۲۹ اکتبر ۲۰۲۲ Itaewon هم بین این تصاویر قرار گرفته بود.</p>
+<p>انجمن خانواده‌های قربانیان و کمیتهٔ مدنی ۲۸ اکتبر خواستار حذف صحنه شدند و استفاده از تصویر یک حادثهٔ واقعی برای سرگرمی را نامناسب دانستند. انجمن مصرف‌کنندگان بازی کره هم توضیح و عذرخواهی خواست.</p>
+
+<h2>Activision چه گفته؟</h2>
+<p>Activision در بیانیهٔ ۳۰ اکتبر برای خانواده‌ها و قربانیان عذرخواهی کرده و گفته تصویر در آپدیت ۱۲ نوامبر کامل حذف می‌شود.</p>
+<p>متن توضیح شرکت این است: «Call of Duty: Modern Warfare 4 اثری داستانی است که با هدف ایجاد حس واقع‌گرایی ساخته شده؛ قصد ما از استفاده از تصاویر خبری واقعی، یادآوری حوادث تلخ از جمله فاجعهٔ Itaewon یا کم‌اهمیت جلوه دادن درد قربانیان نبود.»</p>
+<p>تا قبل از آپدیت ۱۲ نوامبر، صحنه هنوز ممکن است در نسخهٔ فعلی کمپین دیده شود. گزارش فقط از حذف همان تصاویر حرف می‌زند، نه بازنویسی کل داستان یا حذف مرحله.</p>
+
+<p class="blog-story-punch"><strong>چی قطعیه: استفادهٔ حدود سه‌ثانیه‌ای از تصویر واقعی، عذرخواهی ۳۰ اکتبر و وعدهٔ حذف در ۱۲ نوامبر. چی شایعه است: حذف کامل سینماتیک یا تغییر داستان کمپین.</strong></p>
+</section>
+
+<section class="blog-faq" aria-label="سوالات پرتکرار">
+<h2>سوالات پرتکرار</h2>
+<details class="blog-faq-item"><summary>Activision عذرخواهی کرده؟</summary><div class="blog-faq-a"><p>آره؛ ۳۰ اکتبر از خانواده‌ها و قربانیان عذرخواهی کرده.</p></div></details>
+<details class="blog-faq-item"><summary>تصاویر همین حالا حذف شده‌اند؟</summary><div class="blog-faq-a"><p>خیر؛ حذف کامل برای آپدیت ۱۲ نوامبر اعلام شده.</p></div></details>
+<details class="blog-faq-item"><summary>کل مرحله از بازی حذف می‌شود؟</summary><div class="blog-faq-a"><p>خیر؛ گزارش فقط حذف تصاویر واقعی از سینماتیک را تأیید می‌کند.</p></div></details>
+<details class="blog-faq-item"><summary>این خبر روی بخش Multiplayer اثر دارد؟</summary><div class="blog-faq-a"><p>خیر؛ موضوع مربوط به سینماتیک کمپین است.</p></div></details>
+</section>
+""".strip(),
+    },
 
 ]
 
@@ -3715,7 +3889,7 @@ def ensure_seo_blog_posts(*, log=None) -> dict[str, int]:
     now = timezone.now()
     _rename_seo_slugs(emit=emit)
 
-    for item in SEO_PILLAR_POSTS:
+    for item_index, item in enumerate(SEO_PILLAR_POSTS):
         source_url = f'{ORIGINAL_SOURCE_PREFIX}{item["slug"]}'
         # A crawler may have published this slug before it became a curated
         # Coremega story. Adopt that row so the public URL remains unchanged.
@@ -3765,7 +3939,9 @@ def ensure_seo_blog_posts(*, log=None) -> dict[str, int]:
         )
         # Keep published_at stable on updates; set on create / if missing.
         if was_created or not obj.published_at:
-            obj.published_at = now
+            # Preserve list order when several new stories are seeded together:
+            # the last story becomes the newest homepage card.
+            obj.published_at = now + timedelta(microseconds=item_index)
             obj.save(update_fields=['published_at', 'updated_at'])
         if was_created:
             created += 1
