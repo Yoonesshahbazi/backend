@@ -1470,6 +1470,7 @@ class SeoBlogPostsTests(TestCase):
                 (
                     'gtaboom.com',
                     'youtube-nocookie.com/embed/rz1B4B2yBZY',
+                    '/blog-media/gta6-launch-trailer-poster.webp',
                     'rockstargames.com/VI/launch-trailer',
                     '۹۰ دقیقه',
                     'Scooter Bros',

@@ -3698,7 +3698,7 @@ SEO_PILLAR_POSTS: list[dict] = [
 
 <figure class="blog-video">
 <div class="blog-video-frame">
-<iframe src="https://www.youtube-nocookie.com/embed/rz1B4B2yBZY" title="تریلر لانچ GTA 6" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+<iframe src="https://www.youtube-nocookie.com/embed/rz1B4B2yBZY" title="تریلر لانچ GTA 6" data-poster="/blog-media/gta6-launch-trailer-poster.webp" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
 </div>
 <figcaption>تریلر لانچ ۱۵ اکتبر، ویدیوی بعد از نگاه نتفلیکس. <a href="https://www.rockstargames.com/VI/launch-trailer" rel="noopener noreferrer" target="_blank">صفحهٔ رسمی راکستار</a></figcaption>
 </figure>
