@@ -1469,6 +1469,8 @@ class SeoBlogPostsTests(TestCase):
                 '/blog-media/gta6-edge-robbery.webp',
                 (
                     'gtaboom.com',
+                    'youtube-nocookie.com/embed/rz1B4B2yBZY',
+                    'rockstargames.com/VI/launch-trailer',
                     '۹۰ دقیقه',
                     'Scooter Bros',
                     'WAINK',

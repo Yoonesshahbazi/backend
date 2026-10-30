@@ -3696,6 +3696,13 @@ SEO_PILLAR_POSTS: list[dict] = [
 <p class="blog-story-punch"><strong>عرضه هنوز ۱۹ نوامبر روی PS5 و Xbox Series X|S است. اگه اکانت قانونی می‌خوای، ادیشن و ظرفیت را مشخص کن و قیمت همان روز را از جدول ببین.</strong></p>
 <p>قیمت‌ها: <a href="/game/ps-gta6">جدول اکانت قانونی GTA 6</a>. مسیر خرید و تاریخ‌ها: <a href="/landing/gta6">راهنمای GTA 6</a>.</p>
 
+<figure class="blog-video">
+<div class="blog-video-frame">
+<iframe src="https://www.youtube-nocookie.com/embed/rz1B4B2yBZY" title="تریلر لانچ GTA 6" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+</div>
+<figcaption>تریلر لانچ ۱۵ اکتبر، ویدیوی بعد از نگاه نتفلیکس. <a href="https://www.rockstargames.com/VI/launch-trailer" rel="noopener noreferrer" target="_blank">صفحهٔ رسمی راکستار</a></figcaption>
+</figure>
+
 <figure class="blog-story-frame"><img src="/blog-media/gta6-edge-robbery.webp" alt="Jason کنار خودروی فرار و Lucia بیرون فروشگاه در تصویر تازه GTA 6" width="960" height="540" loading="lazy" /><figcaption>یکی از تصاویر تازهٔ ارائه‌شده همراه گزارش Edge؛ سرقت می‌تواند قبل از رسیدن پلیس هم به‌هم بریزد.</figcaption></figure>
 
 <h2>ماشین فقط وسیلهٔ رفت‌وآمد نیست</h2>
