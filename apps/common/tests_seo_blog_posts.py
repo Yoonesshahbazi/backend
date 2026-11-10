@@ -16,6 +16,9 @@ from apps.common.seo_blog_posts import (
     GTA6_LAUNCH_TRAILER_SLUG,
     GTA6_EDGE_PREVIEW_SLUG,
     GTA6_TV_AD_SLUG,
+    GTA6_CODE_INBOX_SLUG,
+    GTA6_PRELOAD_LIVE_SLUG,
+    GTA6_PRELOAD_TRAILER_SLUG,
     MW4_ITAEWON_SLUG,
     MW4_LAUNCH_SLUG,
     MW4_POSSESSION_UPDATE_SLUG,
@@ -1537,15 +1540,91 @@ class SeoBlogPostsTests(TestCase):
             posts.append(post)
 
         self.assertEqual(len({post.cover_image for post in posts}), 4)
+
+    def test_november_10_gta6_preload_wave_is_newest_and_indexable(self):
+        ensure_seo_blog_posts()
+        specs = (
+            (
+                GTA6_CODE_INBOX_SLUG,
+                '/blog-media/gta6-code-inbox-cover.webp',
+                (
+                    'gameinformer.com',
+                    '۱۲ نوامبر',
+                    'کد دانلود',
+                    'دیسک',
+                    f'/blog/{GTA6_PRELOAD_LIVE_SLUG}',
+                    f'/blog/{GTA6_PRELOAD_PRICE_SLUG}',
+                    'چی قطعیه',
+                    'چی شایعه است',
+                ),
+                'جعبه فیزیکی GTA 6 دیسک ندارد؛ فقط کد دانلود',
+            ),
+            (
+                GTA6_PRELOAD_LIVE_SLUG,
+                '/blog-media/gta6-preload-live-cover.webp',
+                (
+                    'blog.playstation.com',
+                    'news.xbox.com',
+                    '۲۱۲',
+                    '۱۰ نوامبر',
+                    '۱۹ آبان',
+                    f'/blog/{GTA6_CODE_INBOX_SLUG}',
+                    f'/blog/{GTA6_PRELOAD_TRAILER_SLUG}',
+                    '/blog-media/gta6-preload-live-cover.webp',
+                    'چی قطعیه',
+                    'چی شایعه است',
+                ),
+                'پیش‌لود GTA 6 باز شد؛ حدود ۲۱۲ گیگ جا بگذار',
+            ),
+            (
+                GTA6_PRELOAD_TRAILER_SLUG,
+                '/blog-media/gta6-preload-trailer-poster.webp',
+                (
+                    'sea.ign.com',
+                    'youtube-nocookie.com/embed/_yl5ELcmugI',
+                    'data-poster="/blog-media/gta6-preload-trailer-poster.webp"',
+                    'Blood in Your Eyes',
+                    'Tove Lo',
+                    f'/blog/{GTA6_LAUNCH_TRAILER_SLUG}',
+                    f'/blog/{GTA6_PRELOAD_LIVE_SLUG}',
+                    'چی قطعیه',
+                    'چی شایعه است',
+                ),
+                'تریلر پیش‌لود GTA 6 آمد؛ فوتیج تازه ۳۰ ثانیه‌ای',
+            ),
+        )
+        posts = []
+        for slug, cover, must_have, title_fa in specs:
+            post = self._assert_october_news_post(
+                slug,
+                game_id='ps-gta6',
+                cover=cover,
+                must_have=must_have + ('آره؛', 'خیر؛', '/landing/gta6', '/game/ps-gta6'),
+            )
+            self.assertEqual(post.title_fa, title_fa)
+            self.assertGreaterEqual(len(post.title_fa), 40)
+            self.assertLessEqual(len(post.title_fa), 60)
+            self.assertLessEqual(len(post.excerpt_fa), 160)
+            self.assertEqual(post.body_fa.count('blog-story-punch'), 2)
+            posts.append(post)
+
+        self.assertEqual(len({post.cover_image for post in posts}), 3)
+        campaign = BlogPost.objects.get(slug='gheymat-account-gta-6')
+        for slug in (
+            GTA6_CODE_INBOX_SLUG,
+            GTA6_PRELOAD_LIVE_SLUG,
+            GTA6_PRELOAD_TRAILER_SLUG,
+        ):
+            self.assertIn(f'/blog/{slug}', campaign.body_fa)
+
         res = self.client.get(reverse('blog-home'))
         self.assertEqual(res.status_code, 200)
         self.assertEqual(
-            [row['slug'] for row in res.json()[:4]],
+            [row['slug'] for row in res.json()[:3]],
             [
-                MW4_ITAEWON_SLUG,
-                MW4_POSSESSION_UPDATE_SLUG,
-                FC27_BALANCE_UPDATE_SLUG,
-                GTA6_EDGE_PREVIEW_SLUG,
+                GTA6_PRELOAD_TRAILER_SLUG,
+                GTA6_PRELOAD_LIVE_SLUG,
+                GTA6_CODE_INBOX_SLUG,
             ],
         )
 

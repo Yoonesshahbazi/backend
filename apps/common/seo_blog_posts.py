@@ -24,6 +24,9 @@ GTA6_LOVE_MAGAZINE_SLUG = 'خبر-gta-6-مصاحبه-love-جیسون-لوسیا'
 GTA6_LAUNCH_TRAILER_SLUG = 'خبر-gta-6-تریلر-لانچ'
 GTA6_TV_AD_SLUG = 'خبر-gta-6-تبلیغ-تلویزیون'
 GTA6_EDGE_PREVIEW_SLUG = 'خبر-gta-6-جزئیات-edge-بنزین-پلیس'
+GTA6_CODE_INBOX_SLUG = 'خبر-gta-6-جعبه-کد-دانلود'
+GTA6_PRELOAD_LIVE_SLUG = 'خبر-gta-6-پیش-لود-شروع-شد'
+GTA6_PRELOAD_TRAILER_SLUG = 'خبر-gta-6-تریلر-پیش-لود'
 FC27_EARLY_ACCESS_SLUG = 'خبر-fc-27-ارلی-اکسس-امتیاز'
 FC27_LITE_SLUG = 'خبر-fc-27-lite-رایگان'
 FC27_REVIEWS_SLUG = 'خبر-fc-27-امتیاز-متاکریتیک-نقد'
@@ -259,7 +262,7 @@ SEO_PILLAR_POSTS: list[dict] = [
 
 <h2>تا انتشار چه خبرهایی رو دنبال کنیم؟</h2>
 <p>نگاه تمدیدشده رسمی ۲۷ اوت روی نت‌فلیکس پخش شد. <a href="/blog/khabar-gta-6-gameplay-netflix">نقد و بررسی جی‌تی‌ای ۶</a> و <a href="/blog/khabar-gta-6-faaliat-janebi">فعالیت‌های جانبی همان فوتیج</a> را بخوان. ساعت پخش: <a href="/blog/khabar-gta-6-netflix-pasfarda">خبر نت‌فلیکس</a> و <a href="/blog/khabar-gta-6-netflix-saat-iran">ساعت ایران برای یوتیوب</a>. هاب خرید: <a href="/landing/gta6">لندینگ جی‌تی‌ای ۶</a>.</p>
-<p>تبلیغ تلویزیون از ۲۰ اکتبر: <a href="/blog/خبر-gta-6-تبلیغ-تلویزیون">دو کات از تریلر لانچ</a>. تریلر لانچ ۱۵ اکتبر: <a href="/blog/خبر-gta-6-تریلر-لانچ">مو بلند Jason و پابند Lucia</a>. لیک سایبرلیک این رویداد را کنسل نکرد و تاریخ ۱۹ نوامبر سر جایش است. گزارش کامل لیک: <a href="/blog/khabar-gta-6-cyberleek-lik-rockstar">سایبرلیک و تعقیب راکستار</a>. خبر همه‌گیر دیگر: <a href="/blog/khabar-gta-6-merkhasi-artesh-amerika">مرخصی جی‌تی‌ای ۶ برای سربازان ارتش آمریکا</a>. خواب و وزن لوسیا و جیسون: <a href="/blog/خبر-gta-6-جی-تی-ای-6-خواب-وزن">اپ سلامت داخل بازی</a>. اسلحه و واکنش مردم: <a href="/blog/خبر-gta-6-اسلحه-npc">شاتگان از هوا درنمیاد</a>. ساعت لانچ: <a href="/blog/خبر-gta6-ساعت-باز-شدن-gta-6-دور-دنیا-یکی-نیست">ریجن اکانت، نه نیمه‌شب جهانی</a>. Heat بعد از فرار: <a href="/blog/خبر-gta-6-heat-پلیس">پلیس ولت نمی‌کنه</a>. تابلوی میامی: <a href="/blog/خبر-gta-6-تابلو-vice-city-میامی">سقف سالن Heat</a>. لیست آهنگ: <a href="/blog/خبر-gta-6-آلبوم-the-album">شب Vice City</a>. پوستر فروشگاه: <a href="/blog/خبر-gta-6-پوستر-فروشگاه">دیوار Smyths</a>. این مطلب با خبر رسمی به‌روز می‌شه؛ نه با هر شایعه. نزدیک عرضه دوباره <a href="/game/ps-gta6">جدول قیمت</a> رو چک کن.</p>
+<p>۱۰ نوامبر: <a href="/blog/خبر-gta-6-پیش-لود-شروع-شد">پیش‌لود باز شد</a>، <a href="/blog/خبر-gta-6-جعبه-کد-دانلود">جعبه فقط کد دانلود</a>، و <a href="/blog/خبر-gta-6-تریلر-پیش-لود">تریلر Pre-Load Now</a>. تبلیغ تلویزیون از ۲۰ اکتبر: <a href="/blog/خبر-gta-6-تبلیغ-تلویزیون">دو کات از تریلر لانچ</a>. تریلر لانچ ۱۵ اکتبر: <a href="/blog/خبر-gta-6-تریلر-لانچ">مو بلند Jason و پابند Lucia</a>. لیک سایبرلیک این رویداد را کنسل نکرد و تاریخ ۱۹ نوامبر سر جایش است. گزارش کامل لیک: <a href="/blog/khabar-gta-6-cyberleek-lik-rockstar">سایبرلیک و تعقیب راکستار</a>. خبر همه‌گیر دیگر: <a href="/blog/khabar-gta-6-merkhasi-artesh-amerika">مرخصی جی‌تی‌ای ۶ برای سربازان ارتش آمریکا</a>. خواب و وزن لوسیا و جیسون: <a href="/blog/خبر-gta-6-جی-تی-ای-6-خواب-وزن">اپ سلامت داخل بازی</a>. اسلحه و واکنش مردم: <a href="/blog/خبر-gta-6-اسلحه-npc">شاتگان از هوا درنمیاد</a>. ساعت لانچ: <a href="/blog/خبر-gta6-ساعت-باز-شدن-gta-6-دور-دنیا-یکی-نیست">ریجن اکانت، نه نیمه‌شب جهانی</a>. Heat بعد از فرار: <a href="/blog/خبر-gta-6-heat-پلیس">پلیس ولت نمی‌کنه</a>. تابلوی میامی: <a href="/blog/خبر-gta-6-تابلو-vice-city-میامی">سقف سالن Heat</a>. لیست آهنگ: <a href="/blog/خبر-gta-6-آلبوم-the-album">شب Vice City</a>. پوستر فروشگاه: <a href="/blog/خبر-gta-6-پوستر-فروشگاه">دیوار Smyths</a>. این مطلب با خبر رسمی به‌روز می‌شه؛ نه با هر شایعه. نزدیک عرضه دوباره <a href="/game/ps-gta6">جدول قیمت</a> رو چک کن.</p>
 
 <h2>خلاصهٔ ماجرا</h2>
 <p>GTA 6 در <strong>۱۹ نوامبر ۲۰۲۶</strong> برای PS5 و Xbox Series X|S می‌آد. برای خرید عجله نکن؛ اول ادیشن و ظرفیت مناسب خودت رو انتخاب کن، بعد <a href="/game/ps-gta6">قیمت فروشگاه‌ها رو کنار هم ببین</a>.</p>
@@ -3851,6 +3854,186 @@ SEO_PILLAR_POSTS: list[dict] = [
 <details class="blog-faq-item"><summary>کل مرحله از بازی حذف می‌شود؟</summary><div class="blog-faq-a"><p>خیر؛ گزارش فقط حذف تصاویر واقعی از سینماتیک را تأیید می‌کند.</p></div></details>
 <details class="blog-faq-item"><summary>این خبر روی بخش Multiplayer اثر دارد؟</summary><div class="blog-faq-a"><p>خیر؛ موضوع مربوط به سینماتیک کمپین است.</p></div></details>
 </section>
+""".strip(),
+    },
+    {
+        'slug': GTA6_CODE_INBOX_SLUG,
+        'title': 'GTA 6 physical box is code-in-box only',
+        'title_fa': 'جعبه فیزیکی GTA 6 دیسک ندارد؛ فقط کد دانلود',
+        'excerpt_fa': (
+            'راکستار و فروشگاه‌ها گفته‌اند جعبه فیزیکی GTA 6 دیسک ندارد. '
+            'از حدود ۱۲ نوامبر کد داخل جعبه را فعال کن تا پیش‌لود باز شود.'
+        ),
+        'cover_image': '/blog-media/gta6-code-inbox-cover.webp',
+        'game_ids': ['ps-gta6'],
+        'body_fa': f"""
+<section class="blog-story" aria-label="جعبه فیزیکی GTA 6 فقط کد دانلود">
+<p class="blog-story-kicker">خبر · GTA 6 · ۱۹ آبان ۱۴۰۵</p>
+<p class="blog-lead"><a href="https://gameinformer.com/2026/11/10/update-you-can-preload-grand-theft-auto-vi-on-ps5-and-xbox-today-and-you-should-because" rel="noopener noreferrer" target="_blank">Game Informer</a> ۱۰ نوامبر نوشته جعبهٔ فیزیکی <strong>GTA 6</strong> دیسک ندارد؛ داخلش کد دانلود است و از حدود ۱۲ نوامبر در خرده‌فروشی‌ها دیده می‌شود.</p>
+
+<p class="blog-story-punch"><strong>بازی همان ۱۹ نوامبر روی PS5 و Xbox Series X|S می‌آید. ادیشن و ظرفیت را مشخص کن، بعد قیمت همان روز را از جدول ببین.</strong></p>
+<p>شروع قیمت: <a href="/game/ps-gta6">جدول اکانت قانونی GTA 6</a>. مسیر خرید: <a href="/landing/gta6">راهنمای جی‌تی‌ای ۶</a>.</p>
+
+{_story_frame(
+    src='/blog-media/gta6-code-inbox-cover.webp',
+    alt='رندر جعبه Ultimate Edition بازی GTA 6 برای PS5 و Xbox',
+    caption='رندر جعبهٔ Ultimate. داخل جعبه فیزیکی دیسک نیست؛ کد دانلود است.',
+)}
+
+<h2>جعبه یعنی چی؟</h2>
+<p>نسخهٔ فیزیکی راکستار برای این بازی code-in-box است. کد را روی کنسول فعال می‌کنی و بازی را دیجیتال دانلود می‌کنی. برای پیش‌لود هم بعد از فعال‌سازی کد همان مسیر دیجیتال باز می‌شه.</p>
+<p>تحویل جعبه از حدود ۱۲ نوامبر در فروشگاه‌های بیرون اعلام شده. روز عرضه هنوز ۱۹ نوامبر است؛ اگه جعبه را زودتر بگیری، فقط دانلود را زودتر شروع می‌کنی.</p>
+
+{_story_frame(
+    src='/blog-media/gta6-retail-case.webp',
+    alt='جعبه فیزیکی PS5 از جلو و پشت با تاریخ ۱۹ نوامبر ۲۰۲۶',
+    caption='نمونهٔ جعبهٔ PS5. پشت جعبه پیش‌خرید و ردهٔ سنی موقت را نشان می‌دهد، نه دیسک کامل.',
+)}
+
+<p>اعلان قدیمی‌تر قیمت و ادیشن اینجاست: <a href="/blog/{GTA6_PRELOAD_PRICE_SLUG}">پیش‌لود، قیمت دلار و کد داخل جعبه</a>. پیش‌لود زنده از ۱۰ نوامبر: <a href="/blog/{GTA6_PRELOAD_LIVE_SLUG}">پیش‌لود شروع شد</a>.</p>
+
+<p class="blog-story-punch"><strong>چی قطعیه: جعبه بدون دیسک، کد دانلود، و تحویل خرده‌فروشی از حدود ۱۲ نوامبر. چی شایعه است: اینکه جعبه دیسک Blu-ray کامل بازی را دارد.</strong></p>
+</section>
+
+{_faq_html([
+    (
+        'جعبه فیزیکی GTA 6 دیسک دارد؟',
+        'خیر؛ داخل جعبه کد دانلود است، نه دیسک کامل بازی.',
+    ),
+    (
+        'با کد داخل جعبه می‌شود پیش‌لود کرد؟',
+        'آره؛ بعد از فعال‌سازی کد، همان مسیر پیش‌لود دیجیتال باز می‌شود.',
+    ),
+    (
+        'جعبه از کی در فروشگاه است؟',
+        'از حدود ۱۲ نوامبر ۲۰۲۶ در خرده‌فروشی‌ها اعلام شده؛ روز عرضه هنوز ۱۹ نوامبر است.',
+    ),
+    (
+        'این خبر قیمت اکانت ایران را عوض می‌کند؟',
+        'خیر؛ ادیشن و ظرفیت را مشخص کن و قیمت همان روز را از جدول ببین.',
+    ),
+])}
+""".strip(),
+    },
+    {
+        'slug': GTA6_PRELOAD_LIVE_SLUG,
+        'title': 'GTA 6 pre-load is live on PS5 and Xbox',
+        'title_fa': 'پیش‌لود GTA 6 باز شد؛ حدود ۲۱۲ گیگ جا بگذار',
+        'excerpt_fa': (
+            'از ۱۰ نوامبر پیش‌لود GTA 6 روی PS5 و Xbox Series X|S باز است. '
+            'حدود ۲۱۲ گیگ جا می‌خواهد و بازی ۱۹ نوامبر آنلاک می‌شود.'
+        ),
+        'cover_image': '/blog-media/gta6-preload-live-cover.webp',
+        'game_ids': ['ps-gta6'],
+        'body_fa': f"""
+<section class="blog-story" aria-label="پیش‌لود GTA 6 شروع شد">
+<p class="blog-story-kicker">خبر · GTA 6 · ۱۹ آبان ۱۴۰۵</p>
+<p class="blog-lead"><a href="https://blog.playstation.com/2026/11/10/pre-load-grand-theft-auto-vi-on-ps5-starting-today/" rel="noopener noreferrer" target="_blank">PlayStation Blog</a> و <a href="https://news.xbox.com/en-us/2026/11/10/grand-theft-auto-6-comes-to-xbox-cloud-gaming-november-19/" rel="noopener noreferrer" target="_blank">Xbox Wire</a> ۱۰ نوامبر (۱۹ آبان) نوشته‌اند پیش‌لود <strong>GTA 6</strong> برای پیش‌خرید دیجیتال روی PS5 و Xbox Series X|S باز است.</p>
+
+<p class="blog-story-punch"><strong>حدود ۲۱۲ گیگ جا بگذار و همان ۱۹ نوامبر بازی کن. ادیشن و ظرفیت اکانت را مشخص کن، بعد قیمت همان روز را از جدول ببین.</strong></p>
+<p>جدول: <a href="/game/ps-gta6">قیمت اکانت قانونی GTA 6</a>. راهنما: <a href="/landing/gta6">لندینگ جی‌تی‌ای ۶</a>.</p>
+
+{_story_frame(
+    src='/blog-media/gta6-preload-live-cover.webp',
+    alt='Jason و Lucia کنار ماشین قرمز در غروب؛ کاور خبر پیش‌لود GTA 6',
+    caption='پیش‌لود زنده است. حدود ۲۱۲ گیگ جا بگذار؛ آنلاک همان ۱۹ نوامبر است.',
+)}
+
+<h2>کی و کجا؟</h2>
+<p>روی PS5 پیش‌لود از نیمه‌شب محلی ۱۰ نوامبر باز شده. روی Xbox Series X|S هم همان روز. حجم اعلام‌شده حدود ۲۱۲ گیگابایت است؛ بدون جا دانلود گیر می‌کنه.</p>
+<p>روی PS5 آنلاک به وقت نیمه‌شب هر کشور است و از نیوزیلند شروع می‌شه. روی Xbox حدود ۱ بامداد به وقت شرق آمریکا در ۱۹ نوامبر. جزئیات ساعت: <a href="/blog/{GTA6_UNLOCK_TIMES_SLUG}">ساعت باز شدن دور دنیا</a>.</p>
+
+<h2>Xbox One چی؟</h2>
+<p>نسخهٔ نیتیو روی Xbox One نیست. Xbox Wire نوشته روز لانچ می‌شه از Xbox Cloud Gaming روی One استریم کرد. تنظیمات استریم نزدیک Series S است و خود بازی را جدا باید خریده باشی.</p>
+<p>راکستار هدف ۳۰ فریم را برای کنسول‌ها اعلام کرده. روی PS5 Pro هم PSSR و سایه‌های ray-traced آمده. این‌ها ادیشن اکانت ایران را عوض نمی‌کنند.</p>
+
+{_story_frame(
+    src='/blog-media/gta6-preload-live-cover.webp',
+    alt='آرت رسمی Lock and Load برای شروع پیش‌لود GTA 6',
+    caption='پیش‌لود از ۱۰ نوامبر باز است؛ تاریخ عرضه همان ۱۹ نوامبر ۲۰۲۶.',
+)}
+
+<p>جعبهٔ فیزیکی: <a href="/blog/{GTA6_CODE_INBOX_SLUG}">فقط کد دانلود</a>. تریلر کوتاه همان روز: <a href="/blog/{GTA6_PRELOAD_TRAILER_SLUG}">Pre-Load Now</a>. اعلان قدیمی‌تر قیمت: <a href="/blog/{GTA6_PRELOAD_PRICE_SLUG}">۱۲ نوامبر، ۷۹٫۹۹ دلار</a>.</p>
+
+<p class="blog-story-punch"><strong>چی قطعیه: پیش‌لود از ۱۰ نوامبر، حدود ۲۱۲ گیگ، PS5 و Series X|S، و آنلاک ۱۹ نوامبر. چی شایعه است: اینکه پیش‌لود یعنی بازی زودتر از ۱۹ نوامبر باز می‌شود.</strong></p>
+</section>
+
+{_faq_html([
+    (
+        'پیش‌لود GTA 6 شروع شده؟',
+        'آره؛ از ۱۰ نوامبر ۲۰۲۶ روی PS5 و Xbox Series X|S برای پیش‌خرید دیجیتال باز است.',
+    ),
+    (
+        'با پیش‌لود زودتر از ۱۹ نوامبر بازی باز می‌شود؟',
+        'خیر؛ پیش‌لود فقط دانلود را جلو می‌اندازد. آنلاک همان ۱۹ نوامبر است.',
+    ),
+    (
+        'چقدر جا می‌خواهد؟',
+        'حدود ۲۱۲ گیگابایت اعلام شده؛ قبل از شروع دانلود جا آزاد کن.',
+    ),
+    (
+        'روی Xbox One نیتیو هست؟',
+        'خیر؛ One فقط از مسیر Cloud Gaming در روز لانچ گفته شده.',
+    ),
+])}
+""".strip(),
+    },
+    {
+        'slug': GTA6_PRELOAD_TRAILER_SLUG,
+        'title': 'GTA 6 Pre-Load Now trailer has new footage',
+        'title_fa': 'تریلر پیش‌لود GTA 6 آمد؛ فوتیج تازه ۳۰ ثانیه‌ای',
+        'excerpt_fa': (
+            'راکستار ۱۰ نوامبر تریلر Pre-Load Now را داد. حدود ۳۰ ثانیه است، '
+            'فوتیج تازه دارد و آهنگ Blood in Your Eyes از Tove Lo روی آن است.'
+        ),
+        'cover_image': '/blog-media/gta6-preload-trailer-poster.webp',
+        'game_ids': ['ps-gta6'],
+        'body_fa': f"""
+<section class="blog-story" aria-label="تریلر Pre-Load Now برای GTA 6">
+<p class="blog-story-kicker">خبر · GTA 6 · ۱۹ آبان ۱۴۰۵</p>
+<p class="blog-lead">راکستار ۱۰ نوامبر (۱۹ آبان) تریلر <strong>Pre-Load Now</strong> را برای <strong>GTA 6</strong> داد. <a href="https://sea.ign.com/grand-theft-auto-vi-rumored-title/251762/gta-6-preload-now-trailer-includes-nearly-30-seconds-of-new-footage-swat-team-nightclub-dancing-and" rel="noopener noreferrer" target="_blank">IGN</a> نوشته حدود ۳۰ ثانیه است و فوتیج تازه‌اش SWAT، کلاب و چند نمای دیگر را نشان می‌دهد.</p>
+
+<p class="blog-story-punch"><strong>پیش‌لود همان روز باز شد و بازی ۱۹ نوامبر می‌آید. ادیشن و ظرفیت را مشخص کن، بعد قیمت همان روز را از جدول ببین.</strong></p>
+<p>جدول: <a href="/game/ps-gta6">اکانت قانونی GTA 6</a>. لندینگ: <a href="/landing/gta6">GTA 6 در کورمگا</a>. خود پیش‌لود: <a href="/blog/{GTA6_PRELOAD_LIVE_SLUG}">پیش‌لود شروع شد</a>.</p>
+
+<figure class="blog-video">
+<div class="blog-video-frame">
+<iframe src="https://www.youtube-nocookie.com/embed/_yl5ELcmugI" title="تریلر Pre-Load Now برای GTA 6" data-poster="/blog-media/gta6-preload-trailer-poster.webp" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+</div>
+<figcaption>تریلر رسمی Pre-Load Now، ۱۰ نوامبر ۲۰۲۶. <a href="https://www.youtube.com/watch?v=_yl5ELcmugI" rel="noopener noreferrer" target="_blank">یوتیوب راکستار</a></figcaption>
+</figure>
+
+<h2>توی این ۳۰ ثانیه چی هست؟</h2>
+<p>کات‌های سریع از Jason و Lucia در کلاب، پیست، قایق و یک واحد تاکتیکال دیده می‌شه. Dre'Quan Priest هم لحظه‌ای می‌آد. آهنگ <strong>Blood in Your Eyes</strong> از Tove Lo است و روی <a href="/blog/{GTA6_ALBUM_SLUG}">آلبوم رسمی</a> هم هست.</p>
+<p>این تریلر ۴ نیست؛ اسپات کوتاه برای شروع پیش‌لود است. اگه تریلر لانچ ۱۵ اکتبر را می‌خوای، اینجاست: <a href="/blog/{GTA6_LAUNCH_TRAILER_SLUG}">مو بلند Jason و پابند Lucia</a>.</p>
+
+{_story_frame(
+    src='/blog-media/gta6-preload-trailer-poster.webp',
+    alt='Jason و Lucia داخل کلاب؛ فریم رسمی برای تریلر Pre-Load Now',
+    caption='فریم رسمی کلاب. پیش‌لود باز است؛ تاریخ عرضه عوض نشده.',
+)}
+
+<p class="blog-story-punch"><strong>چی قطعیه: تریلر ۱۰ نوامبر، حدود ۳۰ ثانیه، آهنگ Tove Lo، و فوتیج تازه داخل همین کات. چی شایعه است: اینکه این تریلر تاریخ ۱۹ نوامبر را جابه‌جا کرده.</strong></p>
+</section>
+
+{_faq_html([
+    (
+        'تریلر Pre-Load Now آمده؟',
+        'آره؛ راکستار ۱۰ نوامبر ۲۰۲۶، ۱۹ آبان، منتشرش کرد.',
+    ),
+    (
+        'این همان تریلر لانچ ۱۵ اکتبر است؟',
+        'خیر؛ اسپات کوتاه پیش‌لود است. تریلر لانچ جدا بود.',
+    ),
+    (
+        'تاریخ ۱۹ نوامبر عوض شد؟',
+        'خیر؛ همان ۱۹ نوامبر ۲۰۲۶ روی PS5 و Xbox Series X|S است.',
+    ),
+    (
+        'آهنگ تریلر چیه؟',
+        'Blood in Your Eyes از Tove Lo؛ روی آلبوم رسمی GTA 6 هم هست.',
+    ),
+])}
 """.strip(),
     },
 
