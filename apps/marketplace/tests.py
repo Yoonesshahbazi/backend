@@ -136,6 +136,12 @@ class CapacityTests(SimpleTestCase):
         self.assertEqual(parse_capacity_from_title('اکانت قانونی فول'), 1)
         self.assertEqual(parse_capacity_from_title('اکانت قانونی اشتراکی'), 3)
         self.assertEqual(parse_capacity_from_title('ظرفیت 2 آنلاین'), 2)
+        self.assertEqual(
+            parse_capacity_from_title('بازی فیفا اکانت قانونی ظرفيت دو'),
+            2,
+        )
+        self.assertEqual(parse_capacity_from_title('ظرفيت سه'), 3)
+        self.assertEqual(parse_capacity('ظرفيت اول'), 1)
 
 
 class PriceCleanTests(SimpleTestCase):

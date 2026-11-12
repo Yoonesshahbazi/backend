@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from urllib.parse import urlparse
 
 from django.utils.text import slugify
 from rest_framework import permissions, serializers, status, views
@@ -20,6 +21,51 @@ def normalize_phone(value: str) -> str:
     trans = str.maketrans('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩', '01234567890123456789')
     s = s.translate(trans)
     return s
+
+
+def website_host(url: str) -> str:
+    """Bare hostname for a shop site, without scheme, port, path, or www."""
+    raw = (url or '').strip()
+    if not raw:
+        return ''
+    if not raw.startswith(('http://', 'https://')):
+        raw = f'https://{raw}'
+    host = (urlparse(raw).hostname or '').lower()
+    if host.startswith('www.'):
+        host = host[4:]
+    return host
+
+
+def match_store_for_partnership(store_name: str, website: str = ''):
+    """
+    Reuse a crawler store when a referral signup is for the same shop.
+
+    Match order: exact id, slug of the store name, id of the website label,
+    then the same host on url / origin_url. Avoids a second row that would
+    drop the shop out of the inventory sync list.
+    """
+    name = (store_name or '').strip()
+    if name:
+        hit = Store.objects.filter(id__iexact=name).first()
+        if hit:
+            return hit
+        natural_id = slugify(name, allow_unicode=False)[:48]
+        if natural_id:
+            hit = Store.objects.filter(id=natural_id).first()
+            if hit:
+                return hit
+    host = website_host(website)
+    if not host:
+        return None
+    label = slugify(host.split('.')[0], allow_unicode=False)[:48]
+    if label:
+        hit = Store.objects.filter(id=label).first()
+        if hit:
+            return hit
+    for store in Store.objects.only('id', 'url', 'origin_url'):
+        if website_host(store.url) == host or website_host(store.origin_url) == host:
+            return store
+    return None
 
 
 def unique_store_slug(store_name: str, website: str = '') -> str:

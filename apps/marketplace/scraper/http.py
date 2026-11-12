@@ -29,7 +29,29 @@ def origin_of(url: str) -> str:
     return f'{parsed.scheme}://{parsed.netloc}'
 
 
+def ascii_url(url: str) -> str:
+    """Percent-encode non-ASCII path/query so urllib can open Persian slugs.
+
+    Already-encoded sequences (``%d8%a7``) stay as-is.
+    """
+    raw = (url or '').strip()
+    if not raw:
+        return raw
+    parts = urllib.parse.urlsplit(raw)
+
+    def enc(text: str) -> str:
+        return ''.join(
+            ch if ord(ch) < 128 else urllib.parse.quote(ch, safe='')
+            for ch in text
+        )
+
+    return urllib.parse.urlunsplit(
+        (parts.scheme, parts.netloc, enc(parts.path), enc(parts.query), enc(parts.fragment))
+    )
+
+
 def _raw_fetch(url: str, extra_headers: dict[str, str] | None = None) -> tuple[int, str, str]:
+    url = ascii_url(url)
     origin = origin_of(url)
     headers = {
         'User-Agent': UA,

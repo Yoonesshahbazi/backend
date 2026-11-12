@@ -21,6 +21,7 @@ class TitleFaHelpersTests(SimpleTestCase):
         self.assertEqual(known_title_fa('FC 25'), 'اف‌سی ۲۵')
         self.assertEqual(known_title_fa('EA Sports FC 27'), 'فیفا ۲۷')
         self.assertEqual(known_title_fa('FC 27'), 'فیفا ۲۷')
+        self.assertEqual(known_title_fa('Stellar Blade'), 'استلار بلید')
 
     def test_resolve_keeps_persian(self):
         out = resolve_title_fa('Spider-Man 2', 'اسپایدرمن ۲')
@@ -29,6 +30,13 @@ class TitleFaHelpersTests(SimpleTestCase):
     def test_resolve_uses_known(self):
         out = resolve_title_fa('Astro Bot', 'Astro Bot')
         self.assertEqual(out, 'آسترو بات')
+
+    def test_stellar_blade_title_fa(self):
+        self.assertEqual(resolve_title_fa('Stellar Blade', ''), 'استلار بلید')
+        self.assertEqual(
+            resolve_title_fa('Stellar Blade Deluxe Edition', ''),
+            'استلار بلید',
+        )
 
     def test_word_dict_call_of_duty(self):
         out = resolve_title_fa('Call of Duty: Black Ops 2', '')

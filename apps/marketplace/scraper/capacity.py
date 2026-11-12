@@ -4,14 +4,14 @@ from __future__ import annotations
 import re
 from urllib.parse import unquote
 
-from .matching import decode_html, normalize
+from .matching import decode_html, fold_arabic_letters, normalize
 
 
 RENTAL = re.compile(r'اجاره|رنتال|rental|کرایه', re.I)
 
 
 def parse_capacity(raw: str = '') -> int | None:
-    s = unquote(decode_html(str(raw))).lower()
+    s = fold_arabic_letters(unquote(decode_html(str(raw))).lower())
     if RENTAL.search(s):
         return None
 

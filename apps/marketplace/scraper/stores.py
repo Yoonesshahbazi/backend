@@ -79,6 +79,21 @@ STORE_CONFIG = {
         'store_api': 'https://game-play-iran.com/wp-json/wc/store/v1/products',
         'origin': 'https://game-play-iran.com',
     },
+    'ruppellgame': {
+        'api': 'https://ruppellgame.com/wp-json/wp/v2/product',
+        'store_api': 'https://ruppellgame.com/wp-json/wc/store/v1/products',
+        'origin': 'https://ruppellgame.com',
+    },
+    'gameon1': {
+        'api': 'https://gameon1.ir/wp-json/wp/v2/product',
+        'store_api': 'https://gameon1.ir/wp-json/wc/store/v1/products',
+        'origin': 'https://gameon1.ir',
+    },
+    'gameor': {
+        'api': 'https://gameor.ir/wp-json/wp/v2/product',
+        'store_api': 'https://gameor.ir/wp-json/wc/store/v1/products',
+        'origin': 'https://gameor.ir',
+    },
 }
 
 RENTAL_ATTR = re.compile(r'اجاره|رنتال|rental|کرایه', re.I)
@@ -185,7 +200,6 @@ def extract_summary_price(html: str) -> int | None:
         r'entry-summary[\s\S]{0,4000}?woocommerce-Price-amount[^>]*>\s*<bdi>([^<]+)',
         r'class="summary[\s\S]{0,4000}?price[\s\S]{0,400}?<ins[^>]*>[\s\S]{0,200}?<bdi>([^<]+)',
         r'class="summary[\s\S]{0,4000}?woocommerce-Price-amount[^>]*>\s*<bdi>([^<]+)',
-        r'product-info[\s\S]{0,4000}?woocommerce-Price-amount[^>]*>\s*<bdi>([^<]+)',
     ]
     for pattern in patterns:
         m = re.search(pattern, html, flags=re.I)
@@ -230,6 +244,14 @@ def extract_simple_price(html: str) -> int | None:
     price = extract_jsonld_product_price(html)
     if price:
         return price
+    # Summary already showed a price (including 0). Do not read a related
+    # product further down the page.
+    if re.search(
+        r'(?:entry-summary|class="summary)[\s\S]{0,5000}?woocommerce-Price-amount',
+        html,
+        flags=re.I,
+    ):
+        return None
     # last resort: first in-range amount near "افزودن به سبد"
     m = re.search(
         r'افزودن به سبد[\s\S]{0,800}?woocommerce-Price-amount[^>]*>\s*<bdi>([^<]+)',

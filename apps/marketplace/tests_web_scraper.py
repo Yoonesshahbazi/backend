@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from django.test import SimpleTestCase
 
 from apps.marketplace.scraper.capacity import parse_capacity, parse_capacity_from_title
+from apps.marketplace.scraper.http import ascii_url
 from apps.marketplace.scraper.matching import (
     has_capacity_signal,
     is_account_search_title,
@@ -22,6 +23,16 @@ from apps.marketplace.scraper.stores import (
     extract_simple_price,
     is_out_of_stock_page,
 )
+
+
+class AsciiUrlTests(SimpleTestCase):
+    def test_persian_path_encoded_once(self):
+        raw = 'https://game-play-iran.com/فروشگاه/genre/%d8%a7-stellar/'
+        out = ascii_url(raw)
+        self.assertTrue(out.isascii())
+        self.assertIn('/genre/%d8%a7-stellar/', out)
+        self.assertNotIn('%25', out)
+        self.assertTrue(out.startswith('https://game-play-iran.com/'))
 
 
 class CapacityParseTests(SimpleTestCase):
@@ -525,6 +536,17 @@ class StoreHtmlHelperTests(SimpleTestCase):
             '<bdi>3,975,000</bdi></span></div>'
         )
         self.assertEqual(extract_simple_price(html), 15_900_000)
+
+    def test_simple_price_ignores_related_product_when_summary_is_zero(self):
+        html = (
+            '<div class="entry-summary"><span class="price">'
+            '<span class="woocommerce-Price-amount amount">'
+            '<bdi>0&nbsp;تومان</bdi></span></span></div>'
+            '<div class="product-info"><h3>بازی God of War</h3>'
+            '<span class="woocommerce-Price-amount amount">'
+            '<bdi>699,000&nbsp;تومان</bdi></span></div>'
+        )
+        self.assertIsNone(extract_simple_price(html))
 
 
 class OffersFromPageTests(SimpleTestCase):

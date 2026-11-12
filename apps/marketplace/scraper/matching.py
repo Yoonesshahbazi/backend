@@ -248,6 +248,16 @@ def decode_html(str_: str = '') -> str:
     return html.unescape(s)
 
 
+def fold_arabic_letters(s: str) -> str:
+    """Arabic yeh / kaf / alef maksura → Persian, so ظرفیت and قانونی still match."""
+    return (
+        str(s or '')
+        .replace('\u064a', '\u06cc')
+        .replace('\u0649', '\u06cc')
+        .replace('\u0643', '\u06a9')
+    )
+
+
 def strip_tags(html_str: str = '') -> str:
     return re.sub(r'\s+', ' ', decode_html(re.sub(r'<[^>]+>', ' ', html_str))).strip()
 
@@ -259,7 +269,7 @@ _TRADEMARK_MARKS = re.compile(r'[™®©℠]')
 
 def normalize(s: str = '') -> str:
     """Fold titles for matching: case, digits, and Latin diacritics (Yōtei=Yotei)."""
-    s = decode_html(s).lower().translate(_PERSIAN_DIGITS)
+    s = fold_arabic_letters(decode_html(s).lower().translate(_PERSIAN_DIGITS))
     s = _TRADEMARK_MARKS.sub(' ', s)
     s = unicodedata.normalize('NFKD', s)
     s = ''.join(ch for ch in s if not unicodedata.combining(ch))
@@ -352,7 +362,7 @@ def significant_tokens(title: str) -> list[str]:
 
 def is_legal_account_title(title: str = '') -> bool:
     """Only legal-account listings are valid crawl targets."""
-    t = decode_html(title)
+    t = fold_arabic_letters(decode_html(title))
     if not t:
         return False
     # Reject physical/misc first — even if the title spam-includes «اکانت قانونی».

@@ -57,7 +57,10 @@ from apps.marketplace.services_sponsor import (
     remove_partner_ad_request,
     serialize_partner_ad_request,
 )
-from apps.marketplace.partnership_views import unique_store_slug
+from apps.marketplace.partnership_views import (
+    match_store_for_partnership,
+    unique_store_slug,
+)
 from apps.marketplace.scraper.progress_io import LogBatcher, ProgressThrottler
 from apps.marketplace.services_sync import (
     KIND_OFFERS,
@@ -1372,8 +1375,6 @@ class PartnershipAdminViewSet(viewsets.ModelViewSet):
         Optional body.kind overrides partnership kind before activation
         (e.g. convert online → physical).
         """
-        from django.utils.text import slugify as dj_slugify
-
         req = self.get_object()
         kind_override = (request.data.get('kind') or '').strip().lower()
         if kind_override in (
@@ -1409,16 +1410,8 @@ class PartnershipAdminViewSet(viewsets.ModelViewSet):
         created_new = False
 
         if store is None:
-            natural = Store.objects.filter(
-                id__iexact=(req.store_name or '').strip()
-            ).first()
-            if not natural:
-                natural_id = dj_slugify(req.store_name or '', allow_unicode=False)[:48]
-                if natural_id:
-                    natural = Store.objects.filter(id=natural_id).first()
-            if natural:
-                store = natural
-            else:
+            store = match_store_for_partnership(req.store_name, website)
+            if store is None:
                 slug = unique_store_slug(req.store_name, website or tg_url)
                 store = Store.objects.create(
                     id=slug,
