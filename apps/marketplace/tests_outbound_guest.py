@@ -130,3 +130,35 @@ class GuestOutboundClickTests(TestCase):
         self.assertIn('ref=partner-already', dest)
         self.assertNotIn('ref=coremega', dest)
         self.assertIn('cm_click=', dest)
+
+    def test_outbound_stores_visitor_key_and_internal_mark(self):
+        res = self.client.post(
+            '/api/v1/clicks/outbound/',
+            {
+                'storeId': 'guest-store',
+                'url': 'https://shop.example/item-key',
+                'visitorKey': 'visitor-key-1234',
+                'internal': True,
+            },
+            format='json',
+        )
+        self.assertEqual(res.status_code, 201)
+        click = OutboundClick.objects.get(token=res.json()['token'])
+        self.assertEqual(click.visitor_key, 'visitor-key-1234')
+        self.assertTrue(click.is_internal)
+        self.assertEqual(click.status, OutboundClick.STATUS_PENDING)
+
+    def test_outbound_drops_short_visitor_key(self):
+        res = self.client.post(
+            '/api/v1/clicks/outbound/',
+            {
+                'storeId': 'guest-store',
+                'url': 'https://shop.example/item-short',
+                'visitorKey': 'short',
+            },
+            format='json',
+        )
+        self.assertEqual(res.status_code, 201)
+        click = OutboundClick.objects.get(token=res.json()['token'])
+        self.assertEqual(click.visitor_key, '')
+        self.assertFalse(click.is_internal)

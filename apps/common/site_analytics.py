@@ -8,10 +8,12 @@ import os
 import re
 from urllib.parse import parse_qs, urlencode, urlparse
 
-from datetime import timedelta
+from collections import defaultdict
+from datetime import datetime, time, timedelta
+from decimal import Decimal, ROUND_HALF_UP
 
 from django.conf import settings
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 
@@ -206,4 +208,88 @@ def build_summary(*, days: int = 30, google_only: bool = False) -> dict:
         'by_page': by_page,
         'recent': recent,
         'excluded_ips': excluded,
+    }
+
+
+def build_store_engagement() -> dict:
+    """DAU/WAU/MAU of browsers that landed on a store.
+
+    One visitor_key counts once per window. Pending clicks, blank keys, and
+    internal traffic are excluded. Activity time is landed_at, else converted_at.
+    """
+    from apps.marketplace.models import OutboundClick
+
+    today = timezone.localdate()
+    # 30 chart days plus 29 days of lookback so the first MAU point is complete.
+    start = today - timedelta(days=58)
+    since = timezone.make_aware(
+        datetime.combine(start, time.min),
+        timezone.get_current_timezone(),
+    )
+    clicks = OutboundClick.objects.filter(
+        status__in=OutboundClick.counted_statuses(),
+        is_internal=False,
+    ).exclude(visitor_key='').filter(
+        Q(landed_at__gte=since) | Q(converted_at__gte=since) | Q(created_at__gte=since)
+    ).only('visitor_key', 'landed_at', 'converted_at', 'created_at')
+
+    by_users = defaultdict(set)
+    by_clicks = defaultdict(int)
+    for click in clicks.iterator():
+        moment = click.landed_at or click.converted_at or click.created_at
+        if moment is None:
+            continue
+        day = timezone.localtime(moment).date()
+        if day < start or day > today:
+            continue
+        by_users[day].add(click.visitor_key)
+        by_clicks[day] += 1
+
+    def users_between(end, span):
+        ids = set()
+        cursor = end - timedelta(days=span - 1)
+        while cursor <= end:
+            ids |= by_users.get(cursor, set())
+            cursor += timedelta(days=1)
+        return ids
+
+    def clicks_between(end, span):
+        total = 0
+        cursor = end - timedelta(days=span - 1)
+        while cursor <= end:
+            total += by_clicks.get(cursor, 0)
+            cursor += timedelta(days=1)
+        return total
+
+    series = []
+    for offset in range(29, -1, -1):
+        day = today - timedelta(days=offset)
+        series.append(
+            {
+                'date': day.isoformat(),
+                'dau': len(users_between(day, 1)),
+                'wau': len(users_between(day, 7)),
+                'mau': len(users_between(day, 30)),
+            }
+        )
+
+    mau_ids = users_between(today, 30)
+    mau_clicks = clicks_between(today, 30)
+    average = (
+        float(
+            (Decimal(mau_clicks) / Decimal(len(mau_ids))).quantize(
+                Decimal('0.1'),
+                rounding=ROUND_HALF_UP,
+            )
+        )
+        if mau_ids
+        else None
+    )
+    return {
+        'dau': series[-1]['dau'],
+        'wau': series[-1]['wau'],
+        'mau': len(mau_ids),
+        'average_activity': average,
+        'clicks_30d': mau_clicks,
+        'series': series,
     }

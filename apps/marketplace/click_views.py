@@ -14,6 +14,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 
 from apps.catalog.models import Game
+from apps.common.site_analytics import client_ip, is_internal_ip, normalize_visitor_key
 from apps.marketplace.models import Capacity, OutboundClick, SponsorAd, Store
 
 ALLOWED_SOURCES = {
@@ -154,6 +155,12 @@ class OutboundClickCreateView(views.APIView):
             sponsor_ad = SponsorAd.objects.filter(id=sponsor_ad_id).first()
 
         user, username, phone = _user_attribution(request.user)
+        visitor_key = normalize_visitor_key(
+            request.data.get('visitorKey') or request.data.get('visitor_key') or ''
+        )
+        marked_internal = bool(
+            request.data.get('internal') or request.data.get('isInternal')
+        )
         token = uuid.uuid4()
         live = bool(getattr(store, 'affiliate_is_live', lambda: False)())
         destination = enrich_destination_url(
@@ -175,6 +182,8 @@ class OutboundClickCreateView(views.APIView):
             token=token,
             status=OutboundClick.STATUS_PENDING,
             url=destination,
+            visitor_key=visitor_key,
+            is_internal=marked_internal or is_internal_ip(client_ip(request)),
         )
         go_url = public_go_url(click.token)
         return Response(

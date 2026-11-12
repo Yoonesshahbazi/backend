@@ -9,6 +9,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from apps.common.models import AnalyticsExcludedIp, SiteVisit
 from apps.common.permissions import IsStaffUser
 from apps.common.site_analytics import (
+    build_store_engagement,
     build_summary,
     classify_source,
     client_ip,
@@ -20,6 +21,7 @@ from apps.common.site_analytics import (
     normalize_path,
     normalize_visitor_key,
 )
+from apps.marketplace.models import OutboundClick
 
 
 class AnalyticsCollectView(views.APIView):
@@ -79,7 +81,9 @@ class AnalyticsSummaryView(views.APIView):
             days = 30
         google_raw = str(request.query_params.get('googleOnly') or request.query_params.get('google_only') or '')
         google_only = google_raw.lower() in {'1', 'true', 'yes'}
-        return Response(build_summary(days=days, google_only=google_only))
+        payload = build_summary(days=days, google_only=google_only)
+        payload['engagement'] = build_store_engagement()
+        return Response(payload)
 
 
 class AnalyticsExcludeMyIpView(views.APIView):
@@ -94,16 +98,23 @@ class AnalyticsExcludeMyIpView(views.APIView):
             defaults={'label': (request.user.username or 'admin')[:80]},
         )
         marked = 0
+        marked_clicks = 0
         digest = hash_ip(ip)
         if digest:
-            marked = SiteVisit.objects.filter(ip_hash=digest, is_internal=False).update(
-                is_internal=True
-            )
+            visits = SiteVisit.objects.filter(ip_hash=digest)
+            marked = visits.filter(is_internal=False).update(is_internal=True)
+            keys = [key for key in visits.values_list('visitor_key', flat=True) if key]
+            if keys:
+                marked_clicks = OutboundClick.objects.filter(
+                    visitor_key__in=keys,
+                    is_internal=False,
+                ).update(is_internal=True)
         return Response(
             {
                 'ip': obj.ip,
                 'created': created,
                 'marked_visits': marked,
+                'marked_clicks': marked_clicks,
                 'message': f'IP {obj.ip} از آمار بازدید حذف شد.',
             }
         )

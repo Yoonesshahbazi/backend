@@ -515,6 +515,9 @@ class OutboundClick(models.Model):
         help_text='مبلغ تبدیل (تومان) از پست‌بک شریک؛ خالی = ناشناخته',
     )
     url = models.URLField(max_length=1000)
+    # Same browser id as SiteVisit (cm_vid). Empty on clicks created before this field.
+    visitor_key = models.CharField(max_length=64, blank=True, default='', db_index=True)
+    is_internal = models.BooleanField(default=False, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
