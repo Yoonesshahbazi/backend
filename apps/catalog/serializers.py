@@ -25,6 +25,7 @@ class StoreSerializer(serializers.ModelSerializer):
     show_code_on_site = serializers.SerializerMethodField()
     referral_param = serializers.SerializerMethodField()
     referral_code = serializers.SerializerMethodField()
+    has_discount_code = serializers.SerializerMethodField()
     user_discount_percent = serializers.SerializerMethodField()
 
     class Meta:
@@ -40,6 +41,7 @@ class StoreSerializer(serializers.ModelSerializer):
             'logo',
             'referral_param',
             'referral_code',
+            'has_discount_code',
             'affiliate_live',
             'show_code_on_site',
             'user_discount_percent',
@@ -77,9 +79,14 @@ class StoreSerializer(serializers.ModelSerializer):
         return (obj.referral_param or 'ref').strip() or 'ref'
 
     def get_referral_code(self, obj):
+        # Public catalog is cached without cookies. The raw code is only
+        # returned from the authenticated discount-code endpoint.
+        return ''
+
+    def get_has_discount_code(self, obj):
         if not self.get_show_code_on_site(obj):
-            return ''
-        return (obj.referral_code or '').strip()
+            return False
+        return bool((obj.referral_code or '').strip())
 
     def get_user_discount_percent(self, obj):
         if not self.get_show_code_on_site(obj):

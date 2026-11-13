@@ -66,6 +66,27 @@ class StoreDetailView(generics.RetrieveAPIView):
         return ctx
 
 
+class StoreDiscountCodeView(views.APIView):
+    """GET /stores/<id>/discount-code/ — real code for a logged-in user."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, id=None):
+        store = Store.objects.filter(pk=id, is_active=True).first()
+        if store is None or not store.affiliate_is_live() or not store.show_code_on_site:
+            return Response(
+                {'detail': 'کد تخفیفی برای این فروشگاه نیست.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        code = (store.referral_code or '').strip()
+        if not code:
+            return Response(
+                {'detail': 'کد تخفیفی برای این فروشگاه نیست.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        return Response({'referral_code': code})
+
+
 class StoreLikeToggleView(views.APIView):
     """POST /stores/<id>/like/ — toggle like for visitor_key."""
 

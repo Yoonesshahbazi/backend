@@ -8,6 +8,7 @@ from .partnership_views import PartnershipCreateView
 from .views import (
     CapacityListView,
     StoreDetailView,
+    StoreDiscountCodeView,
     StoreLikeToggleView,
     StoreListView,
     SyncMetaView,
@@ -16,6 +17,11 @@ from .views import (
 urlpatterns = [
     path('stores/', StoreListView.as_view(), name='stores'),
     path('stores/<slug:id>/like/', StoreLikeToggleView.as_view(), name='store-like'),
+    path(
+        'stores/<slug:id>/discount-code/',
+        StoreDiscountCodeView.as_view(),
+        name='store-discount-code',
+    ),
     path('stores/<slug:id>/', StoreDetailView.as_view(), name='store-detail'),
     path('capacities/', CapacityListView.as_view(), name='capacities'),
     path('meta/sync/', SyncMetaView.as_view(), name='sync-meta'),
