@@ -211,6 +211,7 @@ class SeoBlogPostsTests(TestCase):
         self.assertIn('/blog/gheymat-account-gta-6', post.body_fa)
         self.assertIn('/game/ps-gta6', post.body_fa)
         self.assertIn('blog-faq', post.body_fa)
+        self.assertIn('شبکه معرفی مشتری به فروشگاه‌ها و مراکز نصب بازی', post.body_fa)
         self.assertEqual(post.related_game_id, 'ps-gta6')
         self.assertIn('جی‌تی‌ای ۶', post.title_fa)
         self.assertNotIn('viral', post.title_fa)

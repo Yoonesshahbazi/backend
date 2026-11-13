@@ -174,6 +174,12 @@ class RewriteVoiceTests(SimpleTestCase):
         self.assertIn('چی قطعیه', _KIND_HINTS['body'])
         self.assertIn('تهران', _KIND_HINTS['body'])
 
+    def test_writer_introduces_coremega_as_a_referral_network(self):
+        from apps.common.services_blog_writer import _SYSTEM
+
+        self.assertIn('شبکه معرفی مشتری به فروشگاه‌ها و مراکز نصب بازی', _SYSTEM)
+        self.assertNotIn('مقایسه‌گر قیمت', _SYSTEM)
+
     def test_body_rewrite_is_colloquial_without_llm(self):
         with patch('apps.common.blog_voice._llm_rewrite', return_value=None):
             out = rewrite_fa_genz_ux(
