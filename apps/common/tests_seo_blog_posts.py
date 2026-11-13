@@ -22,6 +22,7 @@ from apps.common.seo_blog_posts import (
     GTA6_PRESALES_SLUG,
     GTA6_LEONIDA_MAP_SLUG,
     GTA6_KOREA_RATING_SLUG,
+    GTA6_PTO_SURVEY_SLUG,
     MW4_ITAEWON_SLUG,
     MW4_LAUNCH_SLUG,
     MW4_POSSESSION_UPDATE_SLUG,
@@ -1690,14 +1691,43 @@ class SeoBlogPostsTests(TestCase):
         self.assertNotIn('در کره ممنوع', korea.body_fa)
         self.assertIn('کره جنوبی', korea.title_fa)
 
+        pto = self._assert_october_news_post(
+            GTA6_PTO_SURVEY_SLUG,
+            game_id='ps-gta6',
+            cover='/blog-media/gta6-pto-controller-cover.webp',
+            must_have=(
+                'au.pcmag.com/games/120852/gta-6-gaming-survey-2026',
+                'YouGov',
+                '۱۲٬۵۳۶٬۲۶۱',
+                '۸٫۱۵',
+                'چی قطعیه',
+                'چی شایعه است',
+                'آره؛',
+                'خیر؛',
+                '/landing/gta6',
+                '/game/ps-gta6',
+                f'/blog/{GTA6_PRESALES_SLUG}',
+                '/blog/khabar-gta-6-merkhasi-artesh-amerika',
+            ),
+        )
+        self.assertEqual(pto.title_fa, '۱۲٫۵ میلیون گیمر برای GTA 6 مرخصی می‌خواهند')
+        self.assertGreaterEqual(len(pto.title_fa), 40)
+        self.assertLessEqual(len(pto.title_fa), 60)
+        self.assertLessEqual(len(pto.excerpt_fa), 160)
+        self.assertEqual(pto.body_fa.count('blog-story-punch'), 2)
+        self.assertNotIn('شفافیت رفرال', pto.body_fa)
+
+        campaign = BlogPost.objects.get(slug='gheymat-account-gta-6')
+        self.assertIn(f'/blog/{GTA6_PTO_SURVEY_SLUG}', campaign.body_fa)
+
         res = self.client.get(reverse('blog-home'))
         self.assertEqual(res.status_code, 200)
         self.assertEqual(
             [row['slug'] for row in res.json()[:3]],
             [
+                GTA6_PTO_SURVEY_SLUG,
                 GTA6_KOREA_RATING_SLUG,
                 GTA6_LEONIDA_MAP_SLUG,
-                GTA6_PRESALES_SLUG,
             ],
         )
 
