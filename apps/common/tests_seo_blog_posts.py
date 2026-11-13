@@ -19,6 +19,9 @@ from apps.common.seo_blog_posts import (
     GTA6_CODE_INBOX_SLUG,
     GTA6_PRELOAD_LIVE_SLUG,
     GTA6_PRELOAD_TRAILER_SLUG,
+    GTA6_PRESALES_SLUG,
+    GTA6_LEONIDA_MAP_SLUG,
+    GTA6_KOREA_RATING_SLUG,
     MW4_ITAEWON_SLUG,
     MW4_LAUNCH_SLUG,
     MW4_POSSESSION_UPDATE_SLUG,
@@ -1617,14 +1620,84 @@ class SeoBlogPostsTests(TestCase):
         ):
             self.assertIn(f'/blog/{slug}', campaign.body_fa)
 
+        for slug in (
+            GTA6_CODE_INBOX_SLUG,
+            GTA6_PRELOAD_LIVE_SLUG,
+            GTA6_PRELOAD_TRAILER_SLUG,
+        ):
+            post = BlogPost.objects.get(slug=slug)
+            self.assertTrue(post.is_published)
+            self.assertTrue(post.is_indexable)
+
+    def test_november_13_gta6_news_is_newest_and_indexable(self):
+        ensure_seo_blog_posts()
+        specs = (
+            (
+                GTA6_KOREA_RATING_SLUG,
+                '/blog-media/gta6-korea-taegeukgi-cover.webp',
+                (
+                    'ign.com/articles/gta-6-was-almost-refused-rating-in-south-korea',
+                    'کره جنوبی',
+                    '۸ به ۱',
+                    '۱۶ اکتبر',
+                    'چی قطعیه',
+                    'چی شایعه است',
+                ),
+                'GTA 6 در کره جنوبی ممنوع نشد؛ رده بزرگسال گرفت',
+            ),
+            (
+                GTA6_LEONIDA_MAP_SLUG,
+                '/blog-media/gta6-leonida-map-leak-cover.webp',
+                (
+                    'Selfridges',
+                    'The Sunshine State',
+                    'Vice City',
+                    'چی قطعیه',
+                    'چی شایعه است',
+                ),
+                'پوستر نقشه Leonida از ویترین فروشگاه لو رفت',
+            ),
+            (
+                GTA6_PRESALES_SLUG,
+                '/blog-media/gta6-sensor-tower-estimate-cover.webp',
+                (
+                    'Sensor Tower',
+                    'Zelnick',
+                    '۱۰٫۳۱',
+                    'Rockstar رقم را تأیید نکرده',
+                    'چی قطعیه',
+                    'چی شایعه است',
+                    'آره؛',
+                ),
+                'برآورد یک میلیارد پیش‌فروش GTA 6 تأیید نشد',
+            ),
+        )
+        for slug, cover, must_have, title_fa in specs:
+            post = self._assert_october_news_post(
+                slug,
+                game_id='ps-gta6',
+                cover=cover,
+                must_have=must_have + ('خیر؛', '/landing/gta6', '/game/ps-gta6'),
+            )
+            self.assertEqual(post.title_fa, title_fa)
+            self.assertGreaterEqual(len(post.title_fa), 40)
+            self.assertLessEqual(len(post.title_fa), 60)
+            self.assertLessEqual(len(post.excerpt_fa), 160)
+            self.assertEqual(post.body_fa.count('blog-story-punch'), 2)
+            self.assertNotIn('شفافیت رفرال', post.body_fa)
+
+        korea = BlogPost.objects.get(slug=GTA6_KOREA_RATING_SLUG)
+        self.assertNotIn('در کره ممنوع', korea.body_fa)
+        self.assertIn('کره جنوبی', korea.title_fa)
+
         res = self.client.get(reverse('blog-home'))
         self.assertEqual(res.status_code, 200)
         self.assertEqual(
             [row['slug'] for row in res.json()[:3]],
             [
-                GTA6_PRELOAD_TRAILER_SLUG,
-                GTA6_PRELOAD_LIVE_SLUG,
-                GTA6_CODE_INBOX_SLUG,
+                GTA6_KOREA_RATING_SLUG,
+                GTA6_LEONIDA_MAP_SLUG,
+                GTA6_PRESALES_SLUG,
             ],
         )
 
