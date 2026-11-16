@@ -23,6 +23,7 @@ from apps.common.seo_blog_posts import (
     GTA6_LEONIDA_MAP_SLUG,
     GTA6_KOREA_RATING_SLUG,
     GTA6_PTO_SURVEY_SLUG,
+    GTA6_KURTAJ_PLEA_SLUG,
     MW4_ITAEWON_SLUG,
     MW4_LAUNCH_SLUG,
     MW4_POSSESSION_UPDATE_SLUG,
@@ -1718,17 +1719,49 @@ class SeoBlogPostsTests(TestCase):
         self.assertEqual(pto.body_fa.count('blog-story-punch'), 2)
         self.assertNotIn('شفافیت رفرال', pto.body_fa)
 
+        plea = self._assert_october_news_post(
+            GTA6_KURTAJ_PLEA_SLUG,
+            game_id='ps-gta6',
+            cover='/blog-media/gta6-london-court-cover.webp',
+            must_have=(
+                'polygon.com/gta-6-leak-guilty-plead-arion-kurtaj-rockstar-uber-hack-nov-2026',
+                'Arion Kurtaj',
+                '۲۵ آبان',
+                '۲ آذر',
+                '۱۰ میلیون پوند',
+                'چی قطعیه',
+                'چی شایعه است',
+                'آره؛',
+                'خیر؛',
+                'اگه',
+                'نمی‌شه',
+                '/landing/gta6',
+                '/game/ps-gta6',
+            ),
+        )
+        self.assertEqual(
+            plea.title_fa,
+            'هکر لیک ۲۰۲۲ GTA 6 در دادگاه لندن اقرار کرد',
+        )
+        self.assertGreaterEqual(len(plea.title_fa), 40)
+        self.assertLessEqual(len(plea.title_fa), 60)
+        self.assertLessEqual(len(plea.excerpt_fa), 160)
+        self.assertEqual(plea.body_fa.count('blog-story-punch'), 2)
+        self.assertNotIn('شفافیت رفرال', plea.body_fa)
+        self.assertNotIn('فایل لیک', plea.body_fa)
+
         campaign = BlogPost.objects.get(slug='gheymat-account-gta-6')
         self.assertIn(f'/blog/{GTA6_PTO_SURVEY_SLUG}', campaign.body_fa)
+        self.assertIn(f'/blog/{GTA6_KURTAJ_PLEA_SLUG}', campaign.body_fa)
 
         res = self.client.get(reverse('blog-home'))
         self.assertEqual(res.status_code, 200)
         self.assertEqual(
             [row['slug'] for row in res.json()[:3]],
             [
+                GTA6_KURTAJ_PLEA_SLUG,
                 GTA6_PTO_SURVEY_SLUG,
                 GTA6_KOREA_RATING_SLUG,
-                GTA6_LEONIDA_MAP_SLUG,
             ],
         )
 
