@@ -24,6 +24,7 @@ from apps.common.seo_blog_posts import (
     GTA6_KOREA_RATING_SLUG,
     GTA6_PTO_SURVEY_SLUG,
     GTA6_KURTAJ_PLEA_SLUG,
+    GTA6_METASCORE_SLUG,
     MW4_ITAEWON_SLUG,
     MW4_LAUNCH_SLUG,
     MW4_POSSESSION_UPDATE_SLUG,
@@ -1753,15 +1754,44 @@ class SeoBlogPostsTests(TestCase):
         campaign = BlogPost.objects.get(slug='gheymat-account-gta-6')
         self.assertIn(f'/blog/{GTA6_PTO_SURVEY_SLUG}', campaign.body_fa)
         self.assertIn(f'/blog/{GTA6_KURTAJ_PLEA_SLUG}', campaign.body_fa)
+        self.assertIn(f'/blog/{GTA6_METASCORE_SLUG}', campaign.body_fa)
+
+        score = self._assert_october_news_post(
+            GTA6_METASCORE_SLUG,
+            game_id='ps-gta6',
+            cover='/blog-media/gta6-metacritic-99-cover.webp',
+            must_have=(
+                'polygon.com/gta-6-review-roundup',
+                'gta6-metacritic-99-page.webp',
+                '۱۴۷',
+                '۹۹',
+                'OpenCritic',
+                '۹۸',
+                'Ocarina of Time',
+                'چی قطعیه',
+                'چی شایعه است',
+                'آره؛',
+                'خیر؛',
+                'اگه',
+                'نمی‌کنه',
+                '/landing/gta6',
+                '/game/ps-gta6',
+            ),
+        )
+        self.assertEqual(score.title_fa, 'GTA 6 با امتیاز ۹۹ صدر جدول متاکریتیک شد')
+        self.assertGreaterEqual(len(score.title_fa), 40)
+        self.assertLessEqual(len(score.title_fa), 60)
+        self.assertLessEqual(len(score.excerpt_fa), 160)
+        self.assertEqual(score.body_fa.count('blog-story-punch'), 2)
 
         res = self.client.get(reverse('blog-home'))
         self.assertEqual(res.status_code, 200)
         self.assertEqual(
             [row['slug'] for row in res.json()[:3]],
             [
+                GTA6_METASCORE_SLUG,
                 GTA6_KURTAJ_PLEA_SLUG,
                 GTA6_PTO_SURVEY_SLUG,
-                GTA6_KOREA_RATING_SLUG,
             ],
         )
 

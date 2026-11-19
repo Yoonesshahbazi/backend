@@ -32,6 +32,7 @@ GTA6_LEONIDA_MAP_SLUG = 'خبر-gta-6-پوستر-نقشه-leonida'
 GTA6_KOREA_RATING_SLUG = 'خبر-gta-6-کره-جنوبی-ممنوع-نشد'
 GTA6_PTO_SURVEY_SLUG = 'خبر-gta-6-نظرسنجی-مرخصی'
 GTA6_KURTAJ_PLEA_SLUG = 'خبر-gta-6-اقرار-هکر-لیک-لندن'
+GTA6_METASCORE_SLUG = 'خبر-gta-6-امتیاز-99-متاکریتیک'
 FC27_EARLY_ACCESS_SLUG = 'خبر-fc-27-ارلی-اکسس-امتیاز'
 FC27_LITE_SLUG = 'خبر-fc-27-lite-رایگان'
 FC27_REVIEWS_SLUG = 'خبر-fc-27-امتیاز-متاکریتیک-نقد'
@@ -267,6 +268,7 @@ SEO_PILLAR_POSTS: list[dict] = [
 
 <h2>تا انتشار چه خبرهایی رو دنبال کنیم؟</h2>
 <p>نگاه تمدیدشده رسمی ۲۷ اوت روی نت‌فلیکس پخش شد. <a href="/blog/khabar-gta-6-gameplay-netflix">نقد و بررسی جی‌تی‌ای ۶</a> و <a href="/blog/khabar-gta-6-faaliat-janebi">فعالیت‌های جانبی همان فوتیج</a> را بخوان. ساعت پخش: <a href="/blog/khabar-gta-6-netflix-pasfarda">خبر نت‌فلیکس</a> و <a href="/blog/khabar-gta-6-netflix-saat-iran">ساعت ایران برای یوتیوب</a>. هاب خرید: <a href="/landing/gta6">لندینگ جی‌تی‌ای ۶</a>.</p>
+<p>۲۸ آبان: <a href="/blog/خبر-gta-6-امتیاز-99-متاکریتیک">GTA 6 با امتیاز ۹۹ صدر جدول متاکریتیک شد</a>.</p>
 <p>۲۶ آبان: <a href="/blog/خبر-gta-6-اقرار-هکر-لیک-لندن">هکر لیک ۲۰۲۲ GTA 6 در دادگاه لندن اقرار کرد</a>.</p>
 <p>۲۳ آبان: <a href="/blog/خبر-gta-6-نظرسنجی-مرخصی">۱۲٫۵ میلیون گیمر برای GTA 6 مرخصی می‌خواهند</a>.</p>
 <p>۲۲ آبان: <a href="/blog/خبر-gta-6-کره-جنوبی-ممنوع-نشد">GTA 6 در کره جنوبی ممنوع نشد</a>، <a href="/blog/خبر-gta-6-پوستر-نقشه-leonida">پوستر نقشه Leonida</a>، و <a href="/blog/خبر-gta-6-برآورد-پیش-فروش">برآورد پیش‌فروش تأیید نشد</a>.</p>
@@ -4316,6 +4318,64 @@ SEO_PILLAR_POSTS: list[dict] = [
     (
         'دسترسی‌اش به سورس معلوم است؟',
         'خیر؛ معلوم نیست سورس هنوز دستش باشد.',
+    ),
+])}
+""".strip(),
+    },
+    {
+        'slug': GTA6_METASCORE_SLUG,
+        'title': 'GTA 6 metascore is 99 and leads the all-time list',
+        'title_fa': 'GTA 6 با امتیاز ۹۹ صدر جدول متاکریتیک شد',
+        'excerpt_fa': (
+            'Polygon متاسکور Metacritic را ۹۹ نوشته. فهرست همهٔ دوران این بازی را '
+            'اول گذاشته، هم‌عدد با Ocarina of Time.'
+        ),
+        'cover_image': '/blog-media/gta6-metacritic-99-cover.webp',
+        'game_ids': ['ps-gta6'],
+        'body_fa': f"""
+<section class="blog-story" aria-label="امتیاز متاکریتیک GTA 6">
+<p class="blog-story-kicker">خبر · GTA 6 · ۲۸ آبان ۱۴۰۵</p>
+<p class="blog-lead"><a href="https://www.polygon.com/gta-6-review-roundup/" rel="noopener noreferrer" target="_blank">Polygon</a> دوشنبه ۲۷ آبان نوشته متاسکور <strong>GTA 6</strong> روی Metacritic شده ۹۹. فهرست همهٔ دوران همان سایت این بازی را اول گذاشته، هم‌عدد با Ocarina of Time سال ۱۹۹۸.</p>
+
+<p class="blog-story-punch"><strong>بازی از ۲۸ آبان روی PS5 و Xbox Series X|S باز است. ادیشن و ظرفیت را مشخص کن، بعد قیمت همان روز را از جدول ببین.</strong></p>
+<p>اگه اکانت قانونی می‌خوای از <a href="/game/ps-gta6">جدول قیمت جی‌تی‌ای ۶</a> شروع کن. مسیر خرید: <a href="/landing/gta6">لندینگ جی‌تی‌ای ۶</a>. این امتیاز ادیشن را عوض نمی‌کنه.</p>
+
+{_story_frame(
+    src='/blog-media/gta6-metacritic-99-cover.webp',
+    alt='کارت ۹۹ برای امتیاز متاکریتیک GTA 6',
+    caption='کارت امتیاز کورمگا برای متاسکور ۹۹. اسکرین‌شات صفحهٔ Metacritic نیست.',
+)}
+
+<h2>۹۹ یعنی چی</h2>
+<p>GTA 5 و Red Dead Redemption 2 روی Metacritic هر دو ۹۷ بودند. OpenCritic برای GTA 6 عدد ۹۸ را نوشته. IGN به بازی ۱۰ از ۱۰ داده و Luke Reilly گفته: «یکی از چشمگیرترین بازی‌هایی که تا حالا ساخته شده.»</p>
+
+{_story_frame(
+    src='/blog-media/gta6-metacritic-99-page.webp',
+    alt='صفحهٔ Metacritic برای GTA 6 با متاسکور ۹۹ از ۱۴۷ نقد',
+    caption='صفحهٔ Metacritic در ۲۸ آبان: متاسکور ۹۹ از ۱۴۷ نقد. امتیاز کاربران هنوز در دسترس نیست.',
+)}
+
+<p>همین صفحه ۱۴۷ نقد منتقد را پای ۹۹ نوشته. امتیاز کاربران را خالی گذاشته. همه ۱۰ از ۱۰ نداده‌اند. ScreenHub چهار ستاره از پنج داده و گفته شروع بازی کند است. عدد ۹۹ میانگین همین نقدهاست و تا وقتی نقد تازه بیاید می‌تواند تکان بخورد.</p>
+
+<p class="blog-story-punch"><strong>چی قطعیه: متاسکور ۹۹ از ۱۴۷ نقد، رتبهٔ اول فهرست همهٔ دوران Metacritic، و ۹۷ برای GTA 5 و Red Dead Redemption 2. چی شایعه است: اینکه امتیاز کاربران هم ۹۹ است، یا اینکه این عدد تا آخر هفته جابه‌جا نمی‌شود.</strong></p>
+</section>
+
+{_faq_html([
+    (
+        'امتیاز ۹۹ است؟',
+        'آره؛ Polygon متاسکور Metacritic را ۹۹ نوشته و فهرست همهٔ دوران این بازی را اول گذاشته.',
+    ),
+    (
+        'از GTA 5 بالاتر است؟',
+        'آره؛ GTA 5 و Red Dead Redemption 2 روی Metacritic هر دو ۹۷ بودند.',
+    ),
+    (
+        'امتیاز بازیکن‌ها هم ۹۹ است؟',
+        'خیر؛ Metacritic نوشته نقد کاربران هنوز در دسترس نیست.',
+    ),
+    (
+        'بازی منتشر شده؟',
+        'آره؛ از ۲۸ آبان، ۱۹ نوامبر، روی PS5 و Xbox Series X|S.',
     ),
 ])}
 """.strip(),
