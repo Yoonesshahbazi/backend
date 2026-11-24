@@ -25,6 +25,10 @@ from apps.common.seo_blog_posts import (
     GTA6_PTO_SURVEY_SLUG,
     GTA6_KURTAJ_PLEA_SLUG,
     GTA6_METASCORE_SLUG,
+    GTA6_WEEKEND_SALES_SLUG,
+    GTA6_PS_LAUNCH_SLUG,
+    GTA6_PATCH_SLUG,
+    GTA6_XBOX_LEAK_SLUG,
     MW4_ITAEWON_SLUG,
     MW4_LAUNCH_SLUG,
     MW4_POSSESSION_UPDATE_SLUG,
@@ -1755,6 +1759,10 @@ class SeoBlogPostsTests(TestCase):
         self.assertIn(f'/blog/{GTA6_PTO_SURVEY_SLUG}', campaign.body_fa)
         self.assertIn(f'/blog/{GTA6_KURTAJ_PLEA_SLUG}', campaign.body_fa)
         self.assertIn(f'/blog/{GTA6_METASCORE_SLUG}', campaign.body_fa)
+        self.assertIn(f'/blog/{GTA6_WEEKEND_SALES_SLUG}', campaign.body_fa)
+        self.assertIn(f'/blog/{GTA6_PS_LAUNCH_SLUG}', campaign.body_fa)
+        self.assertIn(f'/blog/{GTA6_PATCH_SLUG}', campaign.body_fa)
+        self.assertIn(f'/blog/{GTA6_XBOX_LEAK_SLUG}', campaign.body_fa)
 
         score = self._assert_october_news_post(
             GTA6_METASCORE_SLUG,
@@ -1784,14 +1792,123 @@ class SeoBlogPostsTests(TestCase):
         self.assertLessEqual(len(score.excerpt_fa), 160)
         self.assertEqual(score.body_fa.count('blog-story-punch'), 2)
 
+        weekend = self._assert_october_news_post(
+            GTA6_WEEKEND_SALES_SLUG,
+            game_id='ps-gta6',
+            cover='/blog-media/gta6-side-race.webp',
+            must_have=(
+                'gamespot.com/articles/gta-6-is-approaching-an-absurd-new-sales-milestone-report-says',
+                '۴۴٫۹',
+                '۳۲٫۵',
+                '۳٫۷۹',
+                'Alinea',
+                'چی قطعیه',
+                'چی شایعه است',
+                'خیر؛',
+                'اگه',
+                'نمی‌کنه',
+                '/landing/gta6',
+                '/game/ps-gta6',
+            ),
+        )
+        self.assertEqual(
+            weekend.title_fa,
+            'برآورد آخر هفته GTA 6 به ۴۴٫۹ میلیون نسخه رسید',
+        )
+        self.assertGreaterEqual(len(weekend.title_fa), 40)
+        self.assertLessEqual(len(weekend.title_fa), 60)
+        self.assertLessEqual(len(weekend.excerpt_fa), 160)
+        self.assertEqual(weekend.body_fa.count('blog-story-punch'), 2)
+        self.assertNotIn('فایل لیک', weekend.body_fa)
+
+        launch = self._assert_october_news_post(
+            GTA6_PS_LAUNCH_SLUG,
+            game_id='ps-gta6',
+            cover='/blog-media/gta6-side-club.webp',
+            must_have=(
+                'blog.playstation.com/2026/11/23/thank-you-for-making-grand-theft-auto-vi-the-biggest-launch-in-playstation-history',
+                '۳۹ میلیون',
+                '۶۸۳ میلیون',
+                '۱۷٫۴',
+                '۷۰ درصد',
+                'چی قطعیه',
+                'چی شایعه است',
+                'آره؛',
+                'خیر؛',
+                'اگه',
+                'نمی‌کنه',
+                '/landing/gta6',
+                '/game/ps-gta6',
+            ),
+        )
+        self.assertEqual(
+            launch.title_fa,
+            'GTA 6 بزرگ‌ترین لانچ تاریخ PlayStation شد',
+        )
+        self.assertGreaterEqual(len(launch.title_fa), 40)
+        self.assertLessEqual(len(launch.title_fa), 60)
+        self.assertLessEqual(len(launch.excerpt_fa), 160)
+        self.assertEqual(launch.body_fa.count('blog-story-punch'), 2)
+
+        patch = self._assert_october_news_post(
+            GTA6_PATCH_SLUG,
+            game_id='ps-gta6',
+            cover='/blog-media/gta6-side-gym.webp',
+            must_have=(
+                'polygon.com/gta-6-update-today-ver-01002002-where-is-ps5-xbox-download-size-patch-notes',
+                '۰۱٫۰۰۲٫۰۰۲',
+                '۶۰۳٫۸',
+                'Wanted',
+                'چی قطعیه',
+                'چی شایعه است',
+                'آره؛',
+                'خیر؛',
+                'اگه',
+                'نمی‌کنه',
+                '/landing/gta6',
+                '/game/ps-gta6',
+            ),
+        )
+        self.assertEqual(patch.title_fa, 'آپدیت اول GTA 6 کرش و Wanted را درست کرد')
+        self.assertGreaterEqual(len(patch.title_fa), 40)
+        self.assertLessEqual(len(patch.title_fa), 60)
+        self.assertLessEqual(len(patch.excerpt_fa), 160)
+        self.assertEqual(patch.body_fa.count('blog-story-punch'), 2)
+
+        leak = self._assert_october_news_post(
+            GTA6_XBOX_LEAK_SLUG,
+            game_id='ps-gta6',
+            cover='/blog-media/gta6-side-tv.webp',
+            must_have=(
+                'gamespot.com/articles/gta-6-hacker-releases-full-xbox-build-and-pc-modders-are-already-trying-to-get-it-running',
+                'صفحه سیاه',
+                'چی قطعیه',
+                'چی شایعه است',
+                'خیر؛',
+                'اگه',
+                '/landing/gta6',
+                '/game/ps-gta6',
+            ),
+        )
+        self.assertEqual(
+            leak.title_fa,
+            'بیلد لیک‌شده GTA 6 روی PC هنوز بازی نمی‌شود',
+        )
+        self.assertGreaterEqual(len(leak.title_fa), 40)
+        self.assertLessEqual(len(leak.title_fa), 60)
+        self.assertLessEqual(len(leak.excerpt_fa), 160)
+        self.assertEqual(leak.body_fa.count('blog-story-punch'), 2)
+        self.assertNotIn('فایل لیک', leak.body_fa)
+        self.assertNotIn('.exe', leak.body_fa)
+
         res = self.client.get(reverse('blog-home'))
         self.assertEqual(res.status_code, 200)
         self.assertEqual(
             [row['slug'] for row in res.json()[:3]],
             [
-                GTA6_METASCORE_SLUG,
-                GTA6_KURTAJ_PLEA_SLUG,
-                GTA6_PTO_SURVEY_SLUG,
+                GTA6_XBOX_LEAK_SLUG,
+                GTA6_PATCH_SLUG,
+                GTA6_PS_LAUNCH_SLUG,
             ],
         )
 
