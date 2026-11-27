@@ -29,6 +29,9 @@ from apps.common.seo_blog_posts import (
     GTA6_PS_LAUNCH_SLUG,
     GTA6_PATCH_SLUG,
     GTA6_XBOX_LEAK_SLUG,
+    GTA6_WEEK1_SALES_SLUG,
+    GTA6_PC_FAKE_60FPS_SLUG,
+    GTA6_USER_SCORE_SLUG,
     MW4_ITAEWON_SLUG,
     MW4_LAUNCH_SLUG,
     MW4_POSSESSION_UPDATE_SLUG,
@@ -1763,6 +1766,9 @@ class SeoBlogPostsTests(TestCase):
         self.assertIn(f'/blog/{GTA6_PS_LAUNCH_SLUG}', campaign.body_fa)
         self.assertIn(f'/blog/{GTA6_PATCH_SLUG}', campaign.body_fa)
         self.assertIn(f'/blog/{GTA6_XBOX_LEAK_SLUG}', campaign.body_fa)
+        self.assertIn(f'/blog/{GTA6_WEEK1_SALES_SLUG}', campaign.body_fa)
+        self.assertIn(f'/blog/{GTA6_PC_FAKE_60FPS_SLUG}', campaign.body_fa)
+        self.assertIn(f'/blog/{GTA6_USER_SCORE_SLUG}', campaign.body_fa)
 
         score = self._assert_october_news_post(
             GTA6_METASCORE_SLUG,
@@ -1901,14 +1907,109 @@ class SeoBlogPostsTests(TestCase):
         self.assertNotIn('فایل لیک', leak.body_fa)
         self.assertNotIn('.exe', leak.body_fa)
 
+        week1 = self._assert_october_news_post(
+            GTA6_WEEK1_SALES_SLUG,
+            game_id='ps-gta6',
+            cover='/blog-media/gta6-week1-53m-cover.webp',
+            must_have=(
+                'alineaanalytics.substack.com/p/grand-theft-auto-6-a-week-in',
+                '۵۳ میلیون',
+                '۴٫۷ میلیارد',
+                '۷۵٫۷ درصد',
+                '۲۴٫۳ درصد',
+                '۳۲٫۵ میلیون',
+                '۳٫۷۹ میلیارد',
+                'چی قطعیه',
+                'چی شایعه است',
+                'آره؛',
+                'خیر؛',
+                'اگه',
+                'نمی‌کنه',
+                '/landing/gta6',
+                '/game/ps-gta6',
+            ),
+        )
+        self.assertEqual(
+            week1.title_fa,
+            'فروش هفته اول GTA 6 به برآورد ۵۳ میلیون نسخه رسید',
+        )
+        self.assertGreaterEqual(len(week1.title_fa), 40)
+        self.assertLessEqual(len(week1.title_fa), 60)
+        self.assertLessEqual(len(week1.excerpt_fa), 160)
+        self.assertEqual(week1.body_fa.count('blog-story-punch'), 2)
+
+        pc_fake = self._assert_october_news_post(
+            GTA6_PC_FAKE_60FPS_SLUG,
+            game_id='ps-gta6',
+            cover='/blog-media/gta6-pc-malware-60fps-cover.webp',
+            must_have=(
+                'clubic.com/actualite-641485-gta-6-sur-pc-deux-faux-portages-piegeaient-les-joueurs-sur-github.html',
+                '01net.com/actualites/gta-6-sur-pc-les-60-fps-sont-atteints-mais-il-y-a-un-gros-probleme.html',
+                'Bitdefender',
+                'ClickFix',
+                '۲۱٫۶ فریم',
+                '۱۲۰ فریم',
+                '۳٬۰۰۷',
+                'چی قطعیه',
+                'چی شایعه است',
+                'آره؛',
+                'خیر؛',
+                'اگه',
+                'نمی‌کنه',
+                '/landing/gta6',
+                '/game/ps-gta6',
+            ),
+        )
+        self.assertEqual(
+            pc_fake.title_fa,
+            'پورت جعلی PC بازی GTA 6 بدافزار بود؛ ۶۰ فریم واقعی نیست',
+        )
+        self.assertGreaterEqual(len(pc_fake.title_fa), 40)
+        self.assertLessEqual(len(pc_fake.title_fa), 60)
+        self.assertLessEqual(len(pc_fake.excerpt_fa), 160)
+        self.assertEqual(pc_fake.body_fa.count('blog-story-punch'), 2)
+        self.assertNotIn('nkrnl', pc_fake.body_fa)
+        self.assertNotIn('فایل لیک', pc_fake.body_fa)
+
+        user_score = self._assert_october_news_post(
+            GTA6_USER_SCORE_SLUG,
+            game_id='ps-gta6',
+            cover='/blog-media/gta6-metacritic-user-56-cover.webp',
+            must_have=(
+                'gamekult.com/actualite/gta-6-vs-zelda-ocarina-of-time-la-guerre-absurde-du-review-bombing-eclate-sur-metacritic-3050873236.html',
+                '۵٫۶',
+                '۹۹',
+                '۱۰ هزار',
+                '۳۶ ساعت',
+                'Ocarina of Time',
+                '۸٫۳',
+                'چی قطعیه',
+                'چی شایعه است',
+                'آره؛',
+                'خیر؛',
+                'اگه',
+                'نمی‌کنه',
+                '/landing/gta6',
+                '/game/ps-gta6',
+            ),
+        )
+        self.assertEqual(
+            user_score.title_fa,
+            'امتیاز کاربران GTA 6 در متاکریتیک ۵٫۶ شد؛ متاسکور ۹۹',
+        )
+        self.assertGreaterEqual(len(user_score.title_fa), 40)
+        self.assertLessEqual(len(user_score.title_fa), 60)
+        self.assertLessEqual(len(user_score.excerpt_fa), 160)
+        self.assertEqual(user_score.body_fa.count('blog-story-punch'), 2)
+
         res = self.client.get(reverse('blog-home'))
         self.assertEqual(res.status_code, 200)
         self.assertEqual(
             [row['slug'] for row in res.json()[:3]],
             [
-                GTA6_XBOX_LEAK_SLUG,
-                GTA6_PATCH_SLUG,
-                GTA6_PS_LAUNCH_SLUG,
+                GTA6_USER_SCORE_SLUG,
+                GTA6_PC_FAKE_60FPS_SLUG,
+                GTA6_WEEK1_SALES_SLUG,
             ],
         )
 
