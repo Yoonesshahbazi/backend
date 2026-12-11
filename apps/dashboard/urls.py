@@ -119,4 +119,5 @@ urlpatterns = [
         name='admin-store-partner-access-disable',
     ),
     path('', include(router.urls)),
+    path('support/', include('apps.support.admin_urls')),
 ]

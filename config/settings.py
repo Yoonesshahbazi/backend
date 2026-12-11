@@ -67,6 +67,7 @@ INSTALLED_APPS = [
     'apps.orders',
     'apps.dashboard',
     'apps.partner.apps.PartnerConfig',
+    'apps.support.apps.SupportConfig',
 ]
 
 MIDDLEWARE = [

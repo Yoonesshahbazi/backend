@@ -17,5 +17,6 @@ urlpatterns = [
     path('api/v1/', include('apps.orders.urls')),
     path('api/v1/', include('apps.common.urls')),
     path('api/v1/manage/', include('apps.dashboard.urls')),
+    path('api/v1/support/', include('apps.support.urls')),
     path('api/v1/partner/', include('apps.partner.urls')),
 ] + media_urlpatterns()
