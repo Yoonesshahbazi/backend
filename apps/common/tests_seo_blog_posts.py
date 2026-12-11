@@ -32,6 +32,9 @@ from apps.common.seo_blog_posts import (
     GTA6_WEEK1_SALES_SLUG,
     GTA6_PC_FAKE_60FPS_SLUG,
     GTA6_USER_SCORE_SLUG,
+    GTA6_PATCH3_SLUG,
+    GTA6_ONLINE_2027_SLUG,
+    GTA6_IRAQ_BAN_SLUG,
     MW4_ITAEWON_SLUG,
     MW4_LAUNCH_SLUG,
     MW4_POSSESSION_UPDATE_SLUG,
@@ -1769,6 +1772,9 @@ class SeoBlogPostsTests(TestCase):
         self.assertIn(f'/blog/{GTA6_WEEK1_SALES_SLUG}', campaign.body_fa)
         self.assertIn(f'/blog/{GTA6_PC_FAKE_60FPS_SLUG}', campaign.body_fa)
         self.assertIn(f'/blog/{GTA6_USER_SCORE_SLUG}', campaign.body_fa)
+        self.assertIn(f'/blog/{GTA6_PATCH3_SLUG}', campaign.body_fa)
+        self.assertIn(f'/blog/{GTA6_ONLINE_2027_SLUG}', campaign.body_fa)
+        self.assertIn(f'/blog/{GTA6_IRAQ_BAN_SLUG}', campaign.body_fa)
 
         score = self._assert_october_news_post(
             GTA6_METASCORE_SLUG,
@@ -2002,14 +2008,76 @@ class SeoBlogPostsTests(TestCase):
         self.assertLessEqual(len(user_score.excerpt_fa), 160)
         self.assertEqual(user_score.body_fa.count('blog-story-punch'), 2)
 
+        patch3 = self._assert_october_news_post(
+            GTA6_PATCH3_SLUG,
+            game_id='ps-gta6',
+            cover='/blog-media/gta6-patch-dec8-cover.webp',
+            must_have=(
+                'digitalfoundry.net/news/2026/12/third-gta-6-patch',
+                '۱٫۰۰۳٫۰۰۱',
+                'Fully Catered',
+                'Power Play',
+                'The Cartel Heist',
+                '۶۰۰ مگابایت',
+                'چی قطعیه',
+                'چی شایعه است',
+                'آره؛',
+                'خیر؛',
+                'اگه',
+                '/landing/gta6',
+                '/game/ps-gta6',
+            ),
+        )
+        self.assertEqual(patch3.body_fa.count('blog-story-punch'), 2)
+        self.assertGreaterEqual(len(patch3.title_fa), 40)
+        self.assertLessEqual(len(patch3.title_fa), 60)
+
+        online = self._assert_october_news_post(
+            GTA6_ONLINE_2027_SLUG,
+            game_id='ps-gta6',
+            cover='/blog-media/gta6-online-2027-cover.webp',
+            must_have=(
+                'gamespot.com/articles/gta-6-online-might-not-be-here-for-a-while-report-says/',
+                'تابستان ۲۰۲۷',
+                'Kotaku',
+                'چی قطعیه',
+                'چی شایعه است',
+                'آره؛',
+                'خیر؛',
+                'اگه',
+                '/landing/gta6',
+                '/game/ps-gta6',
+            ),
+        )
+        self.assertEqual(online.body_fa.count('blog-story-punch'), 2)
+
+        iraq = self._assert_october_news_post(
+            GTA6_IRAQ_BAN_SLUG,
+            game_id='ps-gta6',
+            cover='/blog-media/gta6-iraq-ban-cover.webp',
+            must_have=(
+                'aljazeera.com/news/2026/12/10/iraq-bans-grand-theft-auto-vi',
+                '۲۰ هزار دلار',
+                '۳۰ میلیون دینار',
+                'چی قطعیه',
+                'چی شایعه است',
+                'آره؛',
+                'خیر؛',
+                'اگه',
+                '/landing/gta6',
+                '/game/ps-gta6',
+            ),
+        )
+        self.assertEqual(iraq.body_fa.count('blog-story-punch'), 2)
+
         res = self.client.get(reverse('blog-home'))
         self.assertEqual(res.status_code, 200)
         self.assertEqual(
             [row['slug'] for row in res.json()[:3]],
             [
-                GTA6_USER_SCORE_SLUG,
-                GTA6_PC_FAKE_60FPS_SLUG,
-                GTA6_WEEK1_SALES_SLUG,
+                GTA6_IRAQ_BAN_SLUG,
+                GTA6_ONLINE_2027_SLUG,
+                GTA6_PATCH3_SLUG,
             ],
         )
 
